@@ -6,7 +6,7 @@ import { payAdmin, payTeacher } from './pay.js';
 import { extraOpen, extraUser } from './extra.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
 
-const COOKIE = 'tugyr_session', WEEK = 604_800_000, GAME = 'Ойын жинағы';
+const COOKIE = 'sabaqtime_session', WEEK = 604_800_000, GAME = 'Ойын жинағы';
 // Pupils may open these by link; everything they need is inside the material itself.
 const OPEN = [GAME, '3D модель', 'Виртуалды зертхана', 'Сабақ сайты'];
 const enc = new TextEncoder();

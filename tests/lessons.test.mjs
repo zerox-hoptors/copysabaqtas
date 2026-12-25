@@ -12,7 +12,7 @@ import { SAMPLES } from '../shared/samples/index.js';
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw', GEMINI_API_KEY: 'test' }, CORE = JSON.stringify(Object.values(SAMPLES)[7]);
 const setup = async () => {
-  const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tugyr-')), 'test.sqlite'));
+  const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sabaq-')), 'test.sqlite'));
   const call = async (method, route, body, cookie) => { const r = await api(new Request('http://localhost/api/' + route, { method, headers: cookie ? { cookie } : {}, body: body && JSON.stringify(body) }), env, db); return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0], ...(await r.json().catch(() => ({}))) } };
   const login = async (email, password) => (await call('POST', 'login', { email, password })).cookie, admin = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
   const id = (await call('POST', 'users', { name: 'a', email: 'a@x.kz', password: 'good-pass-1' }, admin)).id;

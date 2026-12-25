@@ -9,7 +9,7 @@ import { blankAssessment, blankLesson, gradeScale, normalizeAssessment, normaliz
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw' };
 async function setup() {
-  const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tugyr-')), 'test.sqlite'));
+  const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sabaq-')), 'test.sqlite'));
   const call = async (method, route, body, cookie, headers = {}) => {
     const r = await api(new Request('http://localhost/api/' + route, { method, headers: { ...(cookie && { cookie }), ...headers }, body: body && JSON.stringify(body) }), env, db);
     return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0], ...(await r.json().catch(() => ({}))) };

@@ -8,7 +8,7 @@ import { openDb } from '../server/db.js';
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw' }, DAY = 86_400_000;
 async function setup() {
-  const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tugyr-')), 'test.sqlite'));
+  const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sabaq-')), 'test.sqlite'));
   const call = async (method, route, body, cookie) => {
     const r = await api(new Request('http://localhost/api/' + route, { method, headers: cookie ? { cookie } : {}, body: body && JSON.stringify(body) }), env, db);
     return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0], ...(await r.json().catch(() => ({}))) };

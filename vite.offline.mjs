@@ -7,7 +7,7 @@ export default defineConfig({
   define: { 'process.env.NODE_ENV': '"production"' },
   build: {
     emptyOutDir: false, assetsInlineLimit: 1e8, cssCodeSplit: false, chunkSizeWarningLimit: 4000,
-    lib: { entry: 'src/offline.tsx', formats: ['iife'], name: 'Tugyr', fileName: () => 'offline.js', cssFileName: 'offline' },
+    lib: { entry: 'src/offline.tsx', formats: ['iife'], name: 'SabaqTime', fileName: () => 'offline.js', cssFileName: 'offline' },
     rollupOptions: { output: { inlineDynamicImports: true } },
   },
   plugins: [{

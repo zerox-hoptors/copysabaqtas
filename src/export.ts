@@ -45,7 +45,7 @@ export function toMarkdown(blocks: Block[]) {
 export const runs = (s: string) => s.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(x => x.startsWith('**') && x.endsWith('**') && x.length > 4 ? { b: true, s: x.slice(2, -2) } : { b: false, s: x });
 export const isWide = (b: Block[]) => b.some(x => x.t === 'table' && x.rows[0].length >= 5);
 export const widths = (n: number) => n === 2 ? [30, 70] : n === 5 ? [14, 30, 24, 18, 14] : n === 7 ? [5, 17, 22, 23, 9, 12, 12] : Array(n).fill(100 / n);
-export const fileName = (s: string) => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 90) || 'Тұғыр';
+export const fileName = (s: string) => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 90) || 'Sabaq-time';
 export const photoUrl = (id: string) => '/api/photo?id=' + encodeURIComponent(id);
 
 export function save(blob: Blob, name: string) {
@@ -95,7 +95,7 @@ export async function docxBlob(md: string, title: string) {
       }), new d.Paragraph({ children: [] }));
     }
   }
-  const doc = new d.Document({ creator: 'Тұғыр', title, sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: wide ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children }] });
+  const doc = new d.Document({ creator: 'Sabaq-time', title, sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: wide ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children }] });
   return d.Packer.toBlob(doc);
 }
 
