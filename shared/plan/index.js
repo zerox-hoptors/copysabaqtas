@@ -1,0 +1,12 @@
+import g1 from './g1.js';
+import g2 from './g2.js';
+import g3 from './g3.js';
+import g4 from './g4.js';
+import g5 from './g5.js';
+import g6 from './g6.js';
+import g7 from './g7.js';
+import g8 from './g8.js';
+import g9 from './g9.js';
+import g10 from './g10.js';
+import g11 from './g11.js';
+export const BOOK = { 1: g1, 2: g2, 3: g3, 4: g4, 5: g5, 6: g6, 7: g7, 8: g8, 9: g9, 10: g10, 11: g11 };

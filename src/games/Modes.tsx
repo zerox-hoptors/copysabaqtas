@@ -1,0 +1,15 @@
+import { useState } from 'react';
+import { ART3D, GROUPS, MODES } from './list';
+
+const ART: Record<string, string> = {
+  match: 'M12 20h30M12 44h30M70 20h18M70 44h18M42 20l28 24M42 44l28-24', memory: 'M14 10h20v28H14zM40 10h20v28H40zM66 10h20v28H66zM27 46h20v8H27zM53 46h20v8H53z', quiz: 'M50 8a24 24 0 1 0 .1 0M50 18v15l10 6', teams: 'M12 54V34h22v20M39 54V12h22v42M66 54V24h22v30', truth: 'M12 32l12 13 22-28M62 18l26 28M88 18L62 46', word: 'M8 22h20v20H8zM40 14h20v20H40zM72 26h20v20H72z', search: 'M40 8a20 20 0 1 0 .1 0M55 43l18 15',
+  tug: 'M4 32h92M50 24v16M50 40l-6 8M50 40l6 8M20 22l-8 20M80 22l8 20', xo: 'M36 6v52M64 6v52M10 23h80M10 42h80M44 27l12 11M56 27L44 38', ladders: 'M30 58L44 6M46 60L60 8M34 46l16 3M37 34l16 3M41 21l16 3M72 10c16 6-10 16 4 24s-4 14 6 20', wheel: 'M50 6a26 26 0 1 0 .1 0M50 6v52M24 32h52M32 14l36 36M68 14L32 50', bomb: 'M44 18a20 20 0 1 0 .1 0M56 20l8-9c6-5 12 0 13 5M84 12l6-5M85 21l7 2',
+  million: 'M10 56h18V44h18V32h18V20h18V8h10', blitz: 'M56 4L30 36h18l-6 24 28-34H51z', hidden: 'M14 8h72v48H14zM38 8v48M62 8v48M14 32h72M20 50l8-10 6 6', whack: 'M8 52c10 8 74 8 84 0M30 50V32a20 20 0 0 1 40 0v18M43 30v2M57 30v2M46 42h8', snake: 'M10 50h24V34h24V18h24M82 18l8-6M82 18l8 6', maze: 'M14 6h72v52H14V20M28 20h30v14M28 20v26h30M72 6v26M72 46v12', escape: 'M34 28V20a16 16 0 0 1 32 0v8M26 28h48v30H26zM50 39v9',
+  cards: 'M22 18l40-10 10 38-40 10zM38 26l18-4M42 36l12-3', domino: 'M6 20h40v24H6zM54 20h40v24H54zM26 20v24M74 20v24M16 32h.1M36 32h.1M64 32h.1M84 32h.1', bingo: 'M22 6h56v52H22zM41 6v52M59 6v52M22 23h56M22 41h56M28 12l44 42', rain: 'M26 30a13 13 0 0 1 2-26 18 18 0 0 1 34 4 11 11 0 0 1 8 22zM32 40l-4 14M50 40l-4 14M68 40l-4 14', type: 'M10 14h80v36H10zM22 26h.1M36 26h.1M50 26h.1M64 26h.1M78 26h.1M30 39h40', guess: 'M10 48h16M34 48h16M58 48h16M82 48h8M12 36l6-20 6 20M14 29h8M66 16v20', cross: 'M10 24h80v16H10zM30 8h16v48H30zM62 24v32h16V24M46 24v16' };
+const Card = ({ id, name, text, is3d, pick }: { id: string; name: string; text: string; is3d?: boolean; pick: (id: string) => void }) => <button className={is3d ? 'big3' : ''} onClick={() => pick(id)}>{is3d ? <img src={ART3D[id]} alt="" loading="lazy" width="800" height="500" /> : <svg viewBox="0 0 100 64" aria-hidden="true"><path d={ART[id]} /></svg>}<b>{name}</b><span>{text}</span></button>;
+/** The menu of games: pick a group, then a game. */
+export const Modes = ({ pick }: { pick: (id: string) => void }) => {
+  const [g, setG] = useState('');
+  return <><div className="chips" role="group" aria-label="Ойын түрі">{[['', 'Бәрі'], GROUPS[0], ['2d', '2D ойындар'], ...GROUPS.slice(1)].map(([v, name]) => <button type="button" key={v} className="chip" aria-pressed={g === v} onClick={() => setG(v)}>{name}<i>{MODES.filter(m => !v || (v === '2d' ? !m.is3d : m.group === v)).length}</i></button>)}</div>
+    {GROUPS.filter(x => !g || (g === '2d' ? x[0] !== '3d' : x[0] === g)).map(([k, title]) => <section key={k} className="modeset"><h3>{title}</h3><div className="modes">{MODES.filter(m => m.group === k).map(m => <Card key={m.id} {...m} pick={pick} />)}</div></section>)}</>;
+};

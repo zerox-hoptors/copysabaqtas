@@ -1,0 +1,90 @@
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, CopyPlus, Download, FileText, Flag, Loader2, LockKeyhole, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
+import { gameOf, planOf, sheetOf, slidesOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
+import { lessonsOf, type Course, type Found } from '../../shared/plan.js';
+import { GRADES, PRICES } from '../../shared/price.js';
+import { call, date, GAME, go, SUBJECTS, useApp, useLoad } from '../api';
+import { subjectArt } from '../art';
+import { parseBlocks, printDoc, runs, saveDocx, isWide, widths } from '../export';
+import { Player } from '../games/Player';
+import { Modes } from '../games/Modes';
+import { Field, Logo, Modal, Note, plain, Spin, Writing } from '../ui';
+import { Html, LiveButton, QuestButton } from './Games';
+import { filmOf } from '../media/lesson';
+import { FilmBox } from './Make';
+import { SlideView } from './Slide';
+import { tenge } from './Price';
+
+const PLANS = import.meta.glob<Course[]>('../../shared/plan/g*.js', { import: 'default' });
+/** Topics of one grade; each grade is its own small file. */
+export function usePlan(grade: number) {
+  const [x, setX] = useState<{ grade: number; list: Course[] } | null>(null);
+  useEffect(() => { let on = true; PLANS[`../../shared/plan/g${grade}.js`]?.().then(list => { if (on) setX({ grade, list }) }); return () => { on = false } }, [grade]);
+  return x?.grade === grade ? x.list : null;
+}
+export const title = (c: Course) => c.name || SUBJECTS[c.s];
+const count = (c: Course) => c.sections.reduce((n, s) => n + s[2].length, 0);
+const FREE = import.meta.glob<Record<string, Core>>('../../shared/samples/g*.js', { import: 'default' });
+export const samplesOf = (grade: number) => FREE[`../../shared/samples/g${grade}.js`]?.() ?? Promise.resolve({});
+
+export function LessonsPage({ g, s }: { g?: string; s?: string }) {
+  const { user } = useApp(), kept = Number(localStorage.getItem('grade')), grade = GRADES.includes(Number(g)) ? Number(g) : GRADES.includes(kept) ? kept : 5, plan = usePlan(grade), { data } = useLoad<{ ready: string[]; until: number }>('lessons?grade=' + grade), [free, setFree] = useState<string[]>([]), [q, setQ] = useState('');
+  const course = plan?.find(c => String(c.s) === s), openAll = user?.role === 'admin' || Boolean(data?.until), ready = useMemo(() => new Set(data?.ready), [data]);
+  useEffect(() => { localStorage.setItem('grade', String(grade)); let on = true; samplesOf(grade).then(x => { if (on) setFree(Object.keys(x)) }); return () => { on = false } }, [grade]);
+  useEffect(() => setQ(''), [grade, s]);
+  const found = q.trim() && plan ? plan.flatMap(c => lessonsOf(grade, c).flatMap(x => x.lessons.filter(l => plain(l.topic).includes(plain(q))).map(l => ({ ...l, c })))) : null;
+  const mark = (id: string) => free.includes(id) ? <em className="free">Тегін үлгі</em> : !openAll ? <LockKeyhole size={17} aria-label="Жазылыммен ашылады" /> : ready.has(id) ? <em>Дайын</em> : null;
+  return <><div className="head"><h1>Дайын сабақтар</h1><input type="search" placeholder="Тақырып іздеу" aria-label="Тақырып іздеу" value={q} onChange={e => setQ(e.target.value)} /></div>
+    <nav className="gradebar" aria-label="Сынып">{GRADES.map(x => <a key={x} href={`#/lessons/${x}${s && !s.startsWith('x') ? '/' + s : ''}`} aria-label={`${x}-сынып`} aria-current={grade === x ? 'page' : undefined}>{x}</a>)}<span>сынып</span></nav>
+    {data && (openAll ? user?.role !== 'admin' && <p className="openline">{grade}-сынып {date(data.until)} дейін ашық.</p> : <div className="lockline"><p><b>{grade}-сынып жабық.</b> Бұл сыныптан бір сабақ тегін ашық. Барлығы айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}.</p><a className="btn gold" href={user ? '#/price/' + grade : '#/'} onClick={() => { if (!user) setTimeout(() => document.getElementById('price')?.scrollIntoView(), 200) }}>Жазылу</a></div>)}
+    {!plan ? <Spin /> : found ? found.length ? <ol className="lessons found">{found.slice(0, 60).map(l => <li key={l.id}><a href={'#/lesson/' + l.id}><span>{l.topic}<small>{title(l.c)}</small></span>{mark(l.id)}</a></li>)}</ol> : <p className="empty">Бұл сыныпта ондай тақырып табылмады.</p>
+      : !course ? <ul className="courses">{plan.map(c => <li key={c.s}><a href={`#/lessons/${grade}/${c.s}`}><img src={subjectArt(SUBJECTS[c.s])} alt="" width="800" height="600" loading="lazy" /><b>{title(c)}</b><span>{count(c)} сабақ</span></a></li>)}</ul>
+        : <CourseView grade={grade} course={course} mark={mark} />}</>;
+}
+function CourseView({ grade, course, mark }: { grade: number; course: Course; mark: (id: string) => ReactNode }) {
+  const sections = useMemo(() => lessonsOf(grade, course), [grade, course]), terms = [...new Set(sections.map(x => x.term))], exams = course.s !== 15; let n = 0;
+  return <><div className="coursehead"><img src={subjectArt(SUBJECTS[course.s])} alt="" width="800" height="600" /><div><a className="back" href={'#/lessons/' + grade}>Барлық пән</a><h2>{title(course)}, {grade}-сынып</h2><p>{count(course)} сабақ. Әрқайсысында презентация, ҚМЖ, жұмыс парағы, тест пен ойын бар.</p></div></div>
+    {terms.map(t => <section className="quarter" key={t}><h3>{t}-тоқсан</h3>{sections.map((x, i) => x.term === t && <div key={i} className="unit"><h4>{x.name}</h4><ol className="lessons">{x.lessons.map(l => <li key={l.id}><a href={'#/lesson/' + l.id}><i>{++n}</i><span>{l.topic}</span>{mark(l.id)}</a></li>)}{exams && grade >= 5 && <li className="exam"><a href={'#/lesson/' + x.key}><FileText size={19} /><span>БЖБ. {x.name}</span>{mark(x.key)}</a></li>}</ol></div>)}
+      {exams && grade >= 2 && <ol className="lessons"><li className="exam"><a href={`#/lesson/${grade}-${course.s}-t${t}`}><FileText size={19} /><span>{grade >= 5 ? 'ТЖБ' : 'Аралық бағалау'}. {t}-тоқсан</span>{mark(`${grade}-${course.s}-t${t}`)}</a></li></ol>}</section>)}</>;
+}
+
+/** A document as it will be printed. */
+export function Paper({ md }: { md: string }) {
+  const blocks = useMemo(() => parseBlocks(md), [md]), text = (s: string) => runs(s).map((r, i) => r.b ? <b key={i}>{r.s}</b> : <span key={i}>{r.s}</span>);
+  return <div className="scroll sheetbox"><div className={'paper ready' + (isWide(blocks) ? ' wide' : '')}>{blocks.map((b, i) => b.t === 'h' ? b.level === 1 ? <h2 key={i} className="h1">{b.text}</h2> : <h3 key={i}>{b.text}</h3> : b.t === 'p' ? <p key={i}>{text(b.text)}</p> : b.t === 'table' ? <table key={i}><colgroup>{widths(b.rows[0].length).map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup><tbody>{b.rows.map((r, y) => <tr key={y}>{r.map((c, x) => { const T = (b.head ? y === 0 : x === 0) ? 'th' : 'td'; return <T key={x}>{text(c)}</T> })}</tr>)}</tbody></table> : null)}</div></div>;
+}
+/** Slides one by one with arrows, the way they will look on the board. */
+export function Deck({ slides, subject }: { slides: Slide[]; subject: string }) {
+  const [at, setAt] = useState(0), [open, setOpen] = useState(false), s = slides[Math.min(at, slides.length - 1)], move = (n: number) => { setAt(Math.max(0, Math.min(slides.length - 1, n))); setOpen(false) };
+  useEffect(() => { setAt(0); setOpen(false) }, [slides]);
+  return <div className="deckview"><SlideView slide={s} subject={subject} open={open} /><div className="row deckbar"><button className="btn plain" disabled={!at} aria-label="Алдыңғы слайд" onClick={() => move(at - 1)}><ChevronLeft size={20} /></button><span aria-live="polite">{at + 1} / {slides.length}</span><button className="btn plain" disabled={at === slides.length - 1} aria-label="Келесі слайд" onClick={() => move(at + 1)}><ChevronRight size={20} /></button>{(s.answer || s.q) && <button className="btn plain" onClick={() => setOpen(!open)}>{open ? 'Жауапты жасыру' : 'Жауабын көру'}</button>}</div></div>;
+}
+type Got = { lesson: Found; content: (Core & { md?: string }) | null; locked?: boolean; free?: boolean };
+const TABS = [['deck', 'Презентация'], ['plan', 'ҚМЖ'], ['sheet', 'Жұмыс парағы'], ['game', 'Тест пен ойын'], ['film', 'Бейнесабақ']] as const;
+export function LessonPage({ id }: { id: string }) {
+  const { user, status, toast } = useApp(), first = useLoad<Got>('lesson?id=' + encodeURIComponent(id)), [made, setMade] = useState<Got | null>(null), data = made || first.data, [busy, setBusy] = useState(false), [error, setError] = useState(''), [tab, setTab] = useState<typeof TABS[number][0]>('deck'), [play, setPlay] = useState(''), [flag, setFlag] = useState<string | null>(null), [saving, setSaving] = useState('');
+  const l = data?.lesson, c = data?.content, admin = user?.role === 'admin', me = { teacher: user && !admin ? user.name : '', school: user?.school || '' };
+  const o = useMemo(() => l && { subject: l.course, grade: l.grade, topic: l.topic, section: l.section, objective: l.objective, ...me }, [l, user]), core = c && !l!.kind ? c : null;
+  const film = useMemo(() => core && l ? filmOf(core, l) : null, [core, l]);
+  const slides = useMemo(() => core && o ? slidesOf(core, o) : [], [core, o]), md = useMemo(() => !c || !o ? '' : c.md ?? (tab === 'plan' ? planOf(c, o) : tab === 'sheet' ? sheetOf(c, o) : ''), [c, o, tab]), kind = l?.kind ? l.exam! : tab === 'sheet' ? 'Жұмыс парағы' : 'ҚМЖ';
+  if (first.error) return <Note bad>{first.error}</Note>; if (!data || !l || !o) return <Spin />;
+  const name = `${kind}. ${l.kind ? `${l.course}, ${l.grade}-сынып, ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}`;
+  const make = async (again = false) => { setBusy(true); setError(''); try { setMade(await call<Got>('POST', 'lesson', { id, again })); toast('Дайын. Сабаққа дейін бір қарап шығыңыз.') } catch (e) { setError((e as Error).message) } setBusy(false) };
+  const act = async (what: string, f: () => Promise<unknown>) => { setSaving(what); try { await f() } catch (e) { toast((e as Error).message, true) } setSaving('') };
+  const keep = (k: string, content: string) => act('copy', async () => { const r = await call<{ id: string }>('POST', 'materials', { title: k === GAME ? l.topic : name, subject: l.subject, grade: l.grade, kind: k, content }); toast('Көшірмесі материалдарыңызға сақталды'); go((k === GAME ? 'game/' : 'doc/') + r.id) });
+  if (play && core) return <Player set={gameOf(core, o)} mode={play} exit={() => setPlay('')} />;
+  return <><a className="back" href={`#/lessons/${l.grade}/${SUBJECTS.indexOf(l.subject)}`}>{l.course}, {l.grade}-сынып</a>
+    <div className="lessonhead"><div><h1>{l.kind ? `${l.exam}. ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{core && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
+    {data.free && <p className="openline">Бұл — тегін үлгі. Барлық файлын жүктеп, сабақта қолдана беріңіз.</p>}
+    {l.objective && <details className="goals" open={!c}><summary>Оқу мақсаты</summary>{l.objective.split('\n').map(x => <p key={x}>{x}</p>)}</details>}
+    {data.locked ? <div className="locked"><LockKeyhole size={30} /><h2>Бұл сабақ жазылыммен ашылады</h2><p>{l.grade}-сыныптың барлық пәні: айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}. Ішінде не барын тегін үлгіден көре аласыз.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href={`#/lessons/${l.grade}`}>Тегін үлгіні көру</a></div></div>
+      : !c ? <div className="locked"><Sparkles size={30} /><h2>Сабақты дайындайық</h2><p>{l.kind ? 'Тапсырмалар, дескрипторлар, балл қою кестесі мен жауап кілті бірге жасалады.' : 'Слайдтар, ҚМЖ, жұмыс парағы, тест пен ойын бірден жасалады.'} Бір рет дайындалған соң, ол сақталып, келесіде бірден ашылады.</p>{error && <Note bad>{error}</Note>}<button className="btn gold" disabled={busy || !status.ai} onClick={() => make()}>{busy ? <Loader2 className="turn" size={19} /> : <Sparkles size={19} />}{busy ? 'Дайындалуда…' : 'Дайындау'}</button>{!status.ai && <Note>ЖИ кілті қосылмаған, сондықтан жаңа сабақ дайындалмайды.</Note>}<Writing busy={busy} /></div>
+        : <>{!l.kind && <div className="tabs four five5" role="tablist">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>}
+          {!l.kind && tab === 'deck' ? <><div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('pptx', async () => (await import('../deck')).saveDeck(slides, l.topic, l.subject))}>{saving === 'pptx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}PowerPoint жүктеу</button></div><Deck slides={slides} subject={l.subject} /><p className="stages">{STAGES.map(([n, m]) => <span key={n}><b>{m} мин</b>{n}</span>)}</p></>
+            : !l.kind && tab === 'film' ? <FilmBox d={film!} voice={Boolean(user)} /> : !l.kind && tab === 'game' ? <><div className="row tools"><LiveIf user={Boolean(user)}><LiveButton set={() => gameOf(core!, o)} className="btn gold" /><QuestButton set={() => gameOf(core!, o)} /></LiveIf><Html set={gameOf(core!, o)} plain />{user && <button className="btn plain" disabled={Boolean(saving)} onClick={() => keep(GAME, JSON.stringify({ questions: core!.questions, pairs: core!.terms }))}><CopyPlus size={18} />Көшіріп, өзгерту</button>}</div>
+              <details className="goals"><summary>{core!.questions.length} сұрақ пен жауабы</summary><ol className="qa">{core!.questions.map((q, i) => <li key={i}>{q.q} <b>{q.options[q.answer]}</b>{q.why && <small>{q.why}</small>}</li>)}</ol></details><h2>Осы сабақпен ойнау</h2><Modes pick={setPlay} /></>
+              : <><div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('docx', () => saveDocx(md, name))}>{saving === 'docx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}Word жүктеу</button><button className="btn plain" onClick={() => { if (!printDoc(md, name)) toast('Браузер жаңа терезені бөгеді. Рұқсат беріп, қайталаңыз.', true) }}><Printer size={18} />Басып шығару</button>{user && <button className="btn plain" disabled={Boolean(saving)} onClick={() => keep(kind, md)}><CopyPlus size={18} />Көшіріп, өзгерту</button>}</div>{!me.teacher && tab === 'plan' && !admin && <p className="sub">Аккаунтпен кірсеңіз, аты-жөніңіз бен мектебіңіз өзі жазылады.</p>}<Paper md={md} /></>}
+          <div className="row foot">{user && <button className="btn plain" onClick={() => setFlag('')}><Flag size={17} />Қате таптым</button>}{admin && !data.free && <button className="btn plain" disabled={busy} onClick={() => { if (confirm('Сабақ қайта жасалады, бұрынғысы ауысады. Жалғастырасыз ба?')) make(true) }}><RefreshCw size={17} />{busy ? 'Жасалуда…' : 'Қайта жасау'}</button>}<p>Мазмұны ЖИ көмегімен дайындалған. Сабаққа дейін тексеріп, оқу мақсатының кодын бағдарламадан қосыңыз.</p></div>{error && <Note bad>{error}</Note>}</>}
+    {flag !== null && <Modal title="Қай жері қате?" close={() => setFlag(null)}><form className="form one" onSubmit={async e => { e.preventDefault(); try { await call('POST', 'lesson-note', { id, text: flag }); setFlag(null); toast('Рахмет, әкімші көріп, түзетеді') } catch (x) { toast((x as Error).message, true) } }}><Field label="Қатені қысқаша жазыңыз"><textarea required minLength={3} maxLength={500} rows={3} value={flag} onChange={e => setFlag(e.target.value)} /></Field><button className="btn">Жіберу</button></form></Modal>}</>;
+}
+const LiveIf = ({ user, children }: { user: boolean; children: ReactNode }) => user ? <>{children}</> : null;

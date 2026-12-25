@@ -1,0 +1,15 @@
+export type Part = 'one' | 'text' | 'half' | 'mix';
+export type Q = { type: 'one' | 'many' | 'match'; q: string; options: string[]; answers: number[]; left: string[]; text: number; why: string };
+export type Paper = { texts: { title: string; text: string }[]; questions: Q[] };
+export type SetInfo = { id: string; s: string; v: number; p: number; part: Part; name: string };
+export const UBT: Record<string, string>;
+export const PAIRS: [string, string][];
+export const VARIANTS: number, MINUTES: number, GRADES_UBT: number[];
+export function partsOf(s: string): Part[];
+export function setId(s: string, v: number, p: number): string;
+export function setOf(id: string): SetInfo | null;
+export function examSets(pair: string[], v: number): string[][];
+export function worth(q: Q): number;
+export function mark(q: Q, a: number[] | undefined): number;
+export function checkPart(data: Paper, part: Part): Paper;
+export const FREE_UBT: Record<string, Paper>;
