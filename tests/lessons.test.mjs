@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { hasTests, testsOf } from '../shared/plan.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -30,11 +31,20 @@ test('the catalogue covers grades 1–11, every course has four terms and every 
     for (const c of list) {
       used.add(c.s); assert.ok(c.h > 0); const s = lessonsOf(g, c), terms = s.map(x => x.term);
       assert.deepEqual([...new Set(terms)], c.s === 20 ? [1] : c.s === 7 && +g === 1 ? [3, 4] : [1, 2, 3, 4], `${g} ${SUBJECTS[c.s]}`); assert.deepEqual(terms, [...terms].sort());
-      for (const x of s) { assert.equal(find(BOOK, x.key)?.section, x.name); for (const l of x.lessons) assert.equal(find(BOOK, l.id)?.topic, l.topic) }
+      for (const x of s) { for (const l of x.lessons) assert.equal(find(BOOK, l.id)?.topic, l.topic) }
     }
   }
   assert.equal(used.size, SUBJECTS.length);
   for (const bad of ['', '12-0-0', '1-99-0', '8-13-999', '8-13-b99', '8-13-t5', '__proto__', '8-13--1']) assert.equal(find(BOOK, bad), null, bad);
+});
+test('one to three БЖБ a term by the number of sections, each topic tested once', () => {
+  for (const [g, list] of Object.entries(BOOK)) for (const c of list) {
+    const tests = testsOf(+g, c), name = `${g} ${SUBJECTS[c.s]}`; if (+g < 5 || !hasTests(c.s)) { assert.equal(tests.length, 0, name); continue }
+    assert.deepEqual(tests.flatMap(t => t.lessons.map(l => l.id)), lessonsOf(+g, c).flatMap(s => s.lessons.map(l => l.id)), name);
+    for (const term of [1, 2, 3, 4]) { const n = tests.filter(t => t.term === term).length, sections = lessonsOf(+g, c).filter(s => s.term === term).length; assert.ok(c.s === 7 ? n >= 2 && n <= 3 : n >= 1 && n <= Math.min(3, sections), `${name} ${term}: ${n}`) }
+    for (const t of tests) assert.equal(find(BOOK, t.id).section, t.name);
+  }
+  assert.equal(testsOf(8, BOOK[8].find(c => c.s === 15)).length, 0); assert.equal(find(BOOK, '8-13-b31').section, 'Тұрақты электр тогы');
 });
 test('lessons carry the official objectives of their own grade', () => {
   let all = 0, coded = 0;
@@ -55,7 +65,7 @@ test('every subject and grade has a free lesson from which the plan, slides and 
     if (core.md) { assert.match(core.md, /Дескриптор/); assert.match(core.md, /Жауап кілті/); continue }
     const l = find(BOOK, id); assert.ok(l, id); assert.ok(normalizeCore(core)); assert.equal(core.questions.length, 8);
     assert.ok(new Set(core.questions.map(q => q.answer)).size === 4, id + ': answers stand in different places');
-    assert.ok(planOf(core, l).includes(l.topic)); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
+    assert.ok(planOf(core, l).includes(l.topic)); assert.match(planOf(core, l), /\n\| Үй тапсырмасы<br>2 мин \|/); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
   }
 });
 test('a lesson is closed without a subscription, written once and then shared', async t => {
@@ -80,8 +90,9 @@ test('section and term tests come in the official form, the youngest and crafts 
   const { call, admin } = await setup(), real = globalThis.fetch; t.after(() => { globalThis.fetch = real });
   const text = JSON.stringify({ objectives: ['Жылу берілу'], tasks: [1, 2, 3, 4].map(i => ({ text: 'Тапсырма ' + i, type: 'Қысқа жауап', objective: 'мақсат', criterion: 'критерий ' + i, level: 'Қолдану', answer: 'Жауабы ' + i, descriptors: [{ text: 'формуланы жазады', points: 1 }, { text: 'есептейді', points: 2 }] })) });
   globalThis.fetch = async () => new Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] }) + '\r\n\r\n', { headers: { 'content-type': 'text/event-stream' } });
-  for (const [id, name] of [['8-13-b0', 'БЖБ'], ['8-13-t2', 'ТЖБ'], ['3-4-t1', 'Аралық бағалау']]) { const r = await call('POST', 'lesson', { id }, admin); assert.equal(r.status, 200, r.error); assert.equal(r.lesson.exam, name); assert.match(r.content.md, /Жауабы 1/) }
-  for (const id of ['1-4-t1', '3-4-b0', '8-15-t1']) assert.equal((await call('POST', 'lesson', { id }, admin)).status, 400, id);
+  for (const [id, name] of [['8-13-b11', 'БЖБ'], ['8-13-t2', 'ТЖБ'], ['3-4-t1', 'Аралық бағалау']]) { const r = await call('POST', 'lesson', { id }, admin); assert.equal(r.status, 200, r.error); assert.equal(r.lesson.exam, name); assert.match(r.content.md, /Жауабы 1/) }
+  for (const id of ['1-4-t1', '8-15-t1', '8-7-t1']) assert.equal((await call('POST', 'lesson', { id }, admin)).status, 400, id);
+  for (const id of ['3-4-b11', '8-15-b11']) assert.equal((await call('POST', 'lesson', { id }, admin)).status, 404, id);
 });
 test('the phone turns the slides of the board, and mistakes reach the administrator', async () => {
   const { call, admin, a } = await setup(), { token } = await call('POST', 'board', { total: 3 }, a);

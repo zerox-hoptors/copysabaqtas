@@ -4,11 +4,31 @@ export const SUBJECTS = ['Қазақ тілі', 'Қазақ әдебиеті', '
 /** Practical and short courses are marked without section and term tests. */
 const NO_TESTS = new Set([15, 17, 19, 20, 21, 22, 23, 24]);
 export const hasTests = s => !NO_TESTS.has(s);
+/** Informatics is marked by section tests alone. */
+export const hasTerm = s => hasTests(s) && s !== 7;
 const ID = /^(\d{1,2})-(\d{1,2})-([bt]?)(\d{1,3})$/;
 /** Turns a course into lessons with steady ids: 7-13-5 is grade 7, subject 13, the sixth topic. */
 export function lessonsOf(grade, course) {
   let n = 0;
-  return course.sections.map(([term, name, topics], i) => ({ term, name, key: `${grade}-${course.s}-b${i}`, lessons: topics.map(([topic, goals]) => ({ id: `${grade}-${course.s}-${n++}`, topic, goals: goals || '' })) }));
+  return course.sections.map(([term, name, topics]) => ({ term, name, lessons: topics.map(([topic, goals]) => ({ id: `${grade}-${course.s}-${n++}`, topic, goals: goals || '' })) }));
+}
+/** The БЖБ of a course, one to three a term by the number of its sections. A section of one lesson is tested with its neighbour;
+ * informatics has two or three in every term, so there a long section is split. Ids: 8-13-b32 is term 3, test 2. */
+export function testsOf(grade, course) {
+  if (grade < 5 || !hasTests(course.s)) return [];
+  const all = lessonsOf(grade, course), out = [];
+  for (const term of new Set(all.map(s => s.term))) {
+    const sections = all.filter(s => s.term === term), total = sections.reduce((n, s) => n + s.lessons.length, 0), split = course.s === 7;
+    const parts = split ? sections.flatMap(s => s.lessons.map(l => ({ name: s.name, lessons: [l] }))) : sections, least = split ? 1 : Math.min(2, total);
+    let best = null;
+    const cut = (from, left, done) => {
+      if (left === 1) { const g = [...done, parts.slice(from)], sizes = g.map(x => x.reduce((n, p) => n + p.lessons.length, 0)); if (sizes.some(n => n < least)) return; const cost = sizes.reduce((n, x) => n + x * x, 0); if (!best || cost < best.cost) best = { cost, g }; return }
+      for (let i = from + 1; i <= parts.length - left + 1; i++) cut(i, left - 1, [...done, parts.slice(from, i)]);
+    };
+    for (let n = Math.min(parts.length, split && total < 6 ? 2 : 3); n && !best; n--) cut(0, n, []);
+    best.g.forEach((g, i) => { const lessons = g.flatMap(p => p.lessons); out.push({ id: `${grade}-${course.s}-b${term}${i + 1}`, term, no: i + 1, name: [...new Set(g.map(p => p.name))].join('; '), lessons, last: lessons.at(-1).id }) });
+  }
+  return out;
 }
 /** What stands behind an id, or null. `kind`: '' a lesson, 'b' a section test, 't' a term test. */
 export function find(book, id) {
@@ -18,7 +38,7 @@ export function find(book, id) {
   // Whole items only: half an objective would mislead both the teacher and the AI.
   const fit = (list, sep, max) => { let s = ''; for (const x of new Set(list)) { if (!x) continue; const y = s ? s + sep + x : x; if (y.length > max) break; s = y } return s };
   const joined = list => ({ topic: fit(list.map(l => l.topic), '; ', 480), objective: fit(list.flatMap(l => l.goals.split('\n')), '\n', 3000) });
-  if (m[3] === 'b') { const s = sections[k]; return s ? { ...base, term: s.term, section: s.name, ...joined(s.lessons) } : null }
+  if (m[3] === 'b') { const t = testsOf(grade, course).find(t => t.id === m[0]); return t ? { ...base, term: t.term, no: t.no, section: t.name, ...joined(t.lessons) } : null }
   if (m[3] === 't') { const list = sections.filter(s => s.term === k); return list.length ? { ...base, term: k, section: list.map(s => s.name).join('; ').slice(0, 300), ...joined(list.flatMap(s => s.lessons)) } : null }
   for (const s of sections) { const l = s.lessons.find(l => l.id === m[0]); if (l) return { ...base, term: s.term, section: s.name, topic: l.topic, objective: l.goals } }
   return null;

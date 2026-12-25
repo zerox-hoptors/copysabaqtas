@@ -4,7 +4,7 @@ import { cut, fail, ok } from './live.js';
 import { mayOpen, openGrades } from './pay.js';
 import { assessmentError } from '../shared/docs.js';
 import { normalizeCore } from '../shared/lesson.js';
-import { find, hasTests, SUBJECTS } from '../shared/plan.js';
+import { find, hasTerm, hasTests, SUBJECTS } from '../shared/plan.js';
 import { BOOK } from '../shared/plan/index.js';
 import { SAMPLES } from '../shared/samples/index.js';
 
@@ -17,7 +17,7 @@ goals 2–3; points 3–5, слайдқа сыятындай қысқа; terms 6
 
 const examKind = l => l.grade >= 5 ? (l.kind === 'b' ? 'БЖБ' : 'ТЖБ') : 'Аралық бағалау';
 /** Which tests a course has at all: practical subjects and the youngest get none. */
-const noExam = l => !hasTests(SUBJECTS.indexOf(l.subject)) || (l.grade < 5 && l.kind === 'b') ? 'Бұл бөлімге жиынтық жұмыс өткізілмейді.' : assessmentError(examKind(l), l.grade);
+const noExam = l => !hasTests(SUBJECTS.indexOf(l.subject)) || (l.kind === 't' && !hasTerm(SUBJECTS.indexOf(l.subject))) || (l.grade < 5 && l.kind === 'b') ? 'Бұл пәннен мұндай жиынтық жұмыс өткізілмейді.' : assessmentError(examKind(l), l.grade);
 const view = (l, row, extra = {}) => ({ lesson: { ...l, exam: l.kind ? examKind(l) : '' }, content: row ? JSON.parse(row.content) : null, ...extra });
 
 /** The stored lesson, unless the plan has since put another topic under this id. */

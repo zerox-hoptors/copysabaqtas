@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Flag, Loader2, LockKeyhole, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
 import { blankPlan, gameOf, planOf, sheetOf, slidesOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
-import { hasTests, lessonsOf, type Course, type Found } from '../../shared/plan.js';
+import { hasTerm, lessonsOf, testsOf, type Course, type Found } from '../../shared/plan.js';
 import { GRADES, PRICES } from '../../shared/price.js';
 import { title, usePlan } from '../plans';
 import { call, date, SUBJECTS, useApp, useLoad } from '../api';
@@ -35,9 +35,9 @@ export function LessonsPage({ g, s }: { g?: string; s?: string }) {
         : <CourseView grade={grade} course={course} mark={mark} />}</>;
 }
 function CourseView({ grade, course, mark }: { grade: number; course: Course; mark: (id: string) => ReactNode }) {
-  const sections = useMemo(() => lessonsOf(grade, course), [grade, course]), terms = [...new Set(sections.map(x => x.term))], exams = hasTests(course.s); let n = 0;
+  const sections = useMemo(() => lessonsOf(grade, course), [grade, course]), terms = [...new Set(sections.map(x => x.term))], tests = useMemo(() => testsOf(grade, course), [grade, course]), exams = hasTerm(course.s); let n = 0;
   return <><div className="coursehead"><img src={subjectArt(SUBJECTS[course.s])} alt="" width="800" height="600" /><div><a className="back" href={'#/lessons/' + grade}>Барлық пән</a><h2>{title(course)}, {grade}-сынып</h2><p>{count(course)} сабақ. Әрқайсысында презентация, ҚМЖ, жұмыс парағы, тест пен ойын бар.</p><div className="row"><a className="btn plain sm" href={`#/year/${grade}/${course.s}`}>ҚТЖ ашу</a><a className="btn plain sm" href={'#/books/' + grade}>Оқулықтары</a></div></div></div>
-    {terms.map(t => <section className="quarter" key={t}><h3>{t}-тоқсан</h3>{sections.map((x, i) => x.term === t && <div key={i} className="unit"><h4>{x.name}</h4><ol className="lessons">{x.lessons.map(l => <li key={l.id}><a href={'#/lesson/' + l.id}><i>{++n}</i><span>{l.topic}</span>{mark(l.id)}</a></li>)}{exams && grade >= 5 && <li className="exam"><a href={'#/lesson/' + x.key}><FileText size={19} /><span>БЖБ. {x.name}</span>{mark(x.key)}</a></li>}</ol></div>)}
+    {terms.map(t => <section className="quarter" key={t}><h3>{t}-тоқсан</h3>{sections.map((x, i) => x.term === t && <div key={i} className="unit"><h4>{x.name}</h4><ol className="lessons">{x.lessons.map(l => { const t = tests.find(t => t.last === l.id); return <Fragment key={l.id}><li><a href={'#/lesson/' + l.id}><i>{++n}</i><span>{l.topic}</span>{mark(l.id)}</a></li>{t && <li className="exam"><a href={'#/lesson/' + t.id}><FileText size={19} /><span>БЖБ №{t.no}. {t.name}</span>{mark(t.id)}</a></li>}</Fragment> })}</ol></div>)}
       {exams && grade >= 2 && <ol className="lessons"><li className="exam"><a href={`#/lesson/${grade}-${course.s}-t${t}`}><FileText size={19} /><span>{grade >= 5 ? 'ТЖБ' : 'Аралық бағалау'}. {t}-тоқсан</span>{mark(`${grade}-${course.s}-t${t}`)}</a></li></ol>}</section>)}</>;
 }
 
@@ -61,12 +61,12 @@ export function LessonPage({ id }: { id: string }) {
   const film = useMemo(() => core && l ? filmOf(core, l) : null, [core, l]);
   const slides = useMemo(() => core && o ? slidesOf(core, o) : [], [core, o]), md = useMemo(() => !c || !o ? '' : c.md ?? (tab === 'plan' ? planOf(c, o) : tab === 'sheet' ? sheetOf(c, o) : ''), [c, o, tab]), kind = l?.kind ? l.exam! : tab === 'sheet' ? 'Жұмыс парағы' : 'ҚМЖ';
   if (first.error) return <Note bad>{first.error}</Note>; if (!data || !l || !o) return <Spin />;
-  const name = `${kind}. ${l.kind ? `${l.course}, ${l.grade}-сынып, ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}`;
+  const name = `${kind}${l.no ? ' №' + l.no : ''}. ${l.kind ? `${l.course}, ${l.grade}-сынып, ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}`;
   const make = async (again = false) => { setBusy(true); setError(''); try { setMade(await call<Got>('POST', 'lesson', { id, again })); toast('Дайын. Сабаққа дейін бір қарап шығыңыз.') } catch (e) { setError((e as Error).message) } setBusy(false) };
   const act = async (what: string, f: () => Promise<unknown>) => { setSaving(what); try { await f() } catch (e) { toast((e as Error).message, true) } setSaving('') };
   if (play && core) return <Player set={gameOf(core, o)} mode={play} exit={() => setPlay('')} />;
   return <><a className="back" href={`#/lessons/${l.grade}/${SUBJECTS.indexOf(l.subject)}`}>{l.course}, {l.grade}-сынып</a>
-    <div className="lessonhead"><div><h1>{l.kind ? `${l.exam}. ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{core && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
+    <div className="lessonhead"><div><h1>{l.kind ? `${l.exam}${l.no ? ' №' + l.no : ''}. ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{core && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
     {data.free && <p className="openline">Бұл — тегін үлгі. Барлық файлын жүктеп, сабақта қолдана беріңіз.</p>}
     {l.objective && <details className="goals" open={!c}><summary>Оқу мақсаты</summary>{l.objective.split('\n').map(x => <p key={x}>{x}</p>)}</details>}
     {data.locked ? <div className="locked"><LockKeyhole size={30} /><h2>Бұл сабақ жазылыммен ашылады</h2><p>{l.grade}-сыныптың барлық пәні: айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}. Ішінде не барын тегін үлгіден көре аласыз.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href={`#/lessons/${l.grade}`}>Тегін үлгіні көру</a></div></div>

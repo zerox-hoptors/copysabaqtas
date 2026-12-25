@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, Trash2 } from 'lucide-react';
 import { GRADES } from '../../shared/price.js';
-import { hasTests, lessonsOf, type Course } from '../../shared/plan.js';
+import { hasTerm, lessonsOf, testsOf, type Course } from '../../shared/plan.js';
 import { call, date, useApp, useLoad } from '../api';
 import { steady } from '../media/steady';
 import { Field, Grades, Modal, Note, Spin } from '../ui';
@@ -34,7 +34,7 @@ export function Notes() {
 }
 /** Writes a whole subject ahead of time, so that teachers never wait. */
 /** All that the site can prepare for one course: lessons, section tests (БЖБ) and term tests (ТЖБ). */
-const everyId = (grade: number, c: Course) => { const all = lessonsOf(grade, c), tests = hasTests(c.s); return [...all.flatMap(x => [...x.lessons.map(l => l.id), ...(tests && grade >= 5 ? [x.key] : [])]), ...(tests && grade >= 2 ? [...new Set(all.map(x => x.term))].map(t => `${grade}-${c.s}-t${t}`) : [])] };
+const everyId = (grade: number, c: Course) => { const all = lessonsOf(grade, c); return [...all.flatMap(x => x.lessons.map(l => l.id)), ...testsOf(grade, c).map(t => t.id), ...(hasTerm(c.s) && grade >= 2 ? [...new Set(all.map(x => x.term))].map(t => `${grade}-${c.s}-t${t}`) : [])] };
 export function Prepare() {
   const { status } = useApp(), [grade, setGrade] = useState(5), [s, setS] = useState(''), plan = usePlan(grade), { data, reload } = useLoad<{ ready: string[] }>('lessons?grade=' + grade), [at, setAt] = useState<{ n: number; all: number; bad: number } | null>(null), [wait, setWait] = useState(''), [error, setError] = useState(''), alive = useRef(true), go = useRef(false);
   useEffect(() => { alive.current = true; return () => { alive.current = false; go.current = false } }, []);
