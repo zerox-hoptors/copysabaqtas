@@ -155,7 +155,7 @@ export async function api(req, env, db) {
   }
 
   // ---- administrator only ----
-  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/access'].includes(path)) {
+  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/access', '/api/role'].includes(path)) {
     if (!admin) return err('Бұл бөлім тек әкімшіге ашық.', 403);
     const done = await payAdmin({ db, method, path, body, q });
     if (done) return json(done.body, done.status);
@@ -163,7 +163,18 @@ export async function api(req, env, db) {
     if (at('GET', 'requests')) return json({ requests: await db.all("SELECT * FROM requests ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END,created DESC LIMIT 200") });
     if (at('PATCH', 'requests')) { await db.run('UPDATE requests SET status=? WHERE id=?', body.status === 'rejected' ? 'rejected' : 'new', cut(body.id, 60)); return json({ ok: true }) }
     if (at('DELETE', 'requests')) { await db.run('DELETE FROM requests WHERE id=?', cut(body.id, 60)); return json({ ok: true }) }
-    if (at('GET', 'users')) return json({ users: await db.all("SELECT u.id,u.email,u.name,u.role,u.created,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created DESC") });
+    // The main administrator is the one from the server secrets, else the oldest one. Only they appoint others and touch their accounts.
+    const root = (await db.first("SELECT id FROM users WHERE role='admin' ORDER BY email=? DESC,created LIMIT 1", adminEmail))?.id, main = user.id === root;
+    if (at('POST', 'role')) {
+      const id = cut(body.id, 60);
+      if (!main) return err('Әкімші құқығын тек бас әкімші береді және алады.', 403);
+      if (id === root) return err('Бас әкімшінің құқығын алуға болмайды.');
+      if (!await db.first('SELECT id FROM users WHERE id=?', id)) return err('Аккаунт табылмады.', 404);
+      await db.run('UPDATE users SET role=? WHERE id=?', body.admin === true ? 'admin' : 'teacher', id);
+      return json({ ok: true });
+    }
+    if ((at('PATCH', 'users') || at('DELETE', 'users')) && !main && cut(body.id, 60) !== user.id && (await db.first('SELECT role FROM users WHERE id=?', cut(body.id, 60)))?.role === 'admin') return err('Басқа әкімшінің аккаунтын тек бас әкімші өзгертеді.', 403);
+    if (at('GET', 'users')) return json({ root, users: await db.all("SELECT u.id,u.email,u.name,u.role,u.created,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created DESC") });
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');

@@ -83,3 +83,16 @@ test('the quest story comes back through the site', async () => {
   try { assert.deepEqual((await call('POST', 'quest-story', { topic: 'Су', subject: 'Химия', count: 1, source: '1. q' }, admin)).quest, { stories: ['а', 'б', 'в', 'г'], hints: ['к'] }) }
   finally { globalThis.fetch = real; delete env.GEMINI_API_KEY }
 });
+
+test('only the main administrator gives and takes the administrator role', async () => {
+  const { call, login } = await setup(), boss = await login(env.ADMIN_EMAIL, env.ADMIN_PASSWORD), ids = {};
+  for (const x of ['a', 'b', 'c']) ids[x] = (await call('POST', 'users', { name: x, email: x + '@x.kz', password: 'good-pass-1' }, boss)).id;
+  const a = await login('a@x.kz', 'good-pass-1'), root = (await call('GET', 'users', null, boss)).root, role = async (x, admin, who) => (await call('POST', 'role', { id: x, admin }, who)).status;
+  assert.equal(await role(ids.a, true, a), 403); assert.equal(await role(ids.a, true), 401); assert.equal(await role('nobody', true, boss), 404);
+  assert.equal(await role(ids.a, true, boss), 200); assert.equal(await role(ids.b, true, boss), 200);
+  assert.equal((await call('GET', 'me', null, a)).user.role, 'admin'); assert.equal((await call('GET', 'users', null, a)).status, 200);
+  assert.equal(await role(ids.c, true, a), 403); assert.equal(await role(root, false, a), 403); assert.equal(await role(root, false, boss), 400);
+  for (const id of [root, ids.b]) { assert.equal((await call('PATCH', 'users', { id, name: 'z', email: 'z@x.kz', password: 'stolen-pass-1' }, a)).status, 403); assert.equal((await call('DELETE', 'users', { id }, a)).status, 403) }
+  assert.equal((await call('PATCH', 'users', { id: ids.c, name: 'c2', email: 'c@x.kz' }, a)).status, 200);
+  assert.equal(await role(ids.a, false, boss), 200); assert.equal((await call('GET', 'users', null, a)).status, 403);
+});
