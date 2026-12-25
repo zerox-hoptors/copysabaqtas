@@ -10,7 +10,7 @@ import { filmOfLab } from '../media/lesson';
 import type { Bench } from '../three/lab';
 import { Chips, Note, Spin } from '../ui';
 import { saveTables } from './Live';
-import { FilmBox } from './Make';
+import { FilmBox } from './Film';
 import { tenge } from './Price';
 import '../lab.css';
 

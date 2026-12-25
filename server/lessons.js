@@ -1,5 +1,5 @@
 // Ready lessons for every subject of grades 1–11. A lesson is written by the AI once and kept, so the next teacher gets it at once.
-import { AIError, aiReady, base, generateMaterial, structured } from './ai.js';
+import { AIError, aiReady, base, structured, writeTest } from './ai.js';
 import { cut, fail, ok } from './live.js';
 import { mayOpen, openGrades } from './pay.js';
 import { assessmentError } from '../shared/docs.js';
@@ -54,7 +54,7 @@ export async function lessonsTeacher({ env, db, method, path, body, q, user, all
     if (!await allow('lesson:' + user.id, admin ? 600 : 60, 3_600_000)) return fail('Сағатына 60 жаңа сабақ шегіне жеттіңіз. Кейінірек қайталаңыз.', 429);
     try {
       const a = l.kind
-        ? await generateMaterial(env, { kind: examKind(l), subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: String(l.term), objective: l.objective, language: 'kk' }).then(r => ({ data: { md: r.content }, model: r.model }))
+        ? await writeTest(env, { kind: examKind(l), subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: String(l.term), objective: l.objective, language: 'kk' }).then(r => ({ data: { md: r.content }, model: r.model }))
         : await structured(env, corePrompt(l), normalizeCore, Date.now() + 54_000);
       // Two teachers may ask at the same moment; the first answer stays.
       await db.run(`INSERT INTO lessons(id,grade,topic,content,model,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET topic=excluded.topic,content=excluded.content,model=excluded.model,created=excluded.created${admin && body.again ? '' : ' WHERE lessons.topic<>excluded.topic'}`, l.id, l.grade, l.topic, JSON.stringify(a.data), a.model || '', Date.now());

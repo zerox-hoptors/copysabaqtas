@@ -16,12 +16,6 @@ export async function tune(notes: number[], tempo: number, seconds: number, loud
   }
   return ctx.startRendering();
 }
-export function toWav(b: AudioBuffer) {
-  const n = b.length, c = b.numberOfChannels, v = new DataView(new ArrayBuffer(44 + n * c * 2)), str = (o: number, s: string) => [...s].forEach((x, i) => v.setUint8(o + i, x.charCodeAt(0)));
-  str(0, 'RIFF'); v.setUint32(4, 36 + n * c * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, c, true); v.setUint32(24, b.sampleRate, true); v.setUint32(28, b.sampleRate * c * 2, true); v.setUint16(32, c * 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * c * 2, true);
-  for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) v.setInt16(44 + (i * c + k) * 2, Math.max(-1, Math.min(1, b.getChannelData(k)[i])) * 32767, true);
-  return new Blob([v.buffer], { type: 'audio/wav' });
-}
 export async function decode(dataUrl: string) { const ctx = new OfflineAudioContext(1, 1, 44100); return ctx.decodeAudioData(await (await fetch(dataUrl)).arrayBuffer()) }
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length, ease = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3;

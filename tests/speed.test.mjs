@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chat, generateMaterial, listen } from '../server/ai.js';
+import { chat, listen, structured } from '../server/ai.js';
 
 const env = { GEMINI_API_KEY: 'test' }, ask = (hear = () => {}) => listen(hear, () => chat(env, [{ role: 'user', text: 'x' }], ''));
 const wait = (ms, signal) => new Promise((ok, no) => { const t = setTimeout(ok, ms); signal?.addEventListener('abort', () => { clearTimeout(t); no(new Error('aborted')) }) });
@@ -17,7 +17,7 @@ test('words arrive while they are written, and thinking is kept short', async ()
   assert.deepEqual(heard, [{ t: 'Сәлем, ' }, { t: 'ұстаз!' }]);
   assert.match(bodies[0][0], /:streamGenerateContent\?alt=sse$/);
   assert.equal(bodies[0][1].generationConfig.thinkingConfig.thinkingLevel, 'MINIMAL');
-  await generateMaterial(env, { topic: 'Күш', subject: 'Физика', grade: 7, language: 'kk', kind: 'Эссе' });
+  await structured(env, 'x', r => r, Date.now() + 5000).catch(() => {});
   assert.equal(bodies.at(-1)[1].generationConfig.thinkingConfig.thinkingLevel, 'LOW');
 });
 test('a silent model does not hold the teacher up: the next one answers', async () => {

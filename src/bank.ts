@@ -166,5 +166,4 @@ p:[['Термометр','Температура'],['Барометр','Атмо
 p:[['Шаңырақ','Киіз үйдің төбесі'],['Кереге','Киіз үйдің қабырғасы'],['Уық','Кереге мен шаңырақты қосады'],['Сырмақ','Оюлы киіз төсеніш'],['Пейзаж','Табиғат көрінісі'],['Портрет','Адам бейнесі'],['Натюрморт','Заттар бейнесі'],['Палитра','Бояу араластыру тақтасы']]},
 };
 export function shuffle<T>(a:readonly T[]):T[]{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]]}return r}
-export const bankSubjects=Object.keys(bank);
 export function bankSet(subject:string):GameSet{const b=bank[subject]||bank['Қазақ тілі'];return{title:subject,subject,pairs:b.p,questions:b.q.map(([q,right,x,y,z,why])=>{const options=shuffle([right,x,y,z]);return{q,options,answer:options.indexOf(right),why}})}}

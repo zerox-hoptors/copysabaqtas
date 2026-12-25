@@ -4,8 +4,6 @@
 // ҚМЖ: ҚР БҒМ 2020-04-06 №130. БЖБ/ТЖБ: ҚР БҒМ 2008-03-18 №125 (өзгерістерімен).
 export const lessonMinutes=v=>[35,40,45].includes(Number(v))?Number(v):45;
 export const LIMITS={'БЖБ':{min:7,max:20,def:10,time:20},'ТЖБ':{allowed:[25,30],def:25,time:40},'Аралық бағалау':{min:7,max:20,def:10,time:20}};
-export const isAssessment=k=>Object.hasOwn(LIMITS,k);
-export const isLesson=k=>k==='ҚМЖ'||k==='Ашық сабақ';
 // Since 2026-09-01 grades 1–4 have no БЖБ/ТЖБ; interim assessment (аралық бағалау) replaces them in grades 2–4.
 export function assessmentError(kind,grade){
  if((kind==='БЖБ'||kind==='ТЖБ')&&grade<5)return grade===1?'1-сыныпта жиынтық бағалау жүргізілмейді.':'2026 жылғы 1 қыркүйектен бастап 1–4-сыныптарда БЖБ/ТЖБ өткізілмейді. 2–4-сынып үшін «Аралық бағалау» түрін таңдаңыз.';
@@ -91,18 +89,3 @@ export function normalizeTest(raw,n){
  if(questions.length<Math.ceil(n*.8))throw Error('Дұрыс құрылған сұрақ аз');
  return{texts,questions:[...questions].sort((a,b)=>(a.text||99)-(b.text||99))};
 }
-export function renderTest(p,o){
- const L='ABCDEFGH',out=['# '+o.kind+'. '+o.topic,'',o.subject+', '+o.grade+'-сынып','','Аты-жөні: ______________________  Күні: __________  Балл: ____',''];let open=0;
- p.questions.forEach((q,i)=>{
-  if(q.text&&q.text!==open){open=q.text;const t=p.texts[open-1];out.push('## '+(t.title||'Мәтін '+open),'',t.text.replace(/\n+/g,'\n\n'),'')}
-  if(!q.text&&open){open=0;out.push('## Мәтінсіз тапсырмалар','')}
-  out.push(`**${i+1}.** ${q.q.replace(/\n+/g,' ')}${q.type==='many'?' (бірнеше дұрыс жауап)':q.type==='match'?' (сәйкестендіріңіз)':''}`,'');
-  q.left.forEach((x,k)=>out.push(`${k+1}) ${x}`,''));q.options.forEach((x,k)=>out.push(`${L[k]}) ${x}`,''));
- });
- out.push('## Жауап кілті (мұғалімге)','',table(['№','Дұрыс жауап','Түсіндірме'],p.questions.map((q,i)=>[i+1,q.type==='match'?q.answers.map((a,k)=>`${k+1} – ${L[a]}`).join(', '):[...q.answers].sort().map(a=>L[a]).join(', '),q.why])));
- return out.join('\n');
-}
-// Empty official forms for teachers who prefer to write everything themselves, or when AI is off.
-const LINE='…';
-export const blankLesson=(minutes=45)=>{const m=lessonMinutes(minutes);return normalizeLesson({goals:[LINE],values:LINE,stages:[['Сабақтың басы',5],['Сабақтың ортасы',m-10],['Сабақтың соңы',5]].map(([name,min])=>({name,minutes:min,teacher:LINE,student:LINE,assessment:LINE,resources:LINE}))},m)};
-export const blankAssessment=points=>{const n=points>=25?6:4;return normalizeAssessment({objectives:[],tasks:Array.from({length:n},(_,i)=>({text:LINE,type:LINE,objective:LINE,criterion:LINE,level:i<n/3?'Білу және түсіну':i<n*2/3?'Қолдану':'Жоғары деңгей дағдылары',answer:LINE,descriptors:[{text:LINE,points:1},{text:LINE,points:1}]}))},points)};

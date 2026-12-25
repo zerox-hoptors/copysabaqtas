@@ -2,8 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { SUBJECTS, useApp, useWords } from './api';
 
-/** A narrow strip of the quilt. */
-export const Ornament = () => <span className="ornament" aria-hidden="true" />;
 export const Logo = () => <span className="logo"><img src="/icon.svg?v=2" alt="" width="34" height="34" />Sabaq-time</span>;
 export const Spin = ({ text = 'Жүктелуде…' }) => <p className="spin" role="status"><Loader2 className="turn" size={20} />{text}</p>;
 export const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => <p className={'note' + (bad ? ' bad' : '')} role={bad ? 'alert' : undefined}>{children}</p>;

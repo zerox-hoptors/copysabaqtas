@@ -1,14 +1,13 @@
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 export type User = { id: string; email: string; name: string; role: 'admin' | 'teacher' | 'student'; school: string; subject: string; photo: string };
-export type Material = { id: string; title: string; grade: number; subject: string; kind: string; content: string; published: 0 | 1 | 2; created: number; author?: string; mine?: number };
 export type Status = { db: boolean; ai: boolean; admin: boolean };
 
 /** What the AI has written so far, shown while the teacher waits. */
 let words = ''; const readers = new Set<() => void>();
 const write = (s: string) => { words = s; readers.forEach(f => f()) };
 export const useWords = () => useSyncExternalStore(f => { readers.add(f); return () => { readers.delete(f) } }, () => words);
-const LIVE = ['generate', 'make', 'chat', 'lesson', 'ubt'], LINES = 'application/x-ndjson';
+const LIVE = ['quest-story', 'chat', 'lesson', 'ubt'], LINES = 'application/x-ndjson';
 /** Reads an answer that arrives line by line. */
 async function follow(r: Response) {
   const from = r.body!.getReader(), dec = new TextDecoder(); let rest = '', text = '';
@@ -38,7 +37,6 @@ export async function call<T = { ok: true }>(method: string, path: string, body?
   return d as T;
 }
 export const SUBJECTS = ['Қазақ тілі', 'Қазақ әдебиеті', 'Орыс тілі', 'Ағылшын тілі', 'Математика', 'Алгебра', 'Геометрия', 'Информатика', 'Қазақстан тарихы', 'Дүниежүзі тарихы', 'География', 'Биология', 'Химия', 'Физика', 'Жаратылыстану', 'Көркем еңбек'];
-export const GAME = 'Ойын жинағы';
 const MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 // Browsers often ship without Kazakh month names, so they are listed here.
 export const date = (t: number) => { const d = new Date(Number(t)); return `${d.getFullYear()} ж. ${d.getDate()} ${MONTHS[d.getMonth()]}` };

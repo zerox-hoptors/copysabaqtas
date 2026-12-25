@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, CopyPlus, Download, FileText, Flag, Loader2, LockKeyhole, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, Flag, Loader2, LockKeyhole, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
 import { gameOf, planOf, sheetOf, slidesOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
 import { lessonsOf, type Course, type Found } from '../../shared/plan.js';
 import { GRADES, PRICES } from '../../shared/price.js';
-import { call, date, GAME, go, SUBJECTS, useApp, useLoad } from '../api';
+import { call, date, SUBJECTS, useApp, useLoad } from '../api';
 import { subjectArt } from '../art';
 import { parseBlocks, printDoc, runs, saveDocx, isWide, widths } from '../export';
 import { Player } from '../games/Player';
 import { Modes } from '../games/Modes';
-import { Field, Logo, Modal, Note, plain, Spin, Writing } from '../ui';
+import { Field, Modal, Note, plain, Spin, Writing } from '../ui';
 import { Html, LiveButton, QuestButton } from './Games';
 import { filmOf } from '../media/lesson';
-import { FilmBox } from './Make';
+import { FilmBox } from './Film';
 import { SlideView } from './Slide';
 import { tenge } from './Price';
 
@@ -71,7 +71,6 @@ export function LessonPage({ id }: { id: string }) {
   const name = `${kind}. ${l.kind ? `${l.course}, ${l.grade}-сынып, ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}`;
   const make = async (again = false) => { setBusy(true); setError(''); try { setMade(await call<Got>('POST', 'lesson', { id, again })); toast('Дайын. Сабаққа дейін бір қарап шығыңыз.') } catch (e) { setError((e as Error).message) } setBusy(false) };
   const act = async (what: string, f: () => Promise<unknown>) => { setSaving(what); try { await f() } catch (e) { toast((e as Error).message, true) } setSaving('') };
-  const keep = (k: string, content: string) => act('copy', async () => { const r = await call<{ id: string }>('POST', 'materials', { title: k === GAME ? l.topic : name, subject: l.subject, grade: l.grade, kind: k, content }); toast('Көшірмесі материалдарыңызға сақталды'); go((k === GAME ? 'game/' : 'doc/') + r.id) });
   if (play && core) return <Player set={gameOf(core, o)} mode={play} exit={() => setPlay('')} />;
   return <><a className="back" href={`#/lessons/${l.grade}/${SUBJECTS.indexOf(l.subject)}`}>{l.course}, {l.grade}-сынып</a>
     <div className="lessonhead"><div><h1>{l.kind ? `${l.exam}. ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{core && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
@@ -81,9 +80,9 @@ export function LessonPage({ id }: { id: string }) {
       : !c ? <div className="locked"><Sparkles size={30} /><h2>Сабақты дайындайық</h2><p>{l.kind ? 'Тапсырмалар, дескрипторлар, балл қою кестесі мен жауап кілті бірге жасалады.' : 'Слайдтар, ҚМЖ, жұмыс парағы, тест пен ойын бірден жасалады.'} Бір рет дайындалған соң, ол сақталып, келесіде бірден ашылады.</p>{error && <Note bad>{error}</Note>}<button className="btn gold" disabled={busy || !status.ai} onClick={() => make()}>{busy ? <Loader2 className="turn" size={19} /> : <Sparkles size={19} />}{busy ? 'Дайындалуда…' : 'Дайындау'}</button>{!status.ai && <Note>ЖИ кілті қосылмаған, сондықтан жаңа сабақ дайындалмайды.</Note>}<Writing busy={busy} /></div>
         : <>{!l.kind && <div className="tabs four five5" role="tablist">{TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{n}</button>)}</div>}
           {!l.kind && tab === 'deck' ? <><div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('pptx', async () => (await import('../deck')).saveDeck(slides, l.topic, l.subject))}>{saving === 'pptx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}PowerPoint жүктеу</button></div><Deck slides={slides} subject={l.subject} /><p className="stages">{STAGES.map(([n, m]) => <span key={n}><b>{m} мин</b>{n}</span>)}</p></>
-            : !l.kind && tab === 'film' ? <FilmBox d={film!} voice={Boolean(user)} /> : !l.kind && tab === 'game' ? <><div className="row tools"><LiveIf user={Boolean(user)}><LiveButton set={() => gameOf(core!, o)} className="btn gold" /><QuestButton set={() => gameOf(core!, o)} /></LiveIf><Html set={gameOf(core!, o)} plain />{user && <button className="btn plain" disabled={Boolean(saving)} onClick={() => keep(GAME, JSON.stringify({ questions: core!.questions, pairs: core!.terms }))}><CopyPlus size={18} />Көшіріп, өзгерту</button>}</div>
+            : !l.kind && tab === 'film' ? <FilmBox d={film!} voice={Boolean(user)} /> : !l.kind && tab === 'game' ? <><div className="row tools"><LiveIf user={Boolean(user)}><LiveButton set={() => gameOf(core!, o)} className="btn gold" /><QuestButton set={() => gameOf(core!, o)} /></LiveIf><Html set={gameOf(core!, o)} plain /></div>
               <details className="goals"><summary>{core!.questions.length} сұрақ пен жауабы</summary><ol className="qa">{core!.questions.map((q, i) => <li key={i}>{q.q} <b>{q.options[q.answer]}</b>{q.why && <small>{q.why}</small>}</li>)}</ol></details><h2>Осы сабақпен ойнау</h2><Modes pick={setPlay} /></>
-              : <><div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('docx', () => saveDocx(md, name))}>{saving === 'docx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}Word жүктеу</button><button className="btn plain" onClick={() => { if (!printDoc(md, name)) toast('Браузер жаңа терезені бөгеді. Рұқсат беріп, қайталаңыз.', true) }}><Printer size={18} />Басып шығару</button>{user && <button className="btn plain" disabled={Boolean(saving)} onClick={() => keep(kind, md)}><CopyPlus size={18} />Көшіріп, өзгерту</button>}</div>{!me.teacher && tab === 'plan' && !admin && <p className="sub">Аккаунтпен кірсеңіз, аты-жөніңіз бен мектебіңіз өзі жазылады.</p>}<Paper md={md} /></>}
+              : <><div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('docx', () => saveDocx(md, name))}>{saving === 'docx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}Word жүктеу</button><button className="btn plain" onClick={() => { if (!printDoc(md, name)) toast('Браузер жаңа терезені бөгеді. Рұқсат беріп, қайталаңыз.', true) }}><Printer size={18} />Басып шығару</button></div>{!me.teacher && tab === 'plan' && !admin && <p className="sub">Аккаунтпен кірсеңіз, аты-жөніңіз бен мектебіңіз өзі жазылады.</p>}<Paper md={md} /></>}
           <div className="row foot">{user && <button className="btn plain" onClick={() => setFlag('')}><Flag size={17} />Қате таптым</button>}{admin && !data.free && <button className="btn plain" disabled={busy} onClick={() => { if (confirm('Сабақ қайта жасалады, бұрынғысы ауысады. Жалғастырасыз ба?')) make(true) }}><RefreshCw size={17} />{busy ? 'Жасалуда…' : 'Қайта жасау'}</button>}<p>Мазмұны ЖИ көмегімен дайындалған. Сабаққа дейін тексеріп, оқу мақсатының кодын бағдарламадан қосыңыз.</p></div>{error && <Note bad>{error}</Note>}</>}
     {flag !== null && <Modal title="Қай жері қате?" close={() => setFlag(null)}><form className="form one" onSubmit={async e => { e.preventDefault(); try { await call('POST', 'lesson-note', { id, text: flag }); setFlag(null); toast('Рахмет, әкімші көріп, түзетеді') } catch (x) { toast((x as Error).message, true) } }}><Field label="Қатені қысқаша жазыңыз"><textarea required minLength={3} maxLength={500} rows={3} value={flag} onChange={e => setFlag(e.target.value)} /></Field><button className="btn">Жіберу</button></form></Modal>}</>;
 }

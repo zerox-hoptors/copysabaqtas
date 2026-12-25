@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Clock, Delete, DoorOpen, Download, Flag, KeyRound, Lightbulb, Loader2, Lock, Maximize, Play, Snowflake, Sparkles, Trash2, Users, Volume2, VolumeX, X } from 'lucide-react';
 import type { GameSet } from '../bank';
@@ -36,7 +36,7 @@ export function QuestStart({ set, close }: { set: GameSet; close: () => void }) 
   const write = async () => {
     setBusy('ai');
     const q = set.questions.slice(0, 40);
-    try { const r = await call<{ quest: { stories: string[]; hints: string[] } }>('POST', 'generate', { kind: 'Квест', topic: set.title.slice(0, 500), subject: set.subject, grade: 5, count: q.length, source: q.map((x, i) => `${i + 1}. ${x.q} (жауабы: ${x.options[x.answer]})`).join('\n').slice(0, 8000) }); setStories(r.quest.stories); setHints(r.quest.hints); toast('Оқиға мен көмек сөздері дайын. Оқып шығыңыз.') } catch (e) { toast((e as Error).message, true) }
+    try { const r = await call<{ quest: { stories: string[]; hints: string[] } }>('POST', 'quest-story', { topic: set.title.slice(0, 500), subject: set.subject, count: q.length, source: q.map((x, i) => `${i + 1}. ${x.q} (жауабы: ${x.options[x.answer]})`).join('\n').slice(0, 8000) }); setStories(r.quest.stories); setHints(r.quest.hints); toast('Оқиға мен көмек сөздері дайын. Оқып шығыңыз.') } catch (e) { toast((e as Error).message, true) }
     setBusy('');
   };
   return <Modal title="3D квест" close={close}>{!user ? <><p>Квестті ұстаз өз аккаунтынан бастайды.</p><a className="btn" href="#/login">Кіру</a></>
