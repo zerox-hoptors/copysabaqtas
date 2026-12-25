@@ -3,7 +3,7 @@ import { STAGES } from '../shared/lesson.js';
 import { subjectArt } from './art';
 import { fileName, save } from './export';
 
-const TEAL = '2a49b5', SUN = 'ffb14a', INK = '17233B', WASH = 'EEF7F7', SOFT = '50617A';
+const TEAL = '1b1b25', SUN = 'ffd21f', INK = '17233B', WASH = 'EEF7F7', SOFT = '50617A';
 /** Size of the letters by the length of the text and the share of the slide it has. */
 const size = (s: string, wide = 1) => { const n = (s.length + (s.split('\n').length - 1) * 34) / wide; return n < 60 ? 44 : n < 100 ? 38 : n < 170 ? 32 : n < 280 ? 26 : n < 430 ? 22 : n < 620 ? 19 : 16 };
 /** The site keeps its pictures in WebP, which older PowerPoint cannot open, so the file gets a JPEG. */

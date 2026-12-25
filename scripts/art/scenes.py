@@ -251,7 +251,136 @@ def books():
     sph((1.55,-.35,.62),.62,mat('#d8261a',.15,coat=1),(1,1,.92));curve([(1.55,-.35,1.1),(1.58,-.35,1.3),(1.68,-.35,1.45)],.04,'#5a3417');sph((1.86,-.35,1.36),.24,mat('#4fae3b',.35),(1,.5,.2),rot=(0,-25,0))
     for i,(col,r) in enumerate(((T,0),(R,0))):pencil((2.5+.0*i,-1.25-.3*i,.12),(0,90,176+i*7),1.9,col)
     shoot('books','#f6b13a',at=(.1,0,1.45),cam=(0,-9.2,3.4))
-A=dict(kaz_til=kaz_til,kaz_ade=kaz_ade,rus=rus,eng=eng,mathe=mathe,alg=alg,geo=geo,info=info,kz_hist=kz_hist,world=world,globe=globe,bio=bio,chem=chem,phys=phys,nature=nature,art=art,plan=plan,test=test,exam=exam,pres=pres,robot=robot,books=books)
+def dun():
+    cyl((0,0,.15),2.7,.3,'#8a5a34',.08);cyl((0,0,.36),2.72,.16,mat('#69b84a',.6,coat=0),.07)
+    box((-.5,.3,1.25),(1.9,1.5,1.6),W,.05);poly([(-1.2,0),(1.2,0),(0,1.05)],1.8,R,(-.5,1.2,2.05),(90,0,0),.05);box((.15,.5,2.75),(.3,.3,.8),'#a4552e',.03)
+    box((-.5,-.47,.95),(.5,.08,1.0),T,.03);sph((-.33,-.54,.95),.05,'gold')
+    for x in(-1.1,.1):box((x,-.47,1.45),(.42,.06,.46),mat('#ffd97a',.2,emit=.8),.03);box((x,-.51,1.45),(.04,.04,.46),W,0);box((x,-.51,1.45),(.42,.04,.04),W,0)
+    cyl((1.6,.2,.85),.12,.9,'#7a4a26',.02)
+    for p,r in(((1.6,.2,1.75),.62),((1.25,.1,1.45),.42),((1.95,.1,1.5),.45)):sph(p,r,mat(G,.7,coat=0))
+    for x,c in((-1.75,R),(-1.95,Y),(-1.5,'#f08aa8')):rod((x,-1.2,.4),(x,-1.2,.75),.025,G);sph((x,-1.2,.8),.11,c)
+    curve([(-.5,-.55,.45),(-.3,-1.2,.45),(.1,-1.9,.45),(.2,-2.4,.45)],.12,'#e2cfa6')
+    sph((2.3,1.6,3.6),.55,mat(Y,.4,emit=.7))
+    for x,y,z,s in((-2.1,1.6,3.5,.4),(-1.7,1.6,3.62,.5),(-1.25,1.6,3.48,.38)):sph((x,y,z),s,mat(W,.8,coat=0))
+    shoot('dun','#5cb8d6',at=(0,0,1.7),cam=(0,-10.2,3.7))
+def muz():
+    wd=mat('#c4762f',.22,coat=1);d2=mat('#6d3617',.3,coat=1);g=grp((-.35,0,0),(0,-24,0))
+    out=[(.78*sin(a)*(1-.32*max(0,-cos(a))**1.6) if 0 else .8*sin(a)*(1-.45*((1-cos(a))/2)**2.2),-1.05*cos(a)) for a in [2*pi*i/60 for i in range(60)]]
+    poly([(x,y) for x,y in out],.42,d2,(0,.25,1.1),(90,0,0),.09,par=g);poly([(x*.93,y*.94) for x,y in out],.05,wd,(0,-.2,1.1),(90,0,0),.02,par=g)
+    cyl((0,-.26,1.05),.13,.03,INK,0,(90,0,0),par=g);box((0,-.27,.62),(.36,.06,.07),INK,.01,par=g)
+    box((0,-.12,3.0),(.2,.2,2.0),d2,.03,par=g)
+    for i in range(11):box((0,-.23,2.15+i*.16),(.21,.02,.025),'brass',0,par=g)
+    box((0,-.1,4.2),(.34,.16,.55),d2,.06,par=g)
+    for x,z in((-.24,4.32),(.24,4.12)):rod((x*.6,-.1,z),(x*1.5,-.1,z),.04,W,par=g)
+    for x in(-.045,.045):rod((x,-.31,.62),(x,-.26,4.1),.011,'#fdf4d8',par=g)
+    def note(x,z,c,two=0):
+        sph((x,-.6,z),.24,c,(1.15,.55,.85),rot=(0,-20,0));rod((x+.22,-.6,z+.05),(x+.22,-.6,z+1.05),.045,c)
+        if two:sph((x+.85,-.6,z+.1),.24,c,(1.15,.55,.85),rot=(0,-20,0));rod((x+1.07,-.6,z+.15),(x+1.07,-.6,z+1.15),.045,c);poly([(0,0),(.85,.1),(.85,.32),(0,.22)],.1,c,(x+.22,-.55,z+.85),(90,0,0),.02)
+    note(1.0,1.9,Y,1);note(2.35,.75,R);note(-2.5,2.5,W)
+    shoot('muz','#6a43c0',at=(0,0,2.0),cam=(0,-10.6,2.9),rim='#ffd0f0')
+def law():
+    g='gold';cyl((0,0,.12),1.0,.24,mat('#5b2f18',.2,coat=1),.05);cyl((0,0,.32),.72,.16,g,.04)
+    lathe((0,0,.4),[(.24,0),(.12,.2),(.1,1.0),(.16,1.3),(.1,1.6),(.09,2.6),(.001,2.62)],g);sph((0,0,3.15),.17,g)
+    b=grp((0,0,2.92),(0,6,0));curve([(-1.75,0,-.05),(-.9,0,.12),(0,0,.0),(.9,0,.12),(1.75,0,-.05)],.06,g,par=b)
+    for x,z in((-1.74,3.05),(1.74,2.69)):
+        for a in range(3):q=2*pi*a/3+.5;rod((x,0,z),(x+.62*cos(q),.62*sin(q),z-1.35),.012,'chrome')
+        lathe((x,0,z-1.62),[(.001,0),(.35,.04),(.58,.16),(.68,.3)],g,solid=.03)
+    book((2.0,-1.3,0),(1.5,1.05,.32),R,(0,0,168));book((2.0,-1.3,.32),(1.35,.95,.26),T,(0,0,184))
+    h=grp((-1.9,-1.3,.32),(0,0,28));w2=mat('#8a4a20',.2,coat=1);cyl((0,0,0),.27,.75,w2,.06,(0,90,0),par=h)
+    for x in(-.24,.24):cyl((x,0,0),.285,.07,g,.01,(0,90,0),par=h)
+    rod((0,-.2,-.02),(.1,-1.35,-.18),.075,w2,par=h);cyl((-1.9,-1.25,.03),.55,.08,w2,.02)
+    shoot('law','#1d4f91',at=(0,0,1.7),cam=(0,-9.8,3.2),rim='#bcd8ff')
+def biz():
+    aw=grp((-.95,.3,0));box((0,0,.1),(2.7,1.3,.2),'#8a5a34',.04,par=aw);box((0,.35,1.15),(2.5,.6,2.0),W,.04,par=aw);box((0,-.35,.62),(2.5,.5,.95),T,.05,par=aw);box((0,-.35,1.12),(2.65,.65,.08),'#c98a55',.02,par=aw)
+    for i in range(8):
+        x=-1.22+i*.35;c=R if i%2==0 else W;box((x,-.35,2.35),(.35,1.3,.07),c,.01,(24,0,0),par=aw);cyl((x,-.94,2.03),.175,.07,c,.01,(114,0,0),par=aw)
+    for i,(x,c) in enumerate(((-.8,R),(-.45,G),(-.1,Y))):sph((x,-.4,1.3),.16,c,par=aw)
+    box((.7,-.4,1.36),(.42,.3,.4),O,.04,par=aw)
+    co=lambda x,y,n:[cyl((x+.03*sin(i*2),y+.03*cos(i*3),.09+i*.15),.42,.13,'gold',.025) for i in range(n)]
+    co(1.35,-.6,3);co(2.05,-.2,6);co(2.75,.2,10)
+    curve([(1.2,-.9,1.0),(1.8,-.6,1.55),(2.3,-.5,1.75),(2.9,-.3,2.75)],.06,G);cyl((2.98,-.28,2.92),.2,.4,G,.01,(0,28,0),r2=.005)
+    cyl((-2.3,-1.4,.42),.42,.1,'gold',.03,(80,0,-14));tg=grp((-2.3,-1.4,.42),(80,0,-14));box((0,.17,.06),(.42,.06,.03),R,.005,par=tg);box((0,.06,.06),(.42,.06,.03),R,.005,par=tg);box((0,-.1,.06),(.07,.32,.03),R,.005,par=tg)
+    shoot('biz','#2b8a5b',at=(.3,0,1.45),cam=(.2,-9.6,3.3),rim='#eaffd0')
+def cons():
+    b=mat('#15a9c9',.45,coat=.1);rod((-1.9,.4,0),(-1.9,.4,4.05),.06,'gold');sph((-1.9,.4,4.12),.13,'gold');cyl((-1.9,.4,.08),.5,.16,mat('#5b2f18',.2,coat=1),.04)
+    n=60;m=12;vs=[];fs=[];f=lambda x:.16*sin(x*3.1)*(x/3.4)
+    for i in range(n+1):
+        x=3.5*i/n
+        for j in range(m+1):vs.append((-1.84+x,.4+f(x),2.15+1.75*j/m-.05*x*0))
+    for i in range(n):
+        for j in range(m):a=i*(m+1)+j;fs.append((a,a+m+1,a+m+2,a+1))
+    me=bpy.data.meshes.new('fl');me.from_pydata(vs,[],fs);o=bpy.data.objects.new('fl',me);bpy.context.collection.objects.link(o);s=o.modifiers.new('s','SOLIDIFY');s.thickness=.02;fin(o,b)
+    y=mat('#ffd23a',.3,emit=.3);sx,sz=1.95,3.12;cx=lambda dx:(-1.84+sx+dx,.4+f(sx+dx)-.06)
+    X,Yy=cx(0);cyl((X,Yy,sz),.3,.03,y,.005,(90,0,0))
+    for k in range(32):
+        a=2*pi*k/32;px=X+.44*cos(a);sph((px,.4+f(px+1.84)-.05,sz+.44*sin(a)),.05,y,(1.7,.4,.5),rot=(0,-math.degrees(a),0))
+    curve([(X-.62,cx(-.62)[1],sz-.3),(X-.3,cx(-.3)[1],sz-.6),(X,Yy,sz-.55),(X+.3,cx(.3)[1],sz-.6),(X+.62,cx(.62)[1],sz-.3)],.05,y)
+    for j in range(8):
+        for q,r in((.11,45),(.22,45)):box((-1.84+q,.4+f(q)-.02,2.27+j*.215),(.1,.02,.1),y,0,(0,r,0))
+    bk=grp((1.15,-.75,1.02),(74,0,-14));box((0,0,.0),(1.75,2.25,.34),mat('#12669c',.3,coat=.6),.05,par=bk);box((.03,-.0,-.0),(1.72,2.15,.24),W,.01,par=bk)
+    for z in(.185,):
+        cyl((0,.35,z),.42,.03,'gold',.01,par=bk);tor((0,.35,z+.01),.42,.03,'gold',par=bk);box((0,-.45,z),(1.1,.09,.02),'gold',0,par=bk);box((0,-.66,z),(.8,.07,.02),'gold',0,par=bk)
+        for a in range(6):q=2*pi*a/6;rod((.0,.35,z+.03),(.4*cos(q),.35+.4*sin(q),z+.03),.018,'brass',par=bk)
+    book((1.2,-.35,0),(1.9,1.3,.12),'#5b2f18',(0,0,166))
+    shoot('cons','#f0b43c',at=(0,0,1.95),cam=(0,-10.2,3.0))
+def order():
+    sh=lambda s:[(-1*s,1.05*s),(-.5*s,1.12*s),(0,1.35*s),(.5*s,1.12*s),(1*s,1.05*s),(1*s,.1*s),(.78*s,-.6*s),(.35*s,-1.1*s),(0,-1.35*s),(-.35*s,-1.1*s),(-.78*s,-.6*s),(-1*s,.1*s)]
+    g=grp((-.9,0,1.62),(0,0,8));poly(sh(1.15),.3,'chrome',(0,.15,0),(90,0,0),.07,par=g);poly(sh(1.0),.16,mat('#1557a8',.2,coat=1),(0,-.12,0),(90,0,0),.05,par=g)
+    curve([(-.48,-.36,.02),(-.12,-.38,-.36),(.52,-.38,.48)],.12,W,par=g)
+    cyl((1.6,.2,1.55),.09,3.1,'#4a5564',.01);cyl((1.6,.2,.08),.5,.16,'#2c3540',.04);box((1.6,.05,3.0),(.78,.55,1.95),INK,.12)
+    for z,c,e in((3.6,R,.8),(3.0,Y,.5),(2.4,'#2fd06a',4)):cyl((1.6,-.24,z),.25,.08,mat(c,.2,emit=e),.02,(90,0,0));tor((1.6,-.27,z),.26,.03,'#33405a',(90,0,0))
+    for x,y in((-2.6,-1.3),(.45,-1.5)):
+        box((x,y,.05),(.8,.8,.1),O,.03);cyl((x,y,.62),.3,1.1,O,.0,r2=.05)
+        for z,r in((.5,.27),(.82,.185)):cyl((x,y,z),r,.16,W,0,r2=r-.04)
+    shoot('order','#e8a07a',at=(0,0,1.8),cam=(0,-10,3.0))
+def graph():
+    pa=mat('#f4f1e6',.7,coat=0);box((0,-.2,.03),(5.2,3.4,.06),pa,.02,(0,0,4));bl=mat('#1b56a8',.5)
+    L=grp((0,-.2,.075),(0,0,4))
+    for a,b in(((-2.2,-1.2),(-.4,-1.2)),((-.4,-1.2),(-.4,-.1)),((-.4,-.1),(-2.2,-.1)),((-2.2,-.1),(-2.2,-1.2)),((-2.2,.3),(-.4,.3)),((-.4,.3),(-.4,1.2)),((-.4,1.2),(-2.2,1.2)),((-2.2,1.2),(-2.2,.3)),((-1.3,-1.4),(-1.3,1.4))):rod((*a,0),(*b,0),.018,bl,par=L)
+    tor((-1.3,-.65,0),.32,.018,bl,par=L)
+    p=grp((.35,.75,.08),(0,0,-24));c=mat('#d5301f',.25,coat=1);box((0,0,.3),(1.7,1.1,.6),c,.05,par=p);box((-.5,0,.95),(.7,1.1,.75),c,.05,par=p);cyl((.42,0,.72),.3,.34,Y,.03,par=p);cyl((.42,0,.9),.17,.05,INK,0,par=p)
+    k=grp((1.75,-.95,.1),(0,0,18));top=(0,0,2.55)
+    rod((-.55,0,.05),top,.06,'chrome',par=k);rod((.62,0,.25),top,.06,'chrome',par=k);cyl((0,0,2.6),.2,.22,'gold',.03,(90,0,0),par=k);cyl((0,0,2.95),.07,.55,'chrome',.01,par=k);cyl((-.565,0,.0),.045,.2,'chrome',0,(0,13,0),r2=.05,par=k);cyl((.64,0,.16),.09,.4,Y,.01,(0,-14,0),par=k);rod((-.28,0,1.3),(.32,0,1.3),.025,'brass',par=k)
+    t=mat('#6fd0ee',.05,0,.75);o=poly([(0,0),(1.9,0),(0,1.3)],.07,t,(-2.5,-2.15,.1),(0,0,2),.01)
+    pencil((-.5,-1.75,.18),(0,90,8),1.7,G)
+    shoot('graph','#3f7fd6',at=(0,-.1,.85),cam=(0,-8.6,5.2),rim='#d4e6ff')
+def pe():
+    # A football made of an icosahedron with cut corners
+    import bmesh;ph=(1+5**.5)/2;bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=1,radius=1);iv=[v.co.normalized() for v in bm.verts]
+    bmesh.ops.bevel(bm,geom=list(bm.verts),offset=1/3*(iv[0]-min((x for x in iv if x!=iv[0]),key=lambda q:(q-iv[0]).length)).length,offset_type='OFFSET',segments=1,affect='VERTICES')
+    me=bpy.data.meshes.new('fb');bm.to_mesh(me);bm.free();g=grp((-1.05,-.1,1.2),(12,-18,20))
+    for poly_ in me.polygons:
+        vs=[me.vertices[i].co.copy() for i in poly_.vertices];c=sum(vs,V())/len(vs);vv=[];nn=8
+        pts=[c+(v-c)*.965 for v in vs];ring=[];
+        for i in range(len(pts)):
+            for q in range(nn):ring.append(pts[i].lerp(pts[(i+1)%len(pts)],q/nn))
+        layers=6;ver=[c.normalized()*1.2];fac=[]
+        for l in range(1,layers+1):ver+=[(c.lerp(r,l/layers)).normalized()*1.2 for r in ring]
+        k=len(ring);fac+=[(0,1+i,1+(i+1)%k) for i in range(k)]
+        for l in range(1,layers):fac+=[(1+(l-1)*k+i,1+l*k+i,1+l*k+(i+1)%k,1+(l-1)*k+(i+1)%k) for i in range(k)]
+        m2=bpy.data.meshes.new('t');m2.from_pydata(ver,[],fac);o=bpy.data.objects.new('t',m2);bpy.context.collection.objects.link(o);s=o.modifiers.new('s','SOLIDIFY');s.thickness=.05;fin(o,INK if len(vs)==5 else W,par=g)
+    sph((0,0,0),1.17,'#59616e',par=g)
+    bb=grp((1.6,.35,.85),(0,25,15));sph((0,0,0),.85,mat('#e06a1c',.55,coat=.1),par=bb)
+    for r in((0,0,0),(90,0,0)):tor((0,0,0),.85,.022,INK,r,par=bb)
+    for s in(-1,1):tor((s*.5,0,0),.69,.022,INK,(0,90,0),par=bb)
+    d=grp((1.0,-1.55,.42),(0,0,14));rod((-.6,0,0),(.6,0,0),.08,'chrome',par=d)
+    for x in(-1,1):cyl((x*.72,0,0),.42,.26,T,.06,(0,90,0),par=d);cyl((x*.95,0,0),.32,.16,Y,.05,(0,90,0),par=d)
+    curve([(-2.7,-1.3,.08),(-2.2,-1.75,.08),(-1.5,-1.55,.08),(-.9,-1.9,.08),(-.4,-1.6,.08)],.06,R)
+    for p,r in(((-2.75,-1.25,.1),50),((-.35,-1.55,.1),-30)):cyl(p,.11,.55,Y,.03,(90,0,r))
+    shoot('pe','#d8452f',at=(0,0,1.15),cam=(0,-9.3,3.3),rim='#ffe0b0')
+def paint():
+    w=mat('#b8743a',.35)
+    for a,b in(((-1.35,-.35,0),(-.2,.15,4.1)),((1.35,-.35,0),(.2,.15,4.1)),((0,1.4,0),(0,.2,4.0))):rod(a,b,.075,w)
+    box((0,-.28,1.02),(2.9,.32,.1),w,.02);g=grp((0,-.18,2.15),(-7,0,0));box((0,0,0),(2.9,.1,2.15),W,.02,par=g)
+    q=lambda pts,c,d:poly(pts,.03,mat(c,.7,coat=0),(0,-.06-d*.012,0),(90,0,0),.0,par=g)
+    q([(-1.36,-.98),(1.36,-.98),(1.36,.98),(-1.36,.98)],'#8fd3ea',0);cyl((.75,-.1,.5),.27,.03,Y,0,(90,0,0),par=g)
+    q([(-1.36,-.3),(-.75,.55),(-.3,.0),(.25,.62),(.9,-.05),(1.36,.2),(1.36,-.6),(-1.36,-.6)],'#5a78b8',2);q([(-1.36,-.98),(1.36,-.98),(1.36,-.3),(.6,-.1),(-.2,-.38),(-.9,-.2),(-1.36,-.35)],'#4f9f4a',4);q([(-.1,-.98),(.6,-.98),(.3,-.45),(.42,-.24),(.32,-.23),(.14,-.45)],'#f2d27a',6)
+    for x,c in((-2.35,R),(-1.85,Y),(1.9,'#2d6fc2'),(2.4,G)):cyl((x,-1.2,.25),.22,.5,W,.02);cyl((x,-1.2,.47),.2,.08,c,.01)
+    p=grp((.1,-1.75,.1),(0,0,0));el=[(1.0*cos(a),.62*sin(a)) for a in[2*pi*i/48 for i in range(48)]];poly(el,.08,'#d9a46a',(0,0,0),bev=.02,par=p)
+    for i,c in enumerate((R,Y,G,'#2d6fc2',P,W)):a=rad(20+i*30);sph((.72*cos(a),.4*sin(a),.1),.13,c,(1,1,.45),par=p)
+    rod((-.7,-2.05,.24),(.75,-1.5,.3),.035,w);cyl((.86,-1.46,.3),.06,.24,'chrome',0,(0,90,20));cyl((1.05,-1.39,.31),.06,.2,R,0,(0,90,20),r2=.01)
+    shoot('paint','#c9b3ea',at=(0,0,1.9),cam=(0,-10.2,3.6))
+A=dict(kaz_til=kaz_til,kaz_ade=kaz_ade,rus=rus,eng=eng,mathe=mathe,alg=alg,geo=geo,info=info,kz_hist=kz_hist,world=world,globe=globe,bio=bio,chem=chem,phys=phys,nature=nature,art=art,plan=plan,test=test,exam=exam,pres=pres,robot=robot,books=books,dun=dun,muz=muz,law=law,biz=biz,cons=cons,order=order,graph=graph,pe=pe,paint=paint)
 if __name__=='__main__':
     a=sys.argv[1:];dr=a[:1]==['draft'];import lib;s0=lib.shoot
     if dr:

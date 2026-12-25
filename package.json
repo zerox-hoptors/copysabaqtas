@@ -13,8 +13,8 @@
     "build": "vite build && vite build --config vite.offline.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geologica": "^6.0.0",
     "@fontsource-variable/golos-text": "^5.3.1",
-    "@fontsource-variable/montserrat": "^5.3.1",
     "@libsql/client": "^0.15.15",
     "docx": "^9.5.0",
     "jszip": "^3.10.2",

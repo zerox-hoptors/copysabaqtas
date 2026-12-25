@@ -2,6 +2,3 @@
 .form details summary{cursor:pointer;font-weight:650;padding:6px 0}.form details .field{margin-top:12px}
 .screen{display:grid;gap:14px;max-width:1000px}.screen canvas{width:100%;border-radius:12px;display:block;background:var(--deep)}.sbar{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center}.sbar input{padding:0;border:0;min-height:30px;accent-color:var(--madder)}.sbar span{font-variant-numeric:tabular-nums}.screen .row select{width:auto}.screen+.sub{margin-top:12px}.script{list-style:decimal;padding-left:26px;display:grid;gap:12px;margin-top:12px;max-width:75ch}.tag.v{background:#e6dcf5;color:#43207a}
 @media(max-width:600px){.sbar{grid-template-columns:auto 1fr}.sbar input{grid-column:1/-1;grid-row:1}.sbar span{text-align:right}}
-/* The picture stays out of the downloadable games. On a phone the bull walks above the form, on a computer beside it. */
-.login{background:url(../assets/login.webp) 0 60px/auto 340px no-repeat,linear-gradient(#621b77 200px,#742062 0)}.login form{align-self:end;margin-top:290px}
-@media(min-width:900px){.login{background:url(../assets/login.webp) left bottom/cover #210c57}.login form{align-self:center;margin-top:0;justify-self:end;margin-right:4vw}}

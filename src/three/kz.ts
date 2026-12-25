@@ -112,7 +112,7 @@ export function kzScene(canvas: HTMLCanvasElement, on: MapOn): MapScene {
     y.fillStyle = SEA; y.fillRect(0, 0, 2048, 1280);
     y.fillStyle = '#2f7f9f'; y.strokeStyle = '#fff'; y.lineWidth = 5; y.lineJoin = 'round';
     for (const [n, r] of lakes) if (n === 'Каспий теңізі' || n === 'Ыстықкөл' || n.includes('Арал')) { y.beginPath(); for (const q of r) { q.forEach(([a, b], i) => i ? y.lineTo(U(a), V(b)) : y.moveTo(U(a), V(b))); y.closePath() } y.stroke(); y.fill() }
-    y.textAlign = 'center'; const t = (n: string, a: number, b: number, size: number, color: string) => { y.font = `700 ${size}px "Montserrat Variable",Arial,sans-serif`; y.fillStyle = color; n.split(' ').forEach((w, i) => y.fillText(w, U(a), V(b) + i * size)) };
+    y.textAlign = 'center'; const t = (n: string, a: number, b: number, size: number, color: string) => { y.font = `700 ${size}px "Geologica Variable",Arial,sans-serif`; y.fillStyle = color; n.split(' ').forEach((w, i) => y.fillText(w, U(a), V(b) + i * size)) };
     t('Ресей', -9, -10.5, 50, '#5f979f'); t('Ресей', 15, -13.4, 50, '#5f979f'); t('Қытай', 22, 5.8, 50, '#5f979f'); t('Қырғызстан', 10, 11.2, 36, '#5f979f'); t('Өзбекстан', -5.5, 11.6, 42, '#5f979f'); t('Түрікменстан', -12.5, 13.6, 40, '#5f979f'); t('Каспий теңізі', -23.1, 5.2, 30, '#fff');
     const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8;
     const plain = new THREE.Mesh(new THREE.PlaneGeometry(72, 45).rotateX(-Math.PI / 2), mat(0xffffff, { map: m, roughness: 1 })); plain.position.y = BASE; plain.receiveShadow = true; s.scene.add(plain) }
@@ -129,7 +129,7 @@ export function kzScene(canvas: HTMLCanvasElement, on: MapOn): MapScene {
   const tags = new Map<string, THREE.Sprite>();
   const tag = (id: string) => {
     const city = CITY.includes(id), lines = PLACES.find(l => l.id === id)!.short.split(' '), c = canvasOf(512, 64 * lines.length + 16), y = c.getContext('2d')!;
-    y.font = '750 54px "Montserrat Variable",Arial,sans-serif'; y.textAlign = 'center'; y.textBaseline = 'middle'; y.lineJoin = 'round'; y.lineWidth = 13; y.strokeStyle = '#fffdf4'; y.fillStyle = city ? '#a3201b' : '#17233b';
+    y.font = '750 54px "Geologica Variable",Arial,sans-serif'; y.textAlign = 'center'; y.textBaseline = 'middle'; y.lineJoin = 'round'; y.lineWidth = 13; y.strokeStyle = '#fffdf4'; y.fillStyle = city ? '#a3201b' : '#17233b';
     lines.forEach((l, i) => { y.strokeText(l, 256, 40 + i * 62); y.fillText(l, 256, 40 + i * 62) });
     const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace;
     const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, depthTest: false, depthWrite: false, fog: false, transparent: true })), [a, b] = NAME[id] || [REGIONS[id].c[0], REGIONS[id].c[1] + .85]; o.renderOrder = 5; o.center.set(.5, 1); o.userData = { w: 512 / 54, h: c.height / 54, k: city ? .82 : 1 }; o.position.set(a, heightAt(a, b) + .05, b); s.scene.add(o); tags.set(id, o);
@@ -204,7 +204,7 @@ export function kzScene(canvas: HTMLCanvasElement, on: MapOn): MapScene {
   const wheel = (e: WheelEvent) => { e.preventDefault(); if (free) { zoom *= Math.exp(e.deltaY * .001); clamp() } };
   canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('wheel', wheel, { passive: false });
     let drawn: boolean | null = null, alive = true;
-  void document.fonts?.load('750 40px "Montserrat Variable"', 'Қазақстан').then(() => { if (alive && drawn) names(true) }, () => {});
+  void document.fonts?.load('750 40px "Geologica Variable"', 'Қазақстан').then(() => { if (alive && drawn) names(true) }, () => {});
   const near = () => s.camera.aspect > 1.15 ? 19 : 25;
   return {
     paint(p: Paint) { paint(p); if (drawn !== p.names) names(drawn = p.names); for (const k in p.open) showSight(k, Object.keys(p.open).length === PLACES.length) },

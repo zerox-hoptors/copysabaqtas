@@ -6,7 +6,7 @@ import { ART3D, MODES } from '../games/list';
 import { Modes } from '../games/Modes';
 import { Player } from '../games/Player';
 import { saveHtml } from '../games/save';
-import { Field, Logo, Subjects } from '../ui';
+import { Field, Subjects, TopBar } from '../ui';
 import { LiveList, LiveStart } from './Live';
 
 function useHtml() {
@@ -30,5 +30,5 @@ export function Arena({ open }: { open?: boolean }) {
   const body = open ? <><div className="head"><h1>Ойындар</h1><Subjects value={subject} set={setSubject} /></div><Modes pick={setMode} /></>
     : what ? <><h1>{what}</h1>{source}<div className="ways one">{m === 'live' ? live : quest}</div>{m === 'live' ? <LiveList /> : <Suspense fallback={null}><QuestList /></Suspense>}</>
     : <><h1>Ойындар</h1>{source}<div className="ways">{live}{quest}</div><h2 className="onboard">Тақтада не компьютерде ойнау</h2><Modes pick={setMode} /></>;
-  return open ? <div className="arena"><header><a href="#/"><Logo /></a><a className="btn" href={user ? '#/games' : '#/login'}>{user ? 'Кабинет' : 'Кіру'}</a></header><main className="work">{body}</main></div> : body;
+  return open ? <div className="arena"><TopBar /><main className="work">{body}</main></div> : body;
 }

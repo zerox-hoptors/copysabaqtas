@@ -71,7 +71,7 @@ const WEAR: Record<Theme, [Tile, number, THREE.MeshStandardMaterialParameters][]
   lab: [['stone', 2.2, { roughness: .42, bumpScale: 2 }], ['stone', 2.4, { roughness: .24, bumpScale: 1 }]], pyramid: [['stone', 1.7, { roughness: .95, bumpScale: 9 }], ['stone', 2, { roughness: .9, bumpScale: 9 }]],
 };
 const face: Paint = (x, w) => { const c = w / 2; x.fillStyle = '#fff8e6'; x.beginPath(); x.arc(c, c, c, 0, 7); x.fill(); x.fillStyle = '#2a1712'; for (let i = 0; i < 12; i++) { x.save(); x.translate(c, c); x.rotate(i / 12 * TAU); x.fillRect(-4, -c + 12, 8, i % 3 ? 16 : 30); x.restore() } };
-const icon = (bg: string, text: string) => paint(128, 128, (x) => { x.fillStyle = bg; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.font = '800 78px "Montserrat Variable",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 64, 70) });
+const icon = (bg: string, text: string) => paint(128, 128, (x) => { x.fillStyle = bg; x.beginPath(); x.arc(64, 64, 58, 0, 7); x.fill(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.font = '800 78px "Geologica Variable",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 64, 70) });
 
 /** Joins still parts with the same material, so a cheap phone draws a room in a few steps. */
 function bake(root: THREE.Object3D, parts: THREE.Mesh[]) {

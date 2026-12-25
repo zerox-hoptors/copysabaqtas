@@ -2,6 +2,7 @@ import { aiReady, chat, listen, writeQuest, AIError } from './ai.js';
 import { speech } from './speech.js';
 import { livePupil, liveTeacher } from './live.js';
 import { questPupil, questTeacher } from './quest.js';
+import { cleanTable } from '../shared/table.js';
 import { payAdmin, payTeacher } from './pay.js';
 import { extraOpen, extraUser } from './extra.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
@@ -137,6 +138,13 @@ export async function api(req, env, db) {
     ]);
     return json({ ok: true });
   }
+  if (at('GET', 'table')) { const r = await db.first('SELECT content FROM timetables WHERE user_id=?', user.id); return json({ table: r ? JSON.parse(r.content) : { slots: [], terms: null } }) }
+  if (at('POST', 'table')) {
+    const table = cleanTable(body);
+    if (!table) return err('Кестеде қате бар. Сынып, пән, күн мен уақытты тексеріңіз.');
+    await db.run('INSERT INTO timetables(user_id,content) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET content=excluded.content', user.id, JSON.stringify(table));
+    return json({ table });
+  }
   if (at('POST', 'password')) {
     if (!await allow('password:' + user.id, 10, 900_000)) return err('Тым көп әрекет жасалды. 15 минуттан кейін қайталаңыз.', 429);
     const { password: old } = await db.first('SELECT password FROM users WHERE id=?', user.id), next = String(body.password || '');
@@ -159,7 +167,7 @@ export async function api(req, env, db) {
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');
-      await db.batch([...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['orders', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
+      await db.batch([...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['orders', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
       return json({ ok: true });
     }
     if (at('POST', 'users') || at('PATCH', 'users')) {

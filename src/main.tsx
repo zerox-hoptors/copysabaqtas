@@ -1,12 +1,12 @@
 import '@fontsource-variable/golos-text';
-import '@fontsource-variable/montserrat';
+import '@fontsource-variable/geologica';
 import './style.css';
 import './games.css';
 import './tex.css';
 import './tex';
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BookOpen, Bot, CreditCard, DoorOpen, FlaskConical, Gamepad2, GraduationCap, Home, LogOut, Menu, Radio, ShieldCheck, Trophy, X } from 'lucide-react';
+import { BookOpen, Bot, CalendarDays, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
 import { App, call, go, useRoute, type Status, type User } from './api';
 import { Avatar, Logo, Note, Spin, Open } from './ui';
 import { Landing, Login } from './pages/Landing';
@@ -17,8 +17,11 @@ import './media/media.css';
 import { Profile } from './pages/Profile';
 import './lessons.css';
 import './lab.css';
-import './theme.css';
+import './site.css';
 import { LessonPage, LessonsPage } from './pages/Lessons';
+import { TablePage } from './pages/Table';
+import { YearPage } from './pages/Year';
+import { BooksPage } from './pages/Books';
 import { PricePage } from './pages/Price';
 import { LabPage, LabsPage } from './pages/Lab';
 import { OlympPage, UbtPage } from './pages/Ubt';
@@ -27,9 +30,9 @@ import { Chat } from './pages/Chat';
 
 const Quest = lazy(() => import('./pages/Quest').then(m => ({ default: m.QuestHost }))), QuestJoin = lazy(() => import('./pages/Quest').then(m => ({ default: m.QuestJoin })));
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })));
-const NAV = [['', [['app', 'Басты бет', Home], ['lessons', 'Дайын сабақтар', BookOpen], ['labs', '3D зертхана', FlaskConical], ['ubt', 'ҰБТ', GraduationCap], ['olymp', 'Олимпиада', Trophy], ['chat', 'ЖИ көмекші', Bot], ['price', 'Жазылым', CreditCard]]], ['Сыныпта', [['games', 'Ойындар', Gamepad2], ['games/live', 'Тірі жарыс', Radio], ['games/quest', '3D квест', DoorOpen]]]] as const;
+const NAV = [['app', 'Басты бет', Home], ['table', 'Кестем', CalendarDays], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['books', 'Оқулықтар', LibraryBig], ['labs', 'Зертхана', FlaskConical], ['games', 'Ойындар', Gamepad2], ['ubt', 'ҰБТ', GraduationCap], ['olymp', 'Олимпиада', Trophy], ['chat', 'ЖИ көмекші', Bot], ['price', 'Жазылым', CreditCard]] as const;
 /** The places a teacher opens most, always at the thumb on a phone. */
-const DOCK = [['app', 'Басты', Home], ['lessons', 'Сабақтар', BookOpen], ['labs', 'Зертхана', FlaskConical], ['games', 'Ойындар', Gamepad2], ['ubt', 'ҰБТ', GraduationCap]] as const;
+const DOCK = [['app', 'Басты', Home], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['games', 'Ойындар', Gamepad2]] as const;
 
 function Root() {
   const [page, id, sub] = useRoute(), [user, setUser] = useState<User | null | undefined>(undefined), [status, setStatus] = useState<Status>({ db: true, ai: false, admin: true }), [msg, setMsg] = useState<{ s: string; bad?: boolean; n: number } | null>(null), [open, setOpen] = useState(false);
@@ -42,7 +45,7 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp'].includes(page);
+  const open2 = ['', 'login', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books'].includes(page);
   useEffect(() => { if (user === null && !open2) go('login'); if (user && page === 'login') go('app') }, [user, page, open2]);
 
   let view;
@@ -56,18 +59,21 @@ function Root() {
   else if (!user && page === 'lessons') view = <Open><LessonsPage g={id} s={sub} /></Open>;
   else if (!user && page === 'lesson') view = <Open><LessonPage key={id} id={id || ''} /></Open>;
   else if (!user && ['labs', 'lab', 'ubt', 'olymp'].includes(page)) view = <Open>{page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : <OlympPage first={id} />}</Open>;
+  else if (!user && page === 'year') view = <Open><YearPage g={id} s={sub} /></Open>;
+  else if (!user && page === 'books') view = <Open><BooksPage g={id} /></Open>;
   else if (!user) view = <Login />;
   else if (page === 'quest') view = <Suspense fallback={<Spin />}><Quest key={id} id={id} /></Suspense>;
   else if (page === 'live') view = <Host key={id} id={id} />;
   else {
-    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Chat /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
-    const here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page === 'games' && (id === 'live' || id === 'quest') ? 'games/' + id : page || 'app';
-    view = <div className="shell"><div className="phonebar"><Logo /></div>
-      <nav className={open ? 'side open' : 'side'} aria-label="Негізгі мәзір"><a href="#/" className="home"><Logo /></a>
-        <ul>{NAV.map(([group, items]) => <li key={group}>{group && <span>{group}</span>}<ul>{items.map(([p, name, I]) => <li key={p}><a href={'#/' + p} aria-current={here === p ? 'page' : undefined}><I size={19} />{name}</a></li>)}{!group && user.role === 'admin' && <li><a href="#/admin" aria-current={here === 'admin' ? 'page' : undefined}><ShieldCheck size={19} />Әкімші</a></li>}</ul></li>)}</ul>
-        <div className="me"><a href="#/profile" aria-label="Профиль" aria-current={here === 'profile' ? 'page' : undefined}><Avatar name={user.name} photo={user.photo} /><div><b>{user.name}</b><span>Профильді ашу</span></div></a><button className="icon" aria-label="Шығу" onClick={async () => { await call('POST', 'logout', {}).catch(() => {}); setUser(null); go('') }}><LogOut size={19} /></button></div></nav>
+    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'books' ? <BooksPage g={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Chat /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
+    const here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page || 'app';
+    const item = (p: string, name: string, I: typeof Home) => <li key={p}><a href={'#/' + p} aria-current={here === p ? 'page' : undefined}><I size={22} /><span>{name}</span></a></li>;
+    view = <div className="shell"><div className="phonebar"><a href="#/app"><Logo /></a><a href="#/profile" aria-label="Профиль"><Avatar name={user.name} photo={user.photo} size={36} /></a></div>
+      <nav className={open ? 'rail open' : 'rail'} aria-label="Негізгі мәзір"><a href="#/" className="home" aria-label="Sabaq-time"><img src="/icon.svg?v=3" alt="" width="44" height="44" /></a>
+        <ul>{NAV.map(([p, name, I]) => item(p, name, I))}{user.role === 'admin' && item('admin', 'Әкімші', ShieldCheck)}</ul>
+        <div className="me"><a href="#/profile" aria-current={here === 'profile' ? 'page' : undefined}><Avatar name={user.name} photo={user.photo} size={38} /><span>Профиль</span></a><button aria-label="Шығу" onClick={async () => { await call('POST', 'logout', {}).catch(() => {}); setUser(null); go('') }}><LogOut size={20} /><span>Шығу</span></button></div></nav>
       <main className="work"><Suspense fallback={<Spin />}>{body}</Suspense></main>
-      <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here.split('/')[0] === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
+      <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
   return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен өтініш жұмыс істемейді.</Note>}{view}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
 }

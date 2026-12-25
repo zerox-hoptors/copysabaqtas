@@ -7,6 +7,7 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS attempts (key TEXT PRIMARY KEY, count INTEGER NOT NULL, until INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL, school TEXT NOT NULL, subject TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS profiles (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, school TEXT NOT NULL, subject TEXT NOT NULL, photo TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS timetables (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, content TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS live (id TEXT PRIMARY KEY, code TEXT NOT NULL, owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL, subject TEXT NOT NULL, content TEXT NOT NULL, total INTEGER NOT NULL, seconds INTEGER NOT NULL, teams INTEGER NOT NULL, phase TEXT NOT NULL, at INTEGER NOT NULL, opens INTEGER NOT NULL, closes INTEGER NOT NULL, scored INTEGER NOT NULL, created INTEGER NOT NULL, auto INTEGER NOT NULL DEFAULT 0, next INTEGER NOT NULL DEFAULT 0)',
   "CREATE UNIQUE INDEX IF NOT EXISTS live_code_idx ON live(code) WHERE code<>''",
   'CREATE INDEX IF NOT EXISTS live_owner_idx ON live(owner)',
@@ -39,7 +40,7 @@ export async function openDb(url, authToken) {
   // A whole class asks at once; the default of 20 parallel queries made pupils queue.
   const client = createClient({ url, authToken, concurrency: 100 });
   // Every new server instance starts here, so a ready database costs one short question.
-  try { await client.execute('SELECT auto,next,(SELECT done FROM quest_tasks LIMIT 1),(SELECT until FROM access LIMIT 1),(SELECT step FROM boards LIMIT 1),(SELECT id FROM ubt LIMIT 1),(SELECT score FROM ubt_results LIMIT 1) FROM live LIMIT 0') } catch {
+  try { await client.execute('SELECT auto,next,(SELECT done FROM quest_tasks LIMIT 1),(SELECT until FROM access LIMIT 1),(SELECT step FROM boards LIMIT 1),(SELECT id FROM ubt LIMIT 1),(SELECT score FROM ubt_results LIMIT 1),(SELECT user_id FROM timetables LIMIT 1) FROM live LIMIT 0') } catch {
     await client.batch(SCHEMA, 'write');
     // Databases made before these columns existed.
     for (const c of ['auto', 'next']) try { await client.execute(`ALTER TABLE live ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`) } catch (e) { if (!/duplicate column/i.test(e?.message || '')) throw e }

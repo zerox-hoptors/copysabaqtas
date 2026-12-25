@@ -1,7 +1,7 @@
 // Animated lessons and song clips drawn on a canvas, played with sound and recorded to a video file in the browser.
 export type Scene = { title: string; say: string; show: string[]; icons: string[]; photo?: string; lines?: string[] };
 export type Reel = { title: string; scenes: Scene[]; pictures: (HTMLImageElement | null)[]; voices: (AudioBuffer | null)[]; song?: AudioBuffer | null; melody?: number[]; tempo?: number };
-const W = 1280, H = 720, PAL = [['#2a49b5', '#ffb14a'], ['#0f4c8a', '#ffe07a'], ['#1f6b32', '#ffe08a'], ['#8a3d10', '#ffd98a'], ['#4b2a7b', '#ffb14a']], SHOW = '"Montserrat Variable","Arial Black",sans-serif', TEXT = '"Golos Text Variable",Arial,sans-serif';
+const W = 1280, H = 720, PAL = [['#1b1b25', '#ffd21f'], ['#0f4c8a', '#ffe07a'], ['#1f6b32', '#ffe08a'], ['#8a3d10', '#ffd98a'], ['#4b2a7b', '#ffd21f']], SHOW = '"Geologica Variable","Arial Black",sans-serif', TEXT = '"Golos Text Variable",Arial,sans-serif';
 
 /** A plucked melody over a bass and a soft beat. */
 export async function tune(notes: number[], tempo: number, seconds: number, loud = 1) {

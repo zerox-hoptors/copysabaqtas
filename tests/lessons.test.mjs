@@ -4,13 +4,14 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { api } from '../server/app.js';
+import { official } from '../server/ai.js';
 import { openDb } from '../server/db.js';
 import { BOOK } from '../shared/plan/index.js';
 import { find, lessonsOf, SUBJECTS } from '../shared/plan.js';
 import { normalizeCore, planOf, sheetOf, slidesOf } from '../shared/lesson.js';
 import { SAMPLES } from '../shared/samples/index.js';
 
-const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw', GEMINI_API_KEY: 'test' }, CORE = JSON.stringify(Object.values(SAMPLES)[7]);
+const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw', GEMINI_API_KEY: 'test' }, CORE = JSON.stringify(SAMPLES['8-13-30']);
 const setup = async () => {
   const db = await openDb('file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sabaq-')), 'test.sqlite'));
   const call = async (method, route, body, cookie) => { const r = await api(new Request('http://localhost/api/' + route, { method, headers: cookie ? { cookie } : {}, body: body && JSON.stringify(body) }), env, db); return { status: r.status, cookie: r.headers.get('set-cookie')?.split(';')[0], ...(await r.json().catch(() => ({}))) } };
@@ -27,24 +28,38 @@ test('the catalogue covers grades 1–11, every course has four terms and every 
   for (const [g, list] of Object.entries(BOOK)) {
     assert.equal(new Set(list.map(c => c.s)).size, list.length);
     for (const c of list) {
-      used.add(c.s); const s = lessonsOf(g, c), terms = s.map(x => x.term);
-      assert.deepEqual([...new Set(terms)], [1, 2, 3, 4], `${g} ${SUBJECTS[c.s]}`); assert.deepEqual(terms, [...terms].sort());
+      used.add(c.s); assert.ok(c.h > 0); const s = lessonsOf(g, c), terms = s.map(x => x.term);
+      assert.deepEqual([...new Set(terms)], c.s === 20 ? [1] : c.s === 7 && +g === 1 ? [3, 4] : [1, 2, 3, 4], `${g} ${SUBJECTS[c.s]}`); assert.deepEqual(terms, [...terms].sort());
       for (const x of s) { assert.equal(find(BOOK, x.key)?.section, x.name); for (const l of x.lessons) assert.equal(find(BOOK, l.id)?.topic, l.topic) }
     }
   }
   assert.equal(used.size, SUBJECTS.length);
   for (const bad of ['', '12-0-0', '1-99-0', '8-13-999', '8-13-b99', '8-13-t5', '__proto__', '8-13--1']) assert.equal(find(BOOK, bad), null, bad);
 });
-test('every grade has a free lesson from which the plan, slides and worksheet are made', () => {
+test('lessons carry the official objectives of their own grade', () => {
+  let all = 0, coded = 0;
+  for (const [g, list] of Object.entries(BOOK)) for (const c of list) for (const x of c.sections) for (const [topic, goals] of x[2]) for (const line of goals.split('\n').filter(Boolean)) {
+    all++; assert.ok(!line.startsWith('~') && line.length > 8, topic); const code = /^(\d+)\.[\d.]+ /.exec(line); if (code) { coded++; assert.ok(+code[1] === +g, `${g} ${c.s} ${line}`) }
+  }
+  assert.ok(coded / all > .95, `${coded} of ${all}`);
+  const law = find(BOOK, '8-13-30'); assert.match(law.objective, /^8\.4\.2\.6 .*Ом заңын/);
+});
+test('a test quotes objectives from the curriculum and never an invented code', () => {
+  const list = '8.4.2.6 Ом заңын қолдану\n8.4.2.12 Қуатты есептеу', r = official({ tasks: [{ objective: '8.4.2.6 Ом туралы' }, { objective: '8.9.9.9 Ойдан шыққан мақсат' }], objectives: ['x'] }, list);
+  assert.deepEqual(r.tasks.map(t => t.objective), ['8.4.2.6 Ом заңын қолдану', 'Ойдан шыққан мақсат']); assert.deepEqual(r.objectives, ['8.4.2.6 Ом заңын қолдану']);
+});
+test('every subject and grade has a free lesson from which the plan, slides and worksheet are made', () => {
   assert.deepEqual([...new Set(Object.keys(SAMPLES).map(id => +id.split('-')[0]))].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  assert.equal(new Set(Object.keys(SAMPLES).map(id => +id.split('-')[1])).size, SUBJECTS.length);
   for (const [id, core] of Object.entries(SAMPLES)) {
+    if (core.md) { assert.match(core.md, /Дескриптор/); assert.match(core.md, /Жауап кілті/); continue }
     const l = find(BOOK, id); assert.ok(l, id); assert.ok(normalizeCore(core)); assert.equal(core.questions.length, 8);
     assert.ok(new Set(core.questions.map(q => q.answer)).size === 4, id + ': answers stand in different places');
     assert.ok(planOf(core, l).includes(l.topic)); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
   }
 });
 test('a lesson is closed without a subscription, written once and then shared', async t => {
-  const { db, call, admin, id, a } = await setup(), seen = fakeAI(t), free = Object.keys(SAMPLES)[7];
+  const { db, call, admin, id, a } = await setup(), seen = fakeAI(t), free = '8-13-30';
   assert.equal((await call('GET', 'lesson?id=' + free)).free, true);
   for (const who of [undefined, a]) { const r = await call('GET', 'lesson?id=8-13-0', null, who); assert.equal(r.locked, true); assert.equal(r.content, null) }
   assert.equal((await call('POST', 'lesson', { id: '8-13-0' })).status, 401);
@@ -76,4 +91,13 @@ test('the phone turns the slides of the board, and mistakes reach the administra
   assert.equal((await call('POST', 'lesson-note', { id: '8-13-0', text: 'Жауабы қате' }, a)).status, 200);
   assert.notEqual((await call('GET', 'lesson-notes', null, a)).status, 200);
   const { notes } = await call('GET', 'lesson-notes', null, admin); assert.equal(notes[0].text, 'Жауабы қате'); await call('POST', 'lesson-notes', { id: notes[0].id }, admin); assert.equal((await call('GET', 'lesson-notes', null, admin)).notes.length, 0);
+});
+
+test('a blank ҚМЖ exists for every lesson and carries the official topic and goals', async () => {
+  const { blankPlan } = await import('../shared/lesson.js'), { lessonsOf } = await import('../shared/plan.js'); let n = 0;
+  for (let g = 1; g <= 11; g++) for (const c of (await import(`../shared/plan/g${g}.js`)).default) for (const s of lessonsOf(g, c)) for (const l of s.lessons) {
+    const md = blankPlan({ subject: 'Пән', grade: g, topic: l.topic, section: s.name, objective: l.goals }); n++;
+    assert.ok(md.includes('Рефлексия') && !/undefined|null|NaN/.test(md), l.id);
+  }
+  assert.ok(n > 3000, String(n));
 });

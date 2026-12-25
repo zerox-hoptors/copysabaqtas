@@ -59,9 +59,10 @@ export function renderLesson(p,o){
 }
 export function renderAssessment(p,o){
  const t=T[o.lang]||T.kk,max=o.points,uniq=a=>[...new Set(a.filter(Boolean))];
- const objectives=o.objective?[o.objective]:p.objectives.length?p.objectives:[t.unset];
+ // Only the objectives that the tasks really test, when they are quoted from the given list.
+ const tested=p.objectives.filter(x=>o.objective&&o.objective.split('\n').includes(x)),objectives=tested.length?tested:o.objective?[o.objective]:p.objectives.length?p.objectives:[t.unset];
  const out=['# '+kindLabel(o.kind,o.lang),'',passport([[t.subject,o.subject],[t.grade,o.grade],...(o.quarter?[[t.quarter,o.quarter]]:[]),[t.section,o.section||p.section||'______________________'],[t.theme,o.topic],[t.obj,objectives],[t.criteria,uniq(p.tasks.map(x=>x.criterion))],[t.levels,uniq(p.tasks.map(x=>x.level)).join('; ')],[t.time,LIMITS[o.kind].time+' '+t.min],[t.max,max]]),
- '','## '+t.spec,'',table([t.num,t.obj,t.levels,t.type,t.points],p.tasks.map((x,i)=>[i+1,o.objective||x.objective||t.unset,x.level,x.type,x.points])),
+ '','## '+t.spec,'',table([t.num,t.obj,t.levels,t.type,t.points],p.tasks.map((x,i)=>[i+1,(tested.length?x.objective:o.objective||x.objective)||t.unset,x.level,x.type,x.points])),
  '','## '+t.tasks,'',t.name,''];
  p.tasks.forEach((x,i)=>out.push(`### ${t.task} ${i+1} [${x.points}]`,'',x.text,''));
  out.push(`${t.total}: ____ / ${max}`,'','## '+t.scheme,'',table([t.criteria,t.num,t.desc,t.points],[...p.tasks.flatMap((x,i)=>x.descriptors.map((d,j)=>[j?'〃':x.criterion,i+1,d.text,d.points])),[t.total,' ',' ',max]]));

@@ -8,37 +8,42 @@ import type { Core } from '../../shared/lesson.js';
 import { slidesOf } from '../../shared/lesson.js';
 import { find } from '../../shared/plan.js';
 import { GRADES, PERIODS } from '../../shared/price.js';
-import { Deck, samplesOf, usePlan } from './Lessons';
+import { usePlan } from '../plans';
+import { Clock, dayName, DAYS, termLine, WeekBoard } from '../board';
+import { isoOf, weekday } from '../../shared/table.js';
+import { Deck, samplesOf } from './Lessons';
 import { LabStrip } from './Lab';
 import { LABS } from '../../shared/lab/list.js';
 import { OPENS, Picker, tenge } from './Price';
-import { Field, Logo, Note, Subjects } from '../ui';
+import { Field, Logo, Note, Subjects, TopBar } from '../ui';
 
 const DEMO = [['day', 'Күн мен түн'], ['heart', 'Жүрек'], ['ohm', 'Ом заңы'], ['dna', 'ДНҚ']] as const;
 const KNOB: Record<string, [string, string, number, number, number, Record<string, number>]> = { day: ['h', 'Сағат', 0, 24, .5, { h: 9 }], heart: ['hr', 'Жүрек соғысы', 45, 180, 1, { hr: 72, sv: 70 }], ohm: ['U', 'Кернеу', 1, 12, .5, { U: 6, R: 6 }], dna: ['gc', 'G мен C үлесі', 0, 100, 5, { n: 16, gc: 50 }] };
-/** The first screen is a working experiment, not a picture of one. */
-function Hero() {
+/** A working experiment, not a picture of one. */
+function Try() {
   const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<Bench | null>(null), [id, setId] = useState<typeof DEMO[number][0]>('day'), [v, setV] = useState(KNOB.day[5]), now = useRef(v), k = KNOB[id];
   useEffect(() => { let on = true; import('../three/lab').then(m => { if (on && canvas.current) try { bench.current = m.createLab(canvas.current, id, now.current) } catch { /* the words stay */ } }); return () => { on = false; bench.current?.dispose(); bench.current = null } }, [id]);
   useEffect(() => { now.current = v; bench.current?.set(v) }, [v]);
   return <div className="show"><div className="lview night"><canvas key={id} ref={canvas} aria-label={`${DEMO.find(d => d[0] === id)![1]}: 3D көрініс`} /></div><div className="knob"><label><span>{k[1]}</span><input type="range" min={k[2]} max={k[3]} step={k[4]} value={v[k[0]]} onChange={e => setV({ ...v, [k[0]]: +e.target.value })} /></label><div role="group" aria-label="Тәжірибе">{DEMO.map(([d, n]) => <button key={d} aria-pressed={d === id} onClick={() => { now.current = KNOB[d][5]; setV(KNOB[d][5]); setId(d) }}>{n}</button>)}</div></div></div>;
 }
 export function Landing() {
-  const { user } = useApp();
-  return <div className="landing">
-    <header className="hero"><div className="topbar"><Logo /><nav aria-label="Бөлімдер"><a href="#/lessons">Сабақтар</a><a href="#/labs">Зертхана</a><a href="#/ubt">ҰБТ</a><a href="#play" onClick={jump}>Ойындар</a><a href="#price" onClick={jump}>Бағасы</a></nav><a className="btn glass jointop" href="#/join">Кодпен кіру</a><a className="btn gold" href={user ? '#/app' : '#/login'}>{user ? 'Кабинет' : 'Кіру'}</a></div>
-      <div className="split"><div className="lead"><h1>Дайын сабақ. Қолмен ұстайтын тәжірибе.</h1><p>1–11-сынып, 16 пән. Презентация, ҚМЖ, бейнесабақ, 3D зертхана, ойын мен ҰБТ сынағы бір жерде.</p><div className="row"><a className="btn gold" href="#/lessons">Тегін сабақты ашу</a><a className="btn glass" href="#price" onClick={jump}>Бағасын көру</a></div></div><Hero /></div></header>
-    <Peek /><Pro /><Steps />
+  const { user } = useApp(), today = isoOf(new Date());
+  return <div className="landing"><TopBar />
+    <section className="hero"><div className="band"><div className="lead"><Clock /><h1>Сабағыңыз уақытында дайын</h1><p>1–11-сынып, {SUBJECTS.length} пән. ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация мен ойын ресми оқу бағдарламасының тақырыбымен шығады.</p><div className="row"><a className="btn gold big" href="#/lessons">Тегін сабақты ашу</a><a className="btn dark big" href="#price" onClick={jump}>Бағасын көру</a></div></div>
+      <div className="now"><p><b>{DAYS[weekday(today)]}, {dayName(today)}</b>{termLine(today)}</p><WeekBoard /></div></div></section>
+    <Papers /><Peek /><Pro /><Steps />
     <section id="play" className="play"><div className="band"><h2>{MODES.length} ойын, {COUNT3D}-і 3D</h2><p>Әр дайын сабақтың сұрақтары бірден ойынға айналады. Әр пәннің жалпы сұрақтарымен аккаунтсыз да ойнайсыз, ойынды интернетсіз ашылатын HTML файл қылып жүктейсіз.</p>
       <div className="shots">{SHOW.map(m => <a key={m.id} href={`#/arena/${m.id}`}><img src={ART3D[m.id]} alt="" loading="lazy" width="800" height="500" /><b>{m.name}</b><span>{m.text}</span></a>)}</div>
       <Modes pick={id => go('arena/' + id)} /></div></section>
-    <section className="band subjects"><h2>16 пән</h2><ul>{SUBJECTS.map(s => <li key={s}><a href={`#/arena//${encodeURIComponent(s)}`}><img src={subjectArt(s)} alt="" loading="lazy" width="800" height="600" /><b>{s}</b></a></li>)}</ul></section>
+    <section className="band subjects"><h2>{SUBJECTS.length} пәннің бәрі</h2><ul>{SUBJECTS.map(s => <li key={s}><a href={`#/arena//${encodeURIComponent(s)}`}><img src={subjectArt(s)} alt="" loading="lazy" width="800" height="600" /><b>{s}</b></a></li>)}</ul></section>
     <section id="price" className="price"><div className="band"><div><h2>Бағасы</h2><p>Бір сынып айына {tenge(1500)}, жылына {tenge(3500)}. {OPENS} Керек сыныптарды белгілеңіз, сомасы өзі есептеледі.</p><p>Төлем Каспи арқылы. Ойындар мен тегін үлгілер ақысыз ашық.</p></div>
       <Picker action={(grades, period, sum) => <button className="btn gold" disabled={!grades.length} onClick={() => { if (user) return go('price' + (grades.length === 1 ? '/' + grades[0] : '')); sessionStorage.setItem('want', `Жазылым: ${grades.join(', ')}-сынып, ${PERIODS[period]}, ${tenge(sum)}`); dispatchEvent(new Event('want')); document.getElementById('apply')?.scrollIntoView({ behavior: 'smooth' }) }}>Жазылу</button>} /></div></section>
     <Faq />
     <section id="apply" className="apply"><div className="band"><div><h2>Аккаунт ашуға өтініш</h2><p>Тіркелуді тек әкімші жасайды. Өтінішіңізді қарап болған соң, логин мен құпиясөзді телефоныңызға не поштаңызға жібереді.</p><img src={art('books')} alt="" loading="lazy" width="800" height="600" /></div><Apply /></div></section>
     <footer><div className="band"><Logo /><p>ЖИ дайындаған мазмұнды сабаққа қолданар алдында тексеріп шығыңыз.</p><a href="#/login">Кіру</a></div></footer></div>;
 }
+const PAPERS = [['ҚМЖ', '130-бұйрық үлгісі. Мақсаты, кезеңдері, саралауы мен ресурсы толтырылған.', 'lessons', 'plan'], ['ҚТЖ', 'Бүкіл жылға, күндерімен. Аккаунтсыз да жасап, Word қылып аласыз.', 'year', 'globe'], ['БЖБ мен ТЖБ', 'Тапсырма, дескриптор, балл кестесі және жауап кілті.', 'lesson/8-13-b4', 'exam'], ['Оқулықтар', '2026 жылғы жаңа кітаптармен бірге министрлік бекіткен тізім.', 'books', 'books']] as const;
+const Papers = () => <section className="band papers"><h2>Мұғалімнің қағаз жұмысы</h2><ul>{PAPERS.map(([n, text, to, pic]) => <li key={n}><a href={'#/' + to}><img src={art(pic)} alt="" loading="lazy" width="800" height="600" /><div><h3>{n}</h3><p>{text}</p></div></a></li>)}</ul></section>;
 /** A real lesson to leaf through without an account, one for each grade. */
 function Peek() {
   const [grade, setGrade] = useState(5), plan = usePlan(grade), [free, setFree] = useState<Record<string, Core>>({}), [n, setN] = useState(0);
@@ -50,10 +55,10 @@ function Peek() {
 }
 const STEPS = [['Сабаққа дейін', 'Сабақты таңдайсыз', 'Сынып пен пәнді ашып, тақырыпты басасыз. ҚМЖ-ға аты-жөніңіз бен мектебіңіз өзі жазылады.'], ['Сабақ үстінде', '«Сабақты бастау» дейсіз', 'Тақта кезең мен уақытты көрсетеді. Слайдты телефоннан ауыстырасыз, жауабы өз телефоныңызда тұрады.'], ['Сабақтан кейін', 'Кім түсінгенін көресіз', 'Оқушылар тестке телефоннан жауап береді, нәтижесі Excel-ге түседі.']];
 const Steps = () => <section className="band how"><h2>Қалай жұмыс істейді</h2><ol>{STEPS.map(([when, what, about]) => <li key={when}><span>{when}</span><h3>{what}</h3><p>{about}</p></li>)}</ol></section>;
-const FAQ = [['Төлем қалай жасалады?', 'Аккаунтыңызда сыныпты таңдайсыз, сайт соманы, Каспи нөмірін және төлем кодын көрсетеді. Аударған соң «Төледім» дейсіз, әкімші ақшаның түскенін тексеріп, сыныпты ашады.'], ['ҚМЖ-ны өзгертуге бола ма?', 'Иә. Word файлын жүктеп алып, өзіңізге керегінше түзетесіз.'], ['Сабақтарды кім жазған?', 'Тақырып тізімін сайт құрастырған, сабақтың мазмұны ЖИ көмегімен дайындалады. Сондықтан сабаққа дейін тексеріп шығыңыз, оқу мақсатының кодын өз бағдарламаңыздан қосыңыз. Қате тапсаңыз, бір түймемен хабарлайсыз.'], ['Интерактивті тақта болмаса ше?', 'Проектор, теледидар не ноутбук жетеді. Презентацияны PowerPoint қылып жүктеп, интернетсіз де көрсетесіз.'], ['Оқушылар тіркелуі керек пе?', 'Жоқ. Оқушы QR не кодпен кіріп, атын жазады.'], ['Жазылым біткенде не болады?', 'Сынып жабылады, бірақ жүктеп алған файлдарыңыз өзіңізде қалады. Ақша өздігінен алынбайды.']];
+const FAQ = [['Төлем қалай жасалады?', 'Аккаунтыңызда сыныпты таңдайсыз, сайт соманы, Каспи нөмірін және төлем кодын көрсетеді. Аударған соң «Төледім» дейсіз, әкімші ақшаның түскенін тексеріп, сыныпты ашады.'], ['ҚМЖ-ны өзгертуге бола ма?', 'Иә. Word файлын жүктеп алып, өзіңізге керегінше түзетесіз.'], ['Сабақтарды кім жазған?', 'Тақырып пен оқу мақсаты ресми оқу бағдарламасынан алынған, сабақтың мазмұны ЖИ көмегімен дайындалады. Сондықтан сабаққа дейін бір тексеріп шығыңыз. Қате тапсаңыз, бір түймемен хабарлайсыз.'], ['Интерактивті тақта болмаса ше?', 'Проектор, теледидар не ноутбук жетеді. Презентацияны PowerPoint қылып жүктеп, интернетсіз де көрсетесіз.'], ['Оқушылар тіркелуі керек пе?', 'Жоқ. Оқушы QR не кодпен кіріп, атын жазады.'], ['Жазылым біткенде не болады?', 'Сынып жабылады, бірақ жүктеп алған файлдарыңыз өзіңізде қалады. Ақша өздігінен алынбайды.']];
 const Faq = () => <section className="band faq"><h2>Жиі қойылатын сұрақтар</h2><div>{FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div></section>;
 /** What the subscription opens, with a free try of each. */
-const Pro = () => <section id="lab" className="pro"><div className="band"><div><h2>3D зертхана</h2><p>{LABS.length} тәжірибе: сырғытпаны жылжытсаңыз, құбылыс сол сәтте өзгереді. Өлшемі кестеге жазылады, есебі Word-қа шығады.</p></div><LabStrip /><div className="row"><a className="btn" href="#/labs">Барлық тәжірибе</a></div>
+const Pro = () => <section id="lab" className="pro"><div className="band"><div><h2>3D зертхана</h2><p>{LABS.length} тәжірибе: сырғытпаны жылжытсаңыз, құбылыс сол сәтте өзгереді. Өлшемі кестеге жазылады, есебі Word-қа шығады.</p></div><Try /><LabStrip /><div className="row"><a className="btn" href="#/labs">Барлық тәжірибе</a></div>
   <div className="duo"><div><h3>ҰБТ сынағы</h3><p>120 тапсырма, 240 минут, 140 балл. Соңында әр қатенің түсіндірмесі шығады. 25 тапсырмалық сынақ тегін.</p><a className="btn gold" href="#/ubt">Тегін сынақты бастау</a></div><div><h3>Олимпиадаға дайындық</h3><p>1–11-сынып, әр пәнге жеңілден қиынға қарай құрастырылған жинақтар мен шешу жолдары.</p><a className="btn" href="#/olymp">Пәндерді көру</a></div></div></div></section>;
 const SHOW = ['world', 'race', 'map', 'eagle', 'penalty', 'space'].map(id => MODES.find(m => m.id === id)!);
 function jump(e: React.MouseEvent<HTMLAnchorElement>) { e.preventDefault(); document.getElementById(e.currentTarget.getAttribute('href')!.slice(1))?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
@@ -72,7 +77,7 @@ function Apply() {
 }
 export function Login() {
   const { reload, status } = useApp(), [email, setEmail] = useState(''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
-  return <div className="login"><a href="#/"><Logo /></a><form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await call('POST', 'login', { email, password }); await reload() } catch (x) { setError((x as Error).message) } setBusy(false) }}>
+  return <div className="login"><div className="wall"><a href="#/"><Logo /></a><Clock /><p>{DAYS[weekday(isoOf(new Date()))]}, {dayName(isoOf(new Date()))}</p></div><form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await call('POST', 'login', { email, password }); await reload() } catch (x) { setError((x as Error).message) } setBusy(false) }}>
     <h1>Кіру</h1><Field label="Логин (email)"><input required type="email" autoComplete="username" autoFocus value={email} onChange={e => setEmail(e.target.value)} /></Field><Field label="Құпиясөз"><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
     {error && <Note bad>{error}</Note>}{!status.admin && <Note>Әкімші аккаунты әлі бапталмаған: серверге ADMIN_EMAIL мен ADMIN_PASSWORD енгізу керек.</Note>}<button className="btn" disabled={busy}>{busy ? 'Тексерілуде…' : 'Кіру'}</button><p>Аккаунт жоқ па? <a href="#/" onClick={() => setTimeout(() => document.getElementById('apply')?.scrollIntoView(), 150)}>Өтініш беріңіз</a></p></form></div>;
 }

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Loader2, X } from 'lucide-react';
-import { SUBJECTS, useApp, useWords } from './api';
+import { SUBJECTS, useApp, useRoute, useWords } from './api';
 
-export const Logo = () => <span className="logo"><img src="/icon.svg?v=2" alt="" width="34" height="34" />Sabaq-time</span>;
+export const Logo = () => <span className="logo"><img src="/icon.svg?v=3" alt="" width="34" height="34" />Sabaq-time</span>;
 export const Spin = ({ text = 'Жүктелуде…' }) => <p className="spin" role="status"><Loader2 className="turn" size={20} />{text}</p>;
 export const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => <p className={'note' + (bad ? ' bad' : '')} role={bad ? 'alert' : undefined}>{children}</p>;
 /** Search text without the letters that a Russian keyboard lacks: «кмж» finds «ҚМЖ». */
@@ -39,4 +39,10 @@ export function Writing({ busy }: { busy: boolean }) {
   return <div className="writing full" ref={top}><p role="status"><Loader2 className="turn" size={18} />{lines.length ? 'ЖИ жазып жатыр' : 'ЖИ ойланып жатыр'}</p><div ref={box} aria-hidden="true">{lines.slice(-60).map((l, i, a) => <span key={lines.length - a.length + i}>{l}</span>)}</div></div>;
 }
 /** The page around the open sections for someone without an account. */
-export const Open = ({ children }: { children: ReactNode }) => { const { user } = useApp(); return <div className="arena"><header><a href="#/"><Logo /></a><a className="btn" href={user ? '#/app' : '#/login'}>{user ? 'Кабинет' : 'Кіру'}</a></header><main className="work">{children}</main></div> };
+const LINKS = [['lessons', 'Сабақтар'], ['year', 'ҚТЖ'], ['books', 'Оқулықтар'], ['labs', 'Зертхана'], ['arena', 'Ойындар'], ['ubt', 'ҰБТ'], ['olymp', 'Олимпиада']] as const;
+/** The same black bar on every page that is open to all. */
+export function TopBar() {
+  const { user } = useApp(), [page] = useRoute(), here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page;
+  return <header className="topbar"><a href="#/" className="home"><Logo /></a><nav aria-label="Бөлімдер">{LINKS.map(([p, n]) => <a key={p} href={'#/' + p} aria-current={here === p ? 'page' : undefined}>{n}</a>)}</nav><a className="btn dark joinbtn" href="#/join">Кодпен кіру</a><a className="btn gold" href={user ? '#/app' : '#/login'}>{user ? 'Кабинет' : 'Кіру'}</a></header>;
+}
+export const Open = ({ children }: { children: ReactNode }) => <div className="arena"><TopBar /><main className="work">{children}</main></div>;

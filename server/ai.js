@@ -92,7 +92,7 @@ export function base(b){
 }
 const assessmentPrompt=(b,p)=>base(b)+`
 «${b.kind}» жұмысын ҚР БҒМ 2008 жылғы 18 наурыздағы №125 бұйрығымен бекітілген критериалды бағалау талаптарына сай құрастыр. Ең жоғары балл: ${p}. Орындау уақыты: ${LIMITS[b.kind].time} минут.${b.kind==='ТЖБ'?' Тоқсан материалын қамтитын, әртүрлі деңгейдегі тапсырмалар болсын.':''} Кестелерді жүйе өзі жасайды, сен ТЕК JSON қайтар:
-{"section":"бөлім атауы","objectives":["оқу мақсаты"],"tasks":[{"text":"оқушыға арналған толық тапсырма","type":"Көп таңдауы бар / Қысқа жауап / Толық жауап","objective":"осы тапсырма тексеретін мақсат","criterion":"бағалау критерийі","level":"Білу және түсіну / Қолдану / Жоғары деңгей дағдылары","descriptors":[{"text":"оқушы не істейді","points":1}],"answer":"толық дұрыс жауап немесе шешу жолы"}]}
+{"section":"бөлім атауы","objectives":["оқу мақсаты"],"tasks":[{"text":"оқушыға арналған толық тапсырма","type":"Көп таңдауы бар / Қысқа жауап / Толық жауап","objective":"осы тапсырма тексеретін мақсаттың коды мен мәтіні, жоғарыдағы тізімнен","criterion":"бағалау критерийі","level":"Білу және түсіну / Қолдану / Жоғары деңгей дағдылары","descriptors":[{"text":"оқушы не істейді","points":1}],"answer":"толық дұрыс жауап немесе шешу жолы"}]}
 ${b.kind==='ТЖБ'?'5–9':'3–4'} тапсырма. Барлық descriptors.points бүтін сан, қосындысы дәл ${p}. Деңгейлер қарапайымнан күрделіге қарай. Дескриптор оқушының бақыланатын бір әрекетін сипаттайды. Мәтінге сүйенетін тапсырма болса, мәтінді өзің жазып, text ішінде толық бер. Суретке сілтеме жасама. Таңдау нұсқаларын A) B) C) D) түрінде жаңа жолдан жаз. «|» таңбасын және Markdown қолданба.`;
 // Stories and hints for the 3D quest. The questions are already chosen and checked by the teacher.
 const questPrompt=(b,n)=>base(b)+`
@@ -109,11 +109,19 @@ export function normalizeQuest(r,n){
  // A wrong number of hints would put them next to the wrong questions.
  return{stories,hints:hints.length===n?hints:[]};
 }
+/** Objectives in a test are quoted from the curriculum by their code; a code that is not in the given list is never shown. */
+export function official(test,objective){
+ const code=/\b\d{1,2}(?:\.\d{1,2}){2,3}\b/g,list=new Map(String(objective||'').split('\n').map(l=>[l.match(code)?.[0],l]).filter(x=>x[0]));
+ if(!list.size)return test;
+ const fix=s=>{const known=[...new Set(s.match(code)||[])].filter(c=>list.has(c));return known.length?known.map(c=>list.get(c)).join('\n'):s.replace(code,'').replace(/^[\s.,;:–-]+/,'').trim()};
+ const tasks=test.tasks.map(t=>({...t,objective:fix(t.objective)})),used=[...new Set(tasks.flatMap(t=>t.objective.split('\n')))].filter(l=>list.has(l.match(code)?.[0]));
+ return{...test,tasks,objectives:used.length?used:[...list.values()]};
+}
 /** БЖБ, ТЖБ or an interim test of a ready lesson, put into the official form. */
 export async function writeTest(env,b){
  const bad=assessmentError(b.kind,b.grade);if(bad)throw new AIError(bad,400);
  const p=maxPoints(b.kind,b.points),a=await structured(env,assessmentPrompt(b,p),r=>normalizeAssessment(r,p),Date.now()+54000);
- return{content:renderAssessment(a.data,{...b,lang:b.language,points:p}),model:a.model};
+ return{content:renderAssessment(official(a.data,b.objective),{...b,lang:b.language,points:p}),model:a.model};
 }
 export async function writeQuest(env,b){
  const n=Math.max(0,Math.min(40,Number(b.count)||0)),a=await structured(env,questPrompt(b,n),r=>normalizeQuest(r,n),Date.now()+54000,{quick:true});

@@ -303,7 +303,7 @@ export function sign(text: string, color: string, size = 1) {
   const x = c.getContext('2d')!;
   x.fillStyle = color; x.beginPath(); x.arc(128, 128, 122, 0, 7); x.fill();
   x.lineWidth = 12; x.strokeStyle = '#fff'; x.stroke();
-  x.fillStyle = '#fff'; x.font = '800 150px "Montserrat Variable",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 138);
+  x.fillStyle = '#fff'; x.font = '800 150px "Geologica Variable",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 128, 138);
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, fog: false, toneMapped: false }));

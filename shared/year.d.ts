@@ -1,0 +1,10 @@
+import type { Course } from './plan.js';
+export type YearRow = { section: string; topic: string; goals: string; hours: number; dates: string[]; note: string; ids: string[] };
+export type YearTerm = { hours: number; rows: YearRow[] };
+export const TERMS: [string, string][];
+export const WEEK: string[];
+export function weekOf(hours: number): number[];
+export function days(term: [string, string], week: number[], grade?: number): string[];
+export function fit<T extends { section: string; goals: string }>(lessons: T[], hours: number): { section: string; lessons: T[]; hours: number }[];
+export function yearOf(grade: number, course: Course, week: number[], terms?: [string, string][]): YearTerm[];
+export function yearDoc(o: { subject: string; grade: number | string; teacher: string; school: string; week: number }, terms: YearTerm[]): string;

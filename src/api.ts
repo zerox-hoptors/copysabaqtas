@@ -36,7 +36,7 @@ export async function call<T = { ok: true }>(method: string, path: string, body?
   if (!r.ok) throw Error(d?.error || (r.status === 504 ? 'ЖИ жауабы тым ұзаққа созылды. Қайталап көріңіз.' : 'Сервер жауап бермеді. Қайталап көріңіз.'));
   return d as T;
 }
-export const SUBJECTS = ['Қазақ тілі', 'Қазақ әдебиеті', 'Орыс тілі', 'Ағылшын тілі', 'Математика', 'Алгебра', 'Геометрия', 'Информатика', 'Қазақстан тарихы', 'Дүниежүзі тарихы', 'География', 'Биология', 'Химия', 'Физика', 'Жаратылыстану', 'Көркем еңбек'];
+export { SUBJECTS } from '../shared/plan.js';
 const MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 // Browsers often ship without Kazakh month names, so they are listed here.
 export const date = (t: number) => { const d = new Date(Number(t)); return `${d.getFullYear()} ж. ${d.getDate()} ${MONTHS[d.getMonth()]}` };

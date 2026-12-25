@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Flag, Loader2, LockKeyhole, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
-import { gameOf, planOf, sheetOf, slidesOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
-import { lessonsOf, type Course, type Found } from '../../shared/plan.js';
+import { blankPlan, gameOf, planOf, sheetOf, slidesOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
+import { hasTests, lessonsOf, type Course, type Found } from '../../shared/plan.js';
 import { GRADES, PRICES } from '../../shared/price.js';
+import { title, usePlan } from '../plans';
 import { call, date, SUBJECTS, useApp, useLoad } from '../api';
 import { subjectArt } from '../art';
 import { parseBlocks, printDoc, runs, saveDocx, isWide, widths } from '../export';
@@ -15,14 +16,6 @@ import { FilmBox } from './Film';
 import { SlideView } from './Slide';
 import { tenge } from './Price';
 
-const PLANS = import.meta.glob<Course[]>('../../shared/plan/g*.js', { import: 'default' });
-/** Topics of one grade; each grade is its own small file. */
-export function usePlan(grade: number) {
-  const [x, setX] = useState<{ grade: number; list: Course[] } | null>(null);
-  useEffect(() => { let on = true; PLANS[`../../shared/plan/g${grade}.js`]?.().then(list => { if (on) setX({ grade, list }) }); return () => { on = false } }, [grade]);
-  return x?.grade === grade ? x.list : null;
-}
-export const title = (c: Course) => c.name || SUBJECTS[c.s];
 const count = (c: Course) => c.sections.reduce((n, s) => n + s[2].length, 0);
 const FREE = import.meta.glob<Record<string, Core>>('../../shared/samples/g*.js', { import: 'default' });
 export const samplesOf = (grade: number) => FREE[`../../shared/samples/g${grade}.js`]?.() ?? Promise.resolve({});
@@ -42,8 +35,8 @@ export function LessonsPage({ g, s }: { g?: string; s?: string }) {
         : <CourseView grade={grade} course={course} mark={mark} />}</>;
 }
 function CourseView({ grade, course, mark }: { grade: number; course: Course; mark: (id: string) => ReactNode }) {
-  const sections = useMemo(() => lessonsOf(grade, course), [grade, course]), terms = [...new Set(sections.map(x => x.term))], exams = course.s !== 15; let n = 0;
-  return <><div className="coursehead"><img src={subjectArt(SUBJECTS[course.s])} alt="" width="800" height="600" /><div><a className="back" href={'#/lessons/' + grade}>Барлық пән</a><h2>{title(course)}, {grade}-сынып</h2><p>{count(course)} сабақ. Әрқайсысында презентация, ҚМЖ, жұмыс парағы, тест пен ойын бар.</p></div></div>
+  const sections = useMemo(() => lessonsOf(grade, course), [grade, course]), terms = [...new Set(sections.map(x => x.term))], exams = hasTests(course.s); let n = 0;
+  return <><div className="coursehead"><img src={subjectArt(SUBJECTS[course.s])} alt="" width="800" height="600" /><div><a className="back" href={'#/lessons/' + grade}>Барлық пән</a><h2>{title(course)}, {grade}-сынып</h2><p>{count(course)} сабақ. Әрқайсысында презентация, ҚМЖ, жұмыс парағы, тест пен ойын бар.</p><div className="row"><a className="btn plain sm" href={`#/year/${grade}/${course.s}`}>ҚТЖ ашу</a><a className="btn plain sm" href={'#/books/' + grade}>Оқулықтары</a></div></div></div>
     {terms.map(t => <section className="quarter" key={t}><h3>{t}-тоқсан</h3>{sections.map((x, i) => x.term === t && <div key={i} className="unit"><h4>{x.name}</h4><ol className="lessons">{x.lessons.map(l => <li key={l.id}><a href={'#/lesson/' + l.id}><i>{++n}</i><span>{l.topic}</span>{mark(l.id)}</a></li>)}{exams && grade >= 5 && <li className="exam"><a href={'#/lesson/' + x.key}><FileText size={19} /><span>БЖБ. {x.name}</span>{mark(x.key)}</a></li>}</ol></div>)}
       {exams && grade >= 2 && <ol className="lessons"><li className="exam"><a href={`#/lesson/${grade}-${course.s}-t${t}`}><FileText size={19} /><span>{grade >= 5 ? 'ТЖБ' : 'Аралық бағалау'}. {t}-тоқсан</span>{mark(`${grade}-${course.s}-t${t}`)}</a></li></ol>}</section>)}</>;
 }
@@ -62,7 +55,7 @@ export function Deck({ slides, subject }: { slides: Slide[]; subject: string }) 
 type Got = { lesson: Found; content: (Core & { md?: string }) | null; locked?: boolean; free?: boolean };
 const TABS = [['deck', 'Презентация'], ['plan', 'ҚМЖ'], ['sheet', 'Жұмыс парағы'], ['game', 'Тест пен ойын'], ['film', 'Бейнесабақ']] as const;
 export function LessonPage({ id }: { id: string }) {
-  const { user, status, toast } = useApp(), first = useLoad<Got>('lesson?id=' + encodeURIComponent(id)), [made, setMade] = useState<Got | null>(null), data = made || first.data, [busy, setBusy] = useState(false), [error, setError] = useState(''), [tab, setTab] = useState<typeof TABS[number][0]>('deck'), [play, setPlay] = useState(''), [flag, setFlag] = useState<string | null>(null), [saving, setSaving] = useState('');
+  const { user, status, toast } = useApp(), first = useLoad<Got>('lesson?id=' + encodeURIComponent(id)), [made, setMade] = useState<Got | null>(null), data = made || first.data, [busy, setBusy] = useState(false), [error, setError] = useState(''), [tab, setTab] = useState<typeof TABS[number][0]>('deck'), [play, setPlay] = useState(''), [flag, setFlag] = useState<string | null>(null), [saving, setSaving] = useState(''), [blank, setBlank] = useState(false);
   const l = data?.lesson, c = data?.content, admin = user?.role === 'admin', me = { teacher: user && !admin ? user.name : '', school: user?.school || '' };
   const o = useMemo(() => l && { subject: l.course, grade: l.grade, topic: l.topic, section: l.section, objective: l.objective, ...me }, [l, user]), core = c && !l!.kind ? c : null;
   const film = useMemo(() => core && l ? filmOf(core, l) : null, [core, l]);
@@ -83,7 +76,8 @@ export function LessonPage({ id }: { id: string }) {
             : !l.kind && tab === 'film' ? <FilmBox d={film!} voice={Boolean(user)} /> : !l.kind && tab === 'game' ? <><div className="row tools"><LiveIf user={Boolean(user)}><LiveButton set={() => gameOf(core!, o)} className="btn gold" /><QuestButton set={() => gameOf(core!, o)} /></LiveIf><Html set={gameOf(core!, o)} plain /></div>
               <details className="goals"><summary>{core!.questions.length} сұрақ пен жауабы</summary><ol className="qa">{core!.questions.map((q, i) => <li key={i}>{q.q} <b>{q.options[q.answer]}</b>{q.why && <small>{q.why}</small>}</li>)}</ol></details><h2>Осы сабақпен ойнау</h2><Modes pick={setPlay} /></>
               : <><div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('docx', () => saveDocx(md, name))}>{saving === 'docx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}Word жүктеу</button><button className="btn plain" onClick={() => { if (!printDoc(md, name)) toast('Браузер жаңа терезені бөгеді. Рұқсат беріп, қайталаңыз.', true) }}><Printer size={18} />Басып шығару</button></div>{!me.teacher && tab === 'plan' && !admin && <p className="sub">Аккаунтпен кірсеңіз, аты-жөніңіз бен мектебіңіз өзі жазылады.</p>}<Paper md={md} /></>}
-          <div className="row foot">{user && <button className="btn plain" onClick={() => setFlag('')}><Flag size={17} />Қате таптым</button>}{admin && !data.free && <button className="btn plain" disabled={busy} onClick={() => { if (confirm('Сабақ қайта жасалады, бұрынғысы ауысады. Жалғастырасыз ба?')) make(true) }}><RefreshCw size={17} />{busy ? 'Жасалуда…' : 'Қайта жасау'}</button>}<p>Мазмұны ЖИ көмегімен дайындалған. Сабаққа дейін тексеріп, оқу мақсатының кодын бағдарламадан қосыңыз.</p></div>{error && <Note bad>{error}</Note>}</>}
+          <div className="row foot">{user && <button className="btn plain" onClick={() => setFlag('')}><Flag size={17} />Қате таптым</button>}{admin && !data.free && <button className="btn plain" disabled={busy} onClick={() => { if (confirm('Сабақ қайта жасалады, бұрынғысы ауысады. Жалғастырасыз ба?')) make(true) }}><RefreshCw size={17} />{busy ? 'Жасалуда…' : 'Қайта жасау'}</button>}<p>Мазмұны ЖИ көмегімен дайындалған. Тақырып пен оқу мақсаты ресми бағдарламадан алынған. Сабаққа дейін бір тексеріп шығыңыз.</p></div>{error && <Note bad>{error}</Note>}</>}
+    {!c && !l.kind && <section className="blankbox"><h2>Бос ҚМЖ үлгісі</h2><p>Тақырып, бөлім мен оқу мақсаты бағдарламадан толтырылған. Тапсырмаңызды өзіңіз жазасыз, тегін.</p><div className="row"><button className="btn" disabled={Boolean(saving)} onClick={() => act('blank', () => saveDocx(blankPlan(o), 'ҚМЖ. ' + l.topic))}>{saving === 'blank' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}Word жүктеу</button><button className="btn plain" onClick={() => setBlank(!blank)}>{blank ? 'Жасыру' : 'Көру'}</button></div>{blank && <Paper md={blankPlan(o)} />}</section>}
     {flag !== null && <Modal title="Қай жері қате?" close={() => setFlag(null)}><form className="form one" onSubmit={async e => { e.preventDefault(); try { await call('POST', 'lesson-note', { id, text: flag }); setFlag(null); toast('Рахмет, әкімші көріп, түзетеді') } catch (x) { toast((x as Error).message, true) } }}><Field label="Қатені қысқаша жазыңыз"><textarea required minLength={3} maxLength={500} rows={3} value={flag} onChange={e => setFlag(e.target.value)} /></Field><button className="btn">Жіберу</button></form></Modal>}</>;
 }
 const LiveIf = ({ user, children }: { user: boolean; children: ReactNode }) => user ? <>{children}</> : null;
