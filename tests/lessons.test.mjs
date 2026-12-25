@@ -121,12 +121,12 @@ test('every lesson has a filled-in ҚМЖ in the form of the model, made without
   for (let g = 1; g <= 11; g++) for (const c of (await import(`../shared/plan/g${g}.js`)).default) for (const s of lessonsOf(g, c)) for (const l of s.lessons) {
     const m = await handOf(l.id), md = qmj({ id: l.id, grade: g, course: 'Пән', topic: l.topic, section: s.name, objective: l.goals }, {}, m); n++; if (m) hand++;
     for (const part of ['Сабақ туралы мәлімет', '## Сабақтың барысы', '## Саралау', '## Үй тапсырмасы', '1-қосымша', 'Өзін-өзі бағалау парағы']) assert.ok(md.includes(part), l.id + ' ' + part);
-    assert.ok(!/undefined|null|NaN|\[object/.test(md), l.id);
+    assert.ok(!/undefined|null|NaN(?!O)|\[object/.test(md), l.id);
     const course = md.split('## Сабақтың барысы')[1].split('## Саралау')[0], sum = (re, x = course) => [...x.matchAll(re)].reduce((a, q) => a + Number(q[1]), 0);
     assert.equal(sum(/(\d+) минут \|/g), 45, l.id + ' minutes'); assert.equal(sum(/Дескриптор \((\d+) балл\)/g), 10, l.id + ' marks'); assert.equal(course.trim().split('\n').length, 9, l.id);
     const papers = [...md.matchAll(/^## (\d+)-қосымша/gm)].map(q => +q[1]); assert.deepEqual(papers, papers.map((_, i) => i + 1)); for (const q of md.matchAll(/(\d+)-қосымша/g)) assert.ok(+q[1] <= papers.length, l.id);
   }
-  assert.ok(n > 6000, String(n)); assert.equal(hand, 40);
+  assert.ok(n > 6000, String(n)); assert.equal(hand, 40 + 24 + 23 + 16 + 23 + 29 + 30 + 77 + 55 + 58);
 });
 test('hand-written texts stand at their own lessons', async () => {
   const at = async id => [find(BOOK, id).topic, await handOf(id)];
