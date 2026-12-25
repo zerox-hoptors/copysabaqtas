@@ -9,7 +9,8 @@ import { official } from '../server/ai.js';
 import { openDb } from '../server/db.js';
 import { BOOK } from '../shared/plan/index.js';
 import { find, lessonsOf, SPAN, SUBJECTS } from '../shared/plan.js';
-import { normalizeCore, planOf, sheetOf, slidesOf } from '../shared/lesson.js';
+import { normalizeCore, sheetOf, slidesOf } from '../shared/lesson.js';
+import { fromSample, handOf, qmj } from '../shared/qmj/index.js';
 import { SAMPLES } from '../shared/samples/index.js';
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw', GEMINI_API_KEY: 'test' }, CORE = JSON.stringify(SAMPLES['8-13-30']);
@@ -66,7 +67,7 @@ test('every subject and grade has a free lesson from which the plan, slides and 
     if (core.md) { assert.match(core.md, /Дескриптор/); assert.match(core.md, /Жауап кілті/); continue }
     const l = find(BOOK, id); assert.ok(l, id); assert.ok(normalizeCore(core)); assert.equal(core.questions.length, 8);
     assert.ok(new Set(core.questions.map(q => q.answer)).size === 4, id + ': answers stand in different places');
-    assert.ok(planOf(core, l).includes(l.topic)); assert.match(planOf(core, l), /\n\| Үй тапсырмасы<br>2 мин \|/); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
+    const md = qmj(l, {}, fromSample(core)); assert.ok(md.includes(l.topic) && md.includes(core.hook.q.split('\n')[0].replace(/\|/g, '／')) && !/undefined|\[object/.test(md), id); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
   }
 });
 test('a lesson is closed without a subscription, written once and then shared', async t => {
@@ -115,11 +116,20 @@ test('the phone turns the slides of the board, and mistakes reach the administra
   const { notes } = await call('GET', 'lesson-notes', null, admin); assert.equal(notes[0].text, 'Жауабы қате'); await call('POST', 'lesson-notes', { id: notes[0].id }, admin); assert.equal((await call('GET', 'lesson-notes', null, admin)).notes.length, 0);
 });
 
-test('a blank ҚМЖ exists for every lesson and carries the official topic and goals', async () => {
-  const { blankPlan } = await import('../shared/lesson.js'), { lessonsOf } = await import('../shared/plan.js'); let n = 0;
+test('every lesson has a filled-in ҚМЖ in the form of the model, made without any AI', async () => {
+  const { lessonsOf } = await import('../shared/plan.js'); let n = 0, hand = 0;
   for (let g = 1; g <= 11; g++) for (const c of (await import(`../shared/plan/g${g}.js`)).default) for (const s of lessonsOf(g, c)) for (const l of s.lessons) {
-    const md = blankPlan({ subject: 'Пән', grade: g, topic: l.topic, section: s.name, objective: l.goals }); n++;
-    assert.ok(md.includes('Рефлексия') && !/undefined|null|NaN/.test(md), l.id);
+    const m = await handOf(l.id), md = qmj({ id: l.id, grade: g, course: 'Пән', topic: l.topic, section: s.name, objective: l.goals }, {}, m); n++; if (m) hand++;
+    for (const part of ['Сабақ туралы мәлімет', '## Сабақтың барысы', '## Саралау', '## Үй тапсырмасы', '1-қосымша', 'Өзін-өзі бағалау парағы']) assert.ok(md.includes(part), l.id + ' ' + part);
+    assert.ok(!/undefined|null|NaN|\[object/.test(md), l.id);
+    const course = md.split('## Сабақтың барысы')[1].split('## Саралау')[0], sum = (re, x = course) => [...x.matchAll(re)].reduce((a, q) => a + Number(q[1]), 0);
+    assert.equal(sum(/(\d+) минут \|/g), 45, l.id + ' minutes'); assert.equal(sum(/Дескриптор \((\d+) балл\)/g), 10, l.id + ' marks'); assert.equal(course.trim().split('\n').length, 9, l.id);
+    const papers = [...md.matchAll(/^## (\d+)-қосымша/gm)].map(q => +q[1]); assert.deepEqual(papers, papers.map((_, i) => i + 1)); for (const q of md.matchAll(/(\d+)-қосымша/g)) assert.ok(+q[1] <= papers.length, l.id);
   }
-  assert.ok(n > 3000, String(n));
+  assert.ok(n > 6000, String(n)); assert.equal(hand, 40);
+});
+test('hand-written texts stand at their own lessons', async () => {
+  const at = async id => [find(BOOK, id).topic, await handOf(id)];
+  for (const [id, word, text] of [['8-0-12', 'Ғарыш', 'Байқоңыр'], ['8-0-18', 'Биоалуантүрлілік', 'Киік'], ['8-0-32', 'Театр', 'Шымылдық']]) { const [topic, m] = await at(id); assert.ok(topic.startsWith(word) && topic.includes('тыңдалым') && m.text.join().includes(text), id) }
+  for (const [id, word] of [['8-0-3', 'Жалқы'], ['8-0-16', 'Сөз тіркесінің байланысу түрлері'], ['8-0-22', 'Сөйлемнің тұрлаусыз'], ['8-0-39', 'Сөйлем соңында']]) { const [topic, m] = await at(id); assert.ok(topic.startsWith(word) && m.rule, id) }
 });

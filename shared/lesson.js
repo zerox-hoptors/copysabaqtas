@@ -1,6 +1,6 @@
-// One ready lesson is one small set of facts, tasks and questions. The plan, the slides, the worksheet and the games all grow from it,
+// One ready lesson is one small set of facts, tasks and questions. The slides, the worksheet and the games all grow from it,
 // so they always agree with each other.
-import { normalizeGame, normalizeLesson, renderLesson } from './docs.js';
+import { normalizeGame } from './docs.js';
 
 const str = (v, n = 600) => String(v ?? '').replace(/\*\*|\|/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, n);
 const rows = v => (Array.isArray(v) ? v : []);
@@ -19,36 +19,6 @@ const LEVEL = { A: 'А деңгейі', B: 'В деңгейі', C: 'С деңг�
 /** The parts of a lesson with their share of the time; the plan and the board use the same ones. */
 export const STAGES = [['Сабақтың басы', 5], ['Жаңа білім', 13], ['Топтық жұмыс', 8], ['Жеке жұмыс', 9], ['Білімді тексеру', 5], ['Сабақтың соңы', 5]];
 
-/** Minutes at the end of the lesson kept for the homework, a row of its own in the plan. */
-const HOME = 2;
-/** ҚМЖ in the form of order №130. */
-export function planOf(c, o) {
-  const min = Object.fromEntries(STAGES), quiz = c.questions.slice(0, 5);
-  const stages = [
-    { name: 'Сабақтың басы. Қызығушылықты ояту', minutes: min['Сабақтың басы'], teacher: lines(['Амандасады, оқушыларды түгендейді, сабақ мақсатымен таныстырады.', '«Миға шабуыл» әдісі. Сұрақ қояды:', c.hook.q]), student: lines(['Өз болжамын айтады, бір-бірін толықтырады.', 'Күтілетін жауап: ' + c.hook.a]), assessment: 'Ауызша кері байланыс, мадақтау', resources: 'Тақта, презентация' },
-    { name: 'Сабақтың ортасы. Жаңа білім', minutes: min['Жаңа білім'], teacher: lines(['Жаңа тақырыпты слайдпен түсіндіреді:', ...c.points.map((p, i) => `${i + 1}) ${p.h}. ${p.t}${p.ex ? ' Мысал: ' + p.ex : ''}`)]), student: lines(['Тыңдайды, сұрақ қояды, негізгі ұғымдарды дәптерге жазады:', ...c.terms.slice(0, 6).map(t => `${t[0]} – ${t[1]}`)]), assessment: lines(['«Бас бармақ» әдісі: түсінгенін белгімен көрсетеді', 'Дескриптор: негізгі ұғымды өз сөзімен түсіндіреді – 1 балл']), resources: 'Презентация, оқулық, дәптер' },
-    { name: `Сабақтың ортасы. Топтық жұмыс${c.group.name ? ` «${c.group.name.replace(/[«»"]/g, '')}»` : ''}`, minutes: min['Топтық жұмыс'], teacher: lines(['Сыныпты топқа бөледі, тапсырма береді:', c.group.text]), student: lines(['Топта талқылайды, жауабын қорғайды.', 'Күтілетін жауап: ' + c.group.answer]), assessment: lines(['Топтар бірін-бірі бағалайды («Екі жұлдыз, бір тілек»)', 'Дескриптор: тапсырманы толық орындайды – 1 балл', 'жауабын дәлелдейді – 1 балл']), resources: 'Топтық тапсырма парағы, қағаз, маркер' },
-    { name: 'Сабақтың ортасы. Жеке жұмыс', minutes: min['Жеке жұмыс'], teacher: lines(['Саралау: деңгейлік тапсырмалар береді, қиналған оқушыға бағыттаушы сұрақ қояды.', ...c.tasks.map((t, i) => `${i + 1}-тапсырма (${LEVEL[t.level]}). ${t.text}`)]), student: lines(['Тапсырманы жеке орындайды.', ...c.tasks.map((t, i) => `${i + 1}) ${t.answer}`)]), assessment: lines(['Дескриптор:', ...c.tasks.flatMap((t, i) => t.steps.map(s => `${i + 1}-тапсырма: ${s} – 1 балл`))]), resources: 'Жұмыс парағы' },
-    { name: 'Сабақтың ортасы. Білімді тексеру', minutes: min['Білімді тексеру'], teacher: lines(['Тақтада тест сұрақтарын көрсетеді:', ...quiz.map((q, i) => `${i + 1}. ${q.q} ${q.options.map((x, k) => `${ABC[k]}) ${x}`).join('; ')}`)]), student: lines(['Телефоннан не қағаздан жауап береді.', 'Дұрыс жауаптар: ' + quiz.map((q, i) => `${i + 1}–${ABC[q.answer]}`).join(', ')]), assessment: 'Әр дұрыс жауап – 1 балл. Өзін-өзі тексеру', resources: 'Тақта, тест' },
-    { name: 'Сабақтың соңы. Рефлексия', minutes: min['Сабақтың соңы'] - HOME, teacher: lines(['Сабақты қорытындылайды, сұрақ қояды:', c.exit]), student: 'Шығу парағына жауабын жазады.', assessment: 'Кері байланыс: «Түсіндім / сұрағым бар / көмек керек»', resources: 'Стикер' },
-    { name: 'Үй тапсырмасы', minutes: HOME, teacher: lines([c.home, 'Қалай орындау керегін түсіндіреді.']), student: 'Күнделікке жазады, түсінбегенін сұрайды.', assessment: 'Келесі сабақтың басында тексеріледі', resources: 'Оқулық, күнделік' },
-  ];
-  return renderLesson(normalizeLesson({ goals: c.goals, values: c.values || 'Білімге құштарлық, жауапкершілік, өзара құрмет', stages }, o.minutes || 45), { lang: 'kk', ...o });
-}
-/** ҚМЖ form of any lesson without AI: topic, section and goals from the programme, usual methods; the teacher writes the tasks in. */
-export function blankPlan(o) {
-  const min = Object.fromEntries(STAGES), gap = '____________________________', goals = String(o.objective || '').split('\n').map(x => x.replace(/^[\d.]+\s+/, '').trim()).filter(Boolean).slice(0, 5);
-  const stages = [
-    { name: 'Сабақтың басы. Қызығушылықты ояту', minutes: min['Сабақтың басы'], teacher: lines(['Амандасады, түгендейді, сабақ мақсатымен таныстырады.', '«Миға шабуыл» сұрағы:', gap]), student: 'Болжамын айтады, бір-бірін толықтырады.', assessment: 'Ауызша кері байланыс', resources: 'Тақта' },
-    { name: 'Сабақтың ортасы. Жаңа білім', minutes: min['Жаңа білім'], teacher: lines([`«${o.topic}» тақырыбын түсіндіреді. Негізгі ұғымдар:`, gap, gap]), student: 'Тыңдайды, сұрақ қояды, ұғымдарды дәптерге жазады.', assessment: lines(['«Бас бармақ» әдісі', 'Дескриптор: негізгі ұғымды өз сөзімен түсіндіреді – 1 балл']), resources: lines(['Оқулық, ____-бет', 'дәптер']) },
-    { name: 'Сабақтың ортасы. Топтық жұмыс', minutes: min['Топтық жұмыс'], teacher: lines(['Топқа бөледі, тапсырма береді:', gap, gap]), student: 'Топта талқылап, жауабын қорғайды.', assessment: lines(['«Екі жұлдыз, бір тілек»', 'Дескриптор: ' + gap + ' – 1 балл']), resources: 'Қағаз, маркер' },
-    { name: 'Сабақтың ортасы. Жеке жұмыс', minutes: min['Жеке жұмыс'], teacher: lines(['Саралау: деңгейлік тапсырмалар.', '1-тапсырма (жеңіл): ' + gap, '2-тапсырма (орта): ' + gap, '3-тапсырма (күрделі): ' + gap]), student: 'Тапсырманы жеке орындайды.', assessment: lines(['Дескриптор: ' + gap + ' – 1 балл', gap + ' – 1 балл']), resources: 'Оқулық, дәптер' },
-    { name: 'Сабақтың ортасы. Білімді тексеру', minutes: min['Білімді тексеру'], teacher: lines(['Қысқа сұрақтар қояды:', gap]), student: 'Жауап береді, өзін-өзі тексереді.', assessment: 'Әр дұрыс жауап – 1 балл', resources: 'Тақта' },
-    { name: 'Сабақтың соңы. Рефлексия', minutes: min['Сабақтың соңы'] - HOME, teacher: 'Қорытындылайды, кері байланыс алады.', student: 'Не түсінгенін, не қиын болғанын айтады.', assessment: '«Түсіндім / сұрағым бар / көмек керек»', resources: 'Стикер' },
-    { name: 'Үй тапсырмасы', minutes: HOME, teacher: lines(['Оқулық, ____-бет, №____ тапсырма', gap]), student: 'Күнделікке жазады, түсінбегенін сұрайды.', assessment: 'Келесі сабақтың басында тексеріледі', resources: 'Оқулық, күнделік' },
-  ];
-  return renderLesson(normalizeLesson({ goals: goals.length ? goals : [gap], values: 'Білімге құштарлық, жауапкершілік, өзара құрмет', stages }, 45), { lang: 'kk', ...o });
-}
 /** The same order every time, but not the order of the answers. */
 const mixed = (n, seed) => { const a = Array.from({ length: n }, (_, i) => i); let h = seed + 3; for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) & 0x7fffffff; const j = h % (i + 1);[a[i], a[j]] = [a[j], a[i]] } return a.every((x, i) => x === i) ? a.reverse() : a };
 export function sheetOf(c, o) {
