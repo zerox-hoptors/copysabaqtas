@@ -2,6 +2,7 @@ export type Course = { s: number; h: number; name?: string; sections: [number, s
 export type Lesson = { id: string; topic: string; goals: string };
 export type Found = { id: string; grade: number; subject: string; course: string; kind: '' | 'b' | 't'; term: number; no?: number; section: string; topic: string; objective: string; exam?: string };
 export const SUBJECTS: string[];
+export const SPAN: [number, number][];
 export function hasTests(subject: number): boolean;
 export function hasTerm(subject: number): boolean;
 export function testsOf(grade: number, course: Course): { id: string; term: number; no: number; name: string; lessons: Lesson[]; last: string }[];

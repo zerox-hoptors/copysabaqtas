@@ -8,7 +8,7 @@ import { api } from '../server/app.js';
 import { official } from '../server/ai.js';
 import { openDb } from '../server/db.js';
 import { BOOK } from '../shared/plan/index.js';
-import { find, lessonsOf, SUBJECTS } from '../shared/plan.js';
+import { find, lessonsOf, SPAN, SUBJECTS } from '../shared/plan.js';
 import { normalizeCore, planOf, sheetOf, slidesOf } from '../shared/lesson.js';
 import { SAMPLES } from '../shared/samples/index.js';
 
@@ -35,6 +35,7 @@ test('the catalogue covers grades 1–11, every course has four terms and every 
     }
   }
   assert.equal(used.size, SUBJECTS.length);
+  SUBJECTS.forEach((name, s) => { const grades = Object.keys(BOOK).filter(g => BOOK[g].some(c => c.s === s)).map(Number), [from, to] = SPAN[s]; assert.deepEqual(grades, Array.from({ length: to - from + 1 }, (_, i) => from + i), name) });
   for (const bad of ['', '12-0-0', '1-99-0', '8-13-999', '8-13-b99', '8-13-t5', '__proto__', '8-13--1']) assert.equal(find(BOOK, bad), null, bad);
 });
 test('one to three БЖБ a term by the number of sections, each topic tested once', () => {
@@ -76,15 +77,25 @@ test('a lesson is closed without a subscription, written once and then shared', 
   assert.equal((await call('POST', 'lesson', { id: '8-13-0' }, a)).status, 402); assert.equal(seen.length, 0);
   await call('POST', 'access', { user: id, grades: [8], period: 'month' }, admin);
   const made = await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(made.status, 200); assert.ok(made.content.points.length >= 3);
-  await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 1);
+  await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 2, 'two halves at once');
   assert.equal((await call('POST', 'lesson', { id: '9-13-0' }, a)).status, 402);
   assert.deepEqual((await call('GET', 'lessons?grade=8', null, a)).ready, ['8-13-0']);
-  await call('POST', 'lesson', { id: '8-13-0', again: true }, a); assert.equal(seen.length, 1, 'only the administrator rewrites');
-  await call('POST', 'lesson', { id: '8-13-0', again: true }, admin); assert.equal(seen.length, 2);
+  await call('POST', 'lesson', { id: '8-13-0', again: true }, a); assert.equal(seen.length, 2, 'only the administrator rewrites');
+  await call('POST', 'lesson', { id: '8-13-0', again: true }, admin); assert.equal(seen.length, 4);
   await db.run("UPDATE lessons SET topic='another topic'");
   assert.deepEqual((await call('GET', 'lessons?grade=8', null, a)).ready, []); assert.equal((await call('GET', 'lesson?id=8-13-0', null, a)).content, null);
-  await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 3); assert.ok((await call('GET', 'lesson?id=8-13-0', null, a)).content);
+  await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 6); assert.ok((await call('GET', 'lesson?id=8-13-0', null, a)).content);
   await db.run('UPDATE access SET until=1'); assert.equal((await call('GET', 'lesson?id=8-13-0', null, a)).locked, true, 'a finished subscription closes the grade');
+});
+test('the two halves of a lesson are written side by side, and only the bad one is asked again', async t => {
+  const { call, admin } = await setup(), real = globalThis.fetch, seen = []; t.after(() => { globalThis.fetch = real }); let now = 0, most = 0, bad = 1;
+  globalThis.fetch = async (u, o) => {
+    const second = o.body.includes('тестін құрастыр'); seen.push(second); most = Math.max(most, ++now); await new Promise(r => setTimeout(r, 40)); now--;
+    const { tasks, questions, ...rest } = JSON.parse(CORE), text = JSON.stringify(second ? { tasks, questions: bad-- > 0 ? [] : questions } : rest);
+    return new Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] }) + '\r\n\r\n', { headers: { 'content-type': 'text/event-stream' } });
+  };
+  const r = await call('POST', 'lesson', { id: '8-13-0' }, admin); assert.equal(r.status, 200, r.error);
+  assert.equal(most, 2); assert.deepEqual([seen.filter(x => !x).length, seen.filter(x => x).length], [1, 2]); assert.equal(r.content.questions.length, 8); assert.ok(r.content.points.length >= 3);
 });
 test('section and term tests come in the official form, the youngest and crafts have none', async t => {
   const { call, admin } = await setup(), real = globalThis.fetch; t.after(() => { globalThis.fetch = real });

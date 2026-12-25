@@ -4,6 +4,7 @@ import { blankPlan, gameOf, planOf, sheetOf, slidesOf, STAGES, type Core, type S
 import { hasTerm, lessonsOf, testsOf, type Course, type Found } from '../../shared/plan.js';
 import { GRADES, PRICES } from '../../shared/price.js';
 import { title, usePlan } from '../plans';
+import { elsewhere } from '../board';
 import { call, date, SUBJECTS, useApp, useLoad } from '../api';
 import { subjectArt } from '../art';
 import { parseBlocks, printDoc, runs, saveDocx, isWide, widths } from '../export';
@@ -31,7 +32,7 @@ export function LessonsPage({ g, s }: { g?: string; s?: string }) {
     <nav className="gradebar" aria-label="Сынып">{GRADES.map(x => <a key={x} href={`#/lessons/${x}${s && !s.startsWith('x') ? '/' + s : ''}`} aria-label={`${x}-сынып`} aria-current={grade === x ? 'page' : undefined}>{x}</a>)}<span>сынып</span></nav>
     {data && (openAll ? user?.role !== 'admin' && <p className="openline">{grade}-сынып {date(data.until)} дейін ашық.</p> : <div className="lockline"><p><b>{grade}-сынып жабық.</b> Бұл сыныптан бір сабақ тегін ашық. Барлығы айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}.</p><a className="btn gold" href={user ? '#/price/' + grade : '#/'} onClick={() => { if (!user) setTimeout(() => document.getElementById('price')?.scrollIntoView(), 200) }}>Жазылу</a></div>)}
     {!plan ? <Spin /> : found ? found.length ? <ol className="lessons found">{found.slice(0, 60).map(l => <li key={l.id}><a href={'#/lesson/' + l.id}><span>{l.topic}<small>{title(l.c)}</small></span>{mark(l.id)}</a></li>)}</ol> : <p className="empty">Бұл сыныпта ондай тақырып табылмады.</p>
-      : !course ? <ul className="courses">{plan.map(c => <li key={c.s}><a href={`#/lessons/${grade}/${c.s}`}><img src={subjectArt(SUBJECTS[c.s])} alt="" width="800" height="600" loading="lazy" /><b>{title(c)}</b><span>{count(c)} сабақ</span></a></li>)}</ul>
+      : !course ? <ul className="courses">{plan.map(c => <li key={c.s}><a href={`#/lessons/${grade}/${c.s}`}><img src={subjectArt(SUBJECTS[c.s])} alt="" width="800" height="600" loading="lazy" /><b>{title(c)}</b><span>{count(c)} сабақ</span></a></li>)}{q.trim() ? null : elsewhere(grade).map(x => <li key={x.s} className="far"><a href={`#/lessons/${x.near}/${x.s}`}><img src={subjectArt(x.name)} alt="" width="800" height="600" loading="lazy" /><b>{x.name}</b><span>{x.from === x.to ? x.from : `${x.from}–${x.to}`}-сынып</span></a></li>)}</ul>
         : <CourseView grade={grade} course={course} mark={mark} />}</>;
 }
 function CourseView({ grade, course, mark }: { grade: number; course: Course; mark: (id: string) => ReactNode }) {

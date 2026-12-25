@@ -1,8 +1,10 @@
 // The school year of every subject: grade → subject → sections → topics. The second field of a topic holds its official objectives, one a line.
 export const SUBJECTS = ['Қазақ тілі', 'Қазақ әдебиеті', 'Орыс тілі', 'Ағылшын тілі', 'Математика', 'Алгебра', 'Геометрия', 'Информатика', 'Қазақстан тарихы', 'Дүниежүзі тарихы', 'География', 'Биология', 'Химия', 'Физика', 'Жаратылыстану', 'Көркем еңбек',
-  'Дүниетану', 'Музыка', 'Құқық негіздері', 'Кәсіпкерлік және бизнес негіздері', 'Конституция негіздері', 'Заң мен тәртіп', 'Графика және жобалау', 'Дене шынықтыру', 'Бейнелеу өнері'];
+  'Дүниетану', 'Музыка', 'Құқық негіздері', 'Кәсіпкерлік және бизнес негіздері', 'Конституция негіздері', 'Заң мен тәртіп', 'Графика және жобалау', 'Дене шынықтыру', 'Бейнелеу өнері', 'Бастапқы әскери даярлық', 'Жеке қауіпсіздік'];
+/** First and last grade of every subject, so that a list can say where a missing one is taught. */
+export const SPAN = [[1, 11], [2, 11], [2, 11], [3, 11], [1, 6], [7, 11], [7, 11], [1, 11], [5, 11], [5, 11], [7, 11], [7, 11], [7, 11], [7, 11], [1, 6], [1, 9], [1, 4], [1, 6], [9, 11], [10, 11], [5, 7], [8, 11], [10, 11], [1, 11], [1, 4], [10, 11], [5, 11]];
 /** Practical and short courses are marked without section and term tests. */
-const NO_TESTS = new Set([15, 17, 19, 20, 21, 22, 23, 24]);
+const NO_TESTS = new Set([15, 17, 19, 20, 21, 22, 23, 24, 25, 26]);
 export const hasTests = s => !NO_TESTS.has(s);
 /** Informatics is marked by section tests alone. */
 export const hasTerm = s => hasTests(s) && s !== 7;

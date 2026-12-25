@@ -36,7 +36,7 @@ export function Writing({ busy }: { busy: boolean }) {
   useEffect(() => { if (box.current) box.current.scrollTop = box.current.scrollHeight }, [lines]);
   const top = useRef<HTMLDivElement>(null); useEffect(() => { if (busy) top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [busy, lines.length > 0]);
   if (!busy) return null;
-  return <div className="writing full" ref={top}><p role="status"><Loader2 className="turn" size={18} />{lines.length ? 'ЖИ жазып жатыр' : 'ЖИ ойланып жатыр'}</p><div ref={box} aria-hidden="true">{lines.slice(-60).map((l, i, a) => <span key={lines.length - a.length + i}>{l}</span>)}</div></div>;
+  return <div className="writing full" ref={top}><p role="status"><Loader2 className="turn" size={18} />{lines.length ? 'ЖИ жазып жатыр' : 'ЖИ жазуға кірісті'}</p><div ref={box} aria-hidden="true">{lines.slice(-60).map((l, i, a) => <span key={lines.length - a.length + i}>{l}</span>)}</div></div>;
 }
 /** The page around the open sections for someone without an account. */
 const LINKS = [['lessons', 'Сабақтар'], ['year', 'ҚТЖ'], ['books', 'Оқулықтар'], ['labs', 'Зертхана'], ['arena', 'Ойындар'], ['ubt', 'ҰБТ'], ['olymp', 'Олимпиада']] as const;

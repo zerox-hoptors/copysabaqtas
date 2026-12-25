@@ -380,7 +380,34 @@ def paint():
     for i,c in enumerate((R,Y,G,'#2d6fc2',P,W)):a=rad(20+i*30);sph((.72*cos(a),.4*sin(a),.1),.13,c,(1,1,.45),par=p)
     rod((-.7,-2.05,.24),(.75,-1.5,.3),.035,w);cyl((.86,-1.46,.3),.06,.24,'chrome',0,(0,90,20));cyl((1.05,-1.39,.31),.06,.2,R,0,(0,90,20),r2=.01)
     shoot('paint','#c9b3ea',at=(0,0,1.9),cam=(0,-10.2,3.6))
-A=dict(kaz_til=kaz_til,kaz_ade=kaz_ade,rus=rus,eng=eng,mathe=mathe,alg=alg,geo=geo,info=info,kz_hist=kz_hist,world=world,globe=globe,bio=bio,chem=chem,phys=phys,nature=nature,art=art,plan=plan,test=test,exam=exam,pres=pres,robot=robot,books=books,dun=dun,muz=muz,law=law,biz=biz,cons=cons,order=order,graph=graph,pe=pe,paint=paint)
+def mil():
+    # A compass, field glasses, a map and a first-aid bag: what a school cadet learns to use
+    olive,dark,cream=mat('#5d7042',.6,coat=.1),mat('#2c3528',.45,coat=.2),'#f1e6c6'
+    box((-.1,-.75,.05),(4.6,2.5,.05),mat(cream,.8,coat=0),.02,(0,0,-6))
+    for i,c in enumerate(('#9fb37a','#7f9a62','#c9b37a')):curve([(-1.9+i*.5+x*.55,-1.75+i*.45+.22*math.sin(x*1.3+i),.1) for x in range(6)],.025,c)
+    curve([(-1.6,-.1,.1),(-.8,-.45,.1),(-.1,-1.1,.1),(.9,-1.3,.1),(1.7,-1.0,.1)],.035,R)
+    g=grp((-.95,-.35,1.15),(68,0,-14));cyl((0,0,0),1.05,.3,dark,.08,par=g);cyl((0,0,.13),.9,.1,W,.03,par=g);tor((0,0,.17),.92,.07,'gold',par=g)
+    for i in range(24):
+        a=i*math.pi/12;L=.16 if i%6==0 else .08;rod((math.cos(a)*(.8-L),math.sin(a)*(.8-L),.2),(math.cos(a)*.8,math.sin(a)*.8,.2),.017 if i%6 else .03,INK,par=g)
+    q=grp((0,0,.25),(0,0,-32));q.parent=g;poly([(-.13,0),(.13,0),(0,.62)],.05,R,par=q);poly([(-.13,0),(.13,0),(0,-.62)],.05,'#59616e',par=q);cyl((0,0,.05),.08,.08,'gold',.02,par=q)
+    tor((0,1.2,0),.17,.05,'gold',par=g)
+    b=grp((1.55,.35,0),(0,0,12));box((0,0,.85),(1.75,.8,1.5),olive,.2,par=b);box((0,-.08,1.42),(1.82,.86,.55),mat('#4d5f36',.6,coat=.1),.18,par=b)
+    cyl((0,-.47,.78),.36,.08,W,.02,(90,0,0),par=b);box((0,-.54,.78),(.46,.06,.15),"#2f9e5b",.02,par=b);box((0,-.54,.78),(.15,.06,.46),"#2f9e5b",.02,par=b)
+    curve([(-.5,0,1.6),(-.42,0,1.95),(0,0,2.08),(.42,0,1.95),(.5,0,1.6)],.07,dark,par=b)
+    d=grp((.55,-1.75,.3),(0,0,-24))
+    for s_ in(-1,1):cyl((s_*.3,0,0),.27,.75,dark,.05,(90,0,0),par=d);cyl((s_*.3,-.4,0),.22,.06,mat('#7db4d8',.08,coat=1),.02,(90,0,0),par=d);cyl((s_*.26,.5,0),.17,.35,olive,.04,(90,0,0),par=d)
+    box((0,.05,.03),(.3,.4,.16),dark,.05,par=d)
+    shoot('mil','#7c8f5c',at=(0,0,1.0),cam=(0,-9.2,4.2),rim='#fff3cf')
+def safe():
+    # A phone behind a padlock, a help button and a torch
+    p=grp((-.95,.2,1.55),(-8,0,12));box((0,0,0),(1.65,.2,2.9),INK,.16,par=p);box((0,-.09,0),(1.48,.06,2.68),mat('#2f7fd1',.25,emit=.25),.1,par=p)
+    for i,(x,w) in enumerate(((-.2,.8),(.22,.8),(-.12,.95))):box((x,-.15,.85-i*.42),(w,.05,.26),(W,Y,W)[i],.09,par=p)
+    k=grp((.35,-1.05,.6),(0,0,-8));box((0,0,-.05),(1.35,.55,1.1),'gold',.16,par=k);curve([(-.42,0,.45),(-.42,0,.95),(-.25,0,1.25),(0,0,1.34),(.25,0,1.25),(.42,0,.95),(.42,0,.45)],.11,'chrome',par=k)
+    cyl((0,-.29,.05),.14,.06,INK,.02,(90,0,0),par=k);box((0,-.29,-.18),(.1,.06,.36),INK,.02,par=k)
+    b=grp((2.05,-.35,0),(0,0,-10));cyl((0,0,.2),.72,.4,W,.08,par=b);cyl((0,0,.5),.5,.3,R,.1,par=b)
+    t=grp((-2.0,-1.55,.27),(0,90,28));cyl((0,0,0),.2,1.1,T,.04,par=t);cyl((0,0,.7),.3,.4,T,.04,r2=.2,par=t);cyl((0,0,.92),.26,.05,mat('#fff2b8',.2,emit=2.5),.01,par=t)
+    shoot('safe','#3a9aa0',at=(0,0,1.35),cam=(0,-9.2,3.5),rim='#dffcff')
+A=dict(kaz_til=kaz_til,kaz_ade=kaz_ade,rus=rus,eng=eng,mathe=mathe,alg=alg,geo=geo,info=info,kz_hist=kz_hist,world=world,globe=globe,bio=bio,chem=chem,phys=phys,nature=nature,art=art,plan=plan,test=test,exam=exam,pres=pres,robot=robot,books=books,dun=dun,muz=muz,law=law,biz=biz,cons=cons,order=order,graph=graph,pe=pe,paint=paint,mil=mil,safe=safe)
 if __name__=='__main__':
     a=sys.argv[1:];dr=a[:1]==['draft'];import lib;s0=lib.shoot
     if dr:

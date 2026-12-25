@@ -67,3 +67,5 @@ select{appearance:none;padding-right:38px;background-image:url("data:image/svg+x
 .work .stats{gap:10px;background:none;border:0}.jform .btn,.jform .btn:hover{background:var(--saffron)!important;color:var(--ink)}.jform .btn:disabled{opacity:.6}
 .nb{display:inline-block}
 .books .past{border-left-color:#c9ccd3}
+/* On a phone the subject gets a whole line, so that a long name is read in full. */
+@media(max-width:600px){.flap>header:has(.grow){flex-wrap:wrap}.flap>header>.grow{flex:1 0 100%}.flap>header>label:not(.grow){flex:1 0 100%}.flap>header>label>select{width:100%}}

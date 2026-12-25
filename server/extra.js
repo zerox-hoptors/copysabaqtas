@@ -49,7 +49,7 @@ export async function extraUser({ env, db, method, path, body, q, user, allow })
     if (!aiReady(env)) return fail('Бұл бөлік әлі дайындалмаған, ал ЖИ кілті қосылмаған. Әкімшіге хабарласыңыз.', 503);
     if (!await allow('ubt:' + user.id, user.role === 'admin' ? 600 : 80, 3_600_000)) return fail('Сағаттық шекке жеттіңіз. Кейінірек қайталаңыз.', 429);
     try {
-      const a = await structured(env, (o ? olympiad : prompt)(x), normal(x.part), Date.now() + 54_000);
+      const a = await structured(env, (o ? olympiad : prompt)(x), normal(x.part), Date.now() + 54_000, { deep: true });
       await db.run(`INSERT INTO ubt(id,content,created) VALUES(?,?,?) ON CONFLICT(id) DO ${again ? 'UPDATE SET content=excluded.content,created=excluded.created' : 'NOTHING'}`, x.id, JSON.stringify(a.data), Date.now());
       return ok({ paper: JSON.parse((await db.first('SELECT content FROM ubt WHERE id=?', x.id)).content) });
     } catch (e) { if (e instanceof AIError) return fail(e.message, e.status); throw e }

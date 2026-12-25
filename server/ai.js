@@ -3,7 +3,7 @@ import{maxPoints,assessmentError,normalizeAssessment,renderAssessment,LIMITS}fro
 export class AIError extends Error{constructor(message,status){super(message);this.status=status}}
 // Two orders: chat and other short jobs start with the quickest model, documents and tests with the cleverer one.
 const QUICK=['gemini-3.5-flash-lite','gemini-helium','gemini-3.1-flash-lite','gemini-3.8-flash','gemini-2.5-flash-lite'];
-const CAREFUL=['gemini-helium','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite','gemini-2.5-flash-lite'];
+const CAREFUL=['gemini-helium','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.8-flash','gemini-3.1-flash-lite','gemini-2.5-flash-lite'];
 export const aiReady=env=>Boolean(env.GEMINI_API_KEY||env.OPENAI_API_KEY);
 export const models=(own,list)=>own?[own,...list.filter(x=>x!==own)]:list;
 export async function post(url,headers,body,deadline){
@@ -24,11 +24,12 @@ const ears=new AsyncLocalStorage();
 /** Runs `job`; while it works, `hear` gets {t:'new words'} and {r:1} when the answer starts over. */
 export const listen=(hear,job)=>ears.run(hear,job);
 const tell=x=>{try{ears.getStore()?.(x)}catch{/* the listener is gone */}};
-// Gemini thinks a long time unless told otherwise. 'minimal' exists only on some models, and 2.x models refuse the setting.
-const thinking=(model,quick)=>/^gemini-[12]\b/.test(model)?{}:{thinkingConfig:{thinkingLevel:quick&&/helium|3\.[56]-flash|3\.1-flash-lite/.test(model)?'MINIMAL':'LOW'}};
-function request(env,c,prompt,json,files,quick){
+// Gemini thinks a long time unless told otherwise, so it starts writing at once; only `deep` work (exam papers) gets a little thought.
+// 'minimal' exists only on some models, and 2.x models refuse the setting.
+const thinking=(model,deep)=>/^gemini-[12]\b/.test(model)?{}:{thinkingConfig:{thinkingLevel:!deep&&/helium|3\.[56]-flash|3\.1-flash-lite/.test(model)?'MINIMAL':'LOW'}};
+function request(env,c,prompt,json,files,deep){
  if(c.gpt)return['https://api.openai.com/v1/chat/completions',{Authorization:'Bearer '+env.OPENAI_API_KEY},{model:c.model,stream:true,messages:[{role:'user',content:prompt}],max_completion_tokens:16000,...(json?{response_format:{type:'json_object'}}:{})}];
- return['https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':streamGenerateContent?alt=sse',{'x-goog-api-key':env.GEMINI_API_KEY},{contents:[{role:'user',parts:[...(files||[]),{text:prompt}]}],generationConfig:{maxOutputTokens:20000,...thinking(c.model,quick),...(json?{responseMimeType:'application/json'}:{})}}];
+ return['https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':streamGenerateContent?alt=sse',{'x-goog-api-key':env.GEMINI_API_KEY},{contents:[{role:'user',parts:[...(files||[]),{text:prompt}]}],generationConfig:{maxOutputTokens:20000,...thinking(c.model,deep),...(json?{responseMimeType:'application/json'}:{})}}];
 }
 /** One model's answer, piece by piece. */
 async function read([url,headers,body],signal,piece){
@@ -46,11 +47,11 @@ async function read([url,headers,body],signal,piece){
 // A model that just refused goes to the end of the queue for a while instead of costing time on every request.
 const resting=new Map(),REST={429:60_000,404:3_600_000,504:120_000},rested=c=>(resting.get(c.model)||0)<Date.now();
 /** Asks the first model; when it is slow to begin, asks the next one too. Whoever starts writing first is the one that answers. */
-export async function complete(env,prompt,json,deadline,files,{quick=false}={}){
+export async function complete(env,prompt,json,deadline,files,{quick=false,deep=false}={}){
  if(!aiReady(env))throw new AIError('ЖИ кілті қосылмаған. Vercel → Environment Variables бөлімінде GEMINI_API_KEY енгізіп, Redeploy жасаңыз.',503);
  const all=[...(env.GEMINI_API_KEY?models(env.GEMINI_MODEL,quick?QUICK:CAREFUL).map(model=>({model})):[]),...(env.OPENAI_API_KEY&&!files?[{model:env.OPENAI_MODEL||'gpt-4.1-mini',gpt:true}]:[])];
  let queue=[...all.filter(rested),...all.filter(c=>!rested(c))],last=0;
- const patience=files?25_000:quick?4000:7000,silence=files?30_000:15_000;
+ const patience=files?25_000:quick?2500:deep?6000:4000,silence=files?30_000:15_000;
  const best=await new Promise(done=>{
   const live=new Set();let lead=null,next=0,over=false;
   const close=x=>{if(over)return;over=true;clearTimeout(next);clearTimeout(end);for(const c of live)c.stop.abort();done(x)};
@@ -60,7 +61,7 @@ export async function complete(env,prompt,json,deadline,files,{quick=false}={}){
    const m=queue.shift();if(!m){if(!live.size)close(null);return}
    const c={...m,stop:new AbortController(),quiet:0};live.add(c);next=setTimeout(start,patience);
    const piece=t=>{if(over||!live.has(c))return;if(!lead&&t){lead=c;clearTimeout(next);for(const o of live)if(o!==c){live.delete(o);clearTimeout(o.quiet);o.stop.abort()}}if(lead===c){clearTimeout(c.quiet);c.quiet=setTimeout(()=>c.stop.abort(),silence);if(t)tell({t})}};
-   read(request(env,m,prompt,json,files,quick),c.stop.signal,piece).catch(e=>({status:504,code:e?.message,text:'',end:''})).then(r=>{
+   read(request(env,m,prompt,json,files,deep),c.stop.signal,piece).catch(e=>({status:504,code:e?.message,text:'',end:''})).then(r=>{
     clearTimeout(c.quiet);if(over||!live.delete(c))return;
     if(r.status===200&&r.text&&!/^(MAX_TOKENS|length)$/.test(r.end))return close({text:r.text,provider:m.gpt?'OpenAI':'Gemini',model:m.model});
     last=r.status;console.warn('AI fallback',m.model,r.status,r.end||r.code);if(REST[last])resting.set(m.model,Date.now()+REST[last]);

@@ -5,6 +5,7 @@ import { goodTerms, keyOf, weekFor, type Terms } from '../../shared/table.js';
 import { TERMS, WEEK, weekOf, yearDoc, yearOf } from '../../shared/year.js';
 import { go, useApp } from '../api';
 import { printDoc, saveDocx } from '../export';
+import { CourseSelect } from '../board';
 import { title, usePlan, useTable } from '../plans';
 import { Field, Note, Spin } from '../ui';
 import { Paper } from './Lessons';
@@ -22,7 +23,7 @@ export function YearPage({ g, s }: { g?: string; s?: string }) {
   if (!plan || !course) return <Spin />;
   const same = JSON.stringify(terms) === JSON.stringify(table?.terms || TERMS);
   return <><h1>Күнтізбелік-тақырыптық жоспар</h1><p className="sub">Тақырып, бөлім мен оқу мақсаты ресми оқу бағдарламасынан. Күндер мен сағатты сайт сіздің кестеңізге қарай өзі бөледі.</p>
-    <div className="form yform"><Field label="Сынып"><select value={grade} onChange={e => go(`year/${e.target.value}/${course.s}`)}>{GRADES.map(x => <option key={x} value={x}>{x}-сынып</option>)}</select></Field><Field label="Пән"><select value={String(course.s)} onChange={e => go(`year/${grade}/${e.target.value}`)}>{plan.map(c => <option key={c.s} value={c.s}>{title(c)}</option>)}</select></Field>
+    <div className="form yform"><Field label="Сынып"><select value={grade} onChange={e => go(`year/${e.target.value}/${course.s}`)}>{GRADES.map(x => <option key={x} value={x}>{x}-сынып</option>)}</select></Field><Field label="Пән"><CourseSelect grade={grade} plan={plan} value={course.s} pick={(x, y) => go(`year/${x}/${y}`)} /></Field>
       {own.length > 1 && <Field label="Сынып әрпі"><select value={cls} onChange={e => setKey(e.target.value)}>{own.map(k => <option key={k} value={k}>{k.split('|').slice(0, 2).join(' ')}</option>)}</select></Field>}
       <Field label="Педагог"><input maxLength={100} value={teacher} onChange={e => setTeacher(e.target.value)} /></Field><Field label="Мектеп"><input maxLength={150} value={school} onChange={e => setSchool(e.target.value)} /></Field>
       <div className="full field"><span>Аптаның қай күні неше сабақ? Барлығы {total}, бағдарламада {String(course.h).replace('.', ',')}</span><div className="daypick">{WEEK.map((n, d) => <button type="button" key={d} className={week[d] ? 'has' : ''} aria-label={`${n}: ${week[d] || 0} сабақ`} onClick={() => setWeek(w => w.map((x, i) => i === d ? (x + 1) % 4 : x))}>{n}<b>{week[d] || 0}</b></button>)}</div></div>

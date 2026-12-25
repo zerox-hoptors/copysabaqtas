@@ -1,5 +1,5 @@
 // Ready lessons for every subject of grades 1–11. A lesson is written by the AI once and kept, so the next teacher gets it at once.
-import { AIError, aiReady, base, structured, writeTest } from './ai.js';
+import { AIError, aiReady, base, listen, structured, writeTest } from './ai.js';
 import { cut, fail, ok } from './live.js';
 import { mayOpen, openGrades } from './pay.js';
 import { assessmentError } from '../shared/docs.js';
@@ -9,11 +9,27 @@ import { BOOK } from '../shared/plan/index.js';
 import { SAMPLES } from '../shared/samples/index.js';
 
 const LANG = { 'Орыс тілі': 'Сабақ орыс тілі пәнінен: points, terms, tasks, questions, hook, group, exit мазмұны орыс тілінде болсын (Т2 деңгейі), ал goals, values, home қазақша.', 'Ағылшын тілі': 'Сабақ ағылшын тілі пәнінен: мысалдар, тапсырма мен сұрақтың материалы ағылшынша, нұсқаулар мен түсіндірмелер қазақша болсын.' };
-const corePrompt = l => base({ language: 'kk', subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: l.term, objective: l.objective }) + `
+const about = l => base({ language: 'kk', subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: l.term, objective: l.objective }) + `
 ${LANG[l.subject] || ''}
-Осы сабақтың толық мазмұнын құрастыр. ҚМЖ, презентация, жұмыс парағы мен ойынды жүйе осыдан өзі жасайды, сен ТЕК JSON қайтар:
-{"goals":["сабақ мақсаты: оқушы не істей алады"],"hook":{"q":"қызықтыратын сұрақ не жағдай","a":"күтілетін жауап"},"points":[{"h":"қысқа тақырыпша","t":"2–3 сөйлем түсіндірме","ex":"нақты мысал"}],"terms":[["ұғым","қысқа анықтама"]],"group":{"name":"әдіс атауы","text":"топтық тапсырманың толық мәтіні","answer":"күтілетін жауап"},"tasks":[{"level":"A","text":"толық тапсырма","answer":"толық жауап не шешуі","steps":["дескриптор"]}],"questions":[{"q":"сұрақ","options":["нұсқа","нұсқа","нұсқа","нұсқа"],"answer":0,"why":"қысқа түсіндірме"}],"values":"құндылық және ол сабақта қалай көрінеді","home":"үй тапсырмасы","exit":"сабақ соңындағы рефлексия сұрағы"}
-goals 2–3; points 3–5, слайдқа сыятындай қысқа; terms 6; tasks дәл 3, деңгейі A, B, C, әрқайсында 2–3 дескриптор; questions дәл 10, 4 әртүрлі нұсқа, біреуі ғана дұрыс, дұрыс жауаптың орны әртүрлі. Бірдеңе көрсетілген суретке, бейнеге не аудиоға сілтеме жасама. «|» таңбасын және Markdown қолданба. Нақты білмейтін деректі жазба.`;
+`, RULE = 'Бірдеңе көрсетілген суретке, бейнеге не аудиоға сілтеме жасама. «|» таңбасын және Markdown қолданба. Нақты білмейтін деректі жазба.';
+// Two halves of one lesson, written at the same time: the teacher waits for the longer half only.
+const HALVES = [
+  [['goals', 'hook', 'points', 'terms', 'group', 'values', 'home', 'exit'], l => about(l) + `Осы сабақтың түсіндіру бөлігін құрастыр. ТЕК JSON қайтар:
+{"goals":["сабақ мақсаты: оқушы не істей алады"],"hook":{"q":"қызықтыратын сұрақ не жағдай","a":"күтілетін жауап"},"points":[{"h":"қысқа тақырыпша","t":"2–3 сөйлем түсіндірме","ex":"нақты мысал"}],"terms":[["ұғым","қысқа анықтама"]],"group":{"name":"әдіс атауы","text":"топтық тапсырманың толық мәтіні","answer":"күтілетін жауап"},"values":"құндылық және ол сабақта қалай көрінеді","home":"үй тапсырмасы","exit":"сабақ соңындағы рефлексия сұрағы"}
+goals 2–3; points 3–5, слайдқа сыятындай қысқа; terms 6. ${RULE}`],
+  [['tasks', 'questions'], l => about(l) + `Осы сабақтың тапсырмалары мен тестін құрастыр. ТЕК JSON қайтар:
+{"tasks":[{"level":"A","text":"толық тапсырма","answer":"толық жауап не шешуі","steps":["дескриптор"]}],"questions":[{"q":"сұрақ","why":"дұрыс жауап қалай шығады, қысқа","options":["нұсқа","нұсқа","нұсқа","нұсқа"],"answer":0}]}
+tasks дәл 3, деңгейі A, B, C, әрқайсында 2–3 дескриптор; questions дәл 8, 4 әртүрлі нұсқа, біреуі ғана дұрыс, дұрыс жауаптың орны әртүрлі. ${RULE}`],
+];
+const part = (raw, keys) => Object.fromEntries(keys.map(k => [k, raw?.[k]]));
+/** Writes both halves and joins them. Each half is checked (and asked again) by itself, next to a lesson known to be whole. */
+async function writeCore(env, l) {
+  const deadline = Date.now() + 54_000, full = SAMPLES['8-13-30'];
+  const ask = ([keys, prompt]) => structured(env, prompt(l), raw => { const own = part(raw, keys); normalizeCore({ ...full, ...own }); return own }, deadline);
+  // The first half is shown to the teacher word by word; the second one is written quietly beside it.
+  const [a, b] = await Promise.all([ask(HALVES[0]), listen(() => {}, () => ask(HALVES[1]))]);
+  return { data: normalizeCore({ ...a.data, ...b.data }), model: a.model };
+}
 
 const examKind = l => l.grade >= 5 ? (l.kind === 'b' ? 'БЖБ' : 'ТЖБ') : 'Аралық бағалау';
 /** Which tests a course has at all: practical subjects and the youngest get none. */
@@ -55,7 +71,7 @@ export async function lessonsTeacher({ env, db, method, path, body, q, user, all
     try {
       const a = l.kind
         ? await writeTest(env, { kind: examKind(l), subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: String(l.term), objective: l.objective, language: 'kk' }).then(r => ({ data: { md: r.content }, model: r.model }))
-        : await structured(env, corePrompt(l), normalizeCore, Date.now() + 54_000);
+        : await writeCore(env, l);
       // Two teachers may ask at the same moment; the first answer stays.
       await db.run(`INSERT INTO lessons(id,grade,topic,content,model,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET topic=excluded.topic,content=excluded.content,model=excluded.model,created=excluded.created${admin && body.again ? '' : ' WHERE lessons.topic<>excluded.topic'}`, l.id, l.grade, l.topic, JSON.stringify(a.data), a.model || '', Date.now());
       return ok(view(l, await db.first('SELECT content FROM lessons WHERE id=?', l.id), { fresh: true }));
