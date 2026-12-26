@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Download, ImagePlus, Loader2, Printer, Sparkles, X } from 'lucide-react';
 import { countMarks, readRows, reportOf, type Task, type Words } from '../../shared/marks.js';
-import { call, shrink, useApp, useLoad } from '../api';
+import { call, shrink, ownSubjects, useApp, useLoad } from '../api';
 import { printDoc, saveDocx } from '../export';
 import { Field, Grades, Note, Subjects, Writing } from '../ui';
 import { Paper } from './Lessons';
@@ -21,7 +21,7 @@ type Item = { q: string; wrote: string; right: string; note: string; max: number
 type Checked = { readable: boolean; items: Item[]; max: number; total: number; good: string; next: string };
 /** A photo of a pupil's work is read by the AI; the teacher has the last word on every point. */
 export function CheckPage() {
-  const { user, status, toast } = useApp(), [photos, setPhotos] = useState<string[]>([]), [f, setF] = useState({ subject: user!.subject, grade: 5, max: 10, task: '' }), [got, setGot] = useState<Checked | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0);
+  const { user, status, toast } = useApp(), [photos, setPhotos] = useState<string[]>([]), [f, setF] = useState({ subject: ownSubjects(user)[0] || '', grade: 5, max: 10, task: '' }), [got, setGot] = useState<Checked | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0);
   const add = async (list: FileList | null) => { if (!list) return; const out = [...photos]; for (const x of [...list].slice(0, 3 - photos.length)) try { out.push(await shrink(x, 1500, .78)) } catch (e) { toast((e as Error).message, true) } setPhotos(out) };
   const send = async () => { setBusy(true); setError(''); setGot(null); try { setGot(await call<Checked>('POST', 'check', { ...f, photos })) } catch (e) { setError((e as Error).message) } setBusy(false); setN(x => x + 1) };
   const total = got?.items.reduce((a, x) => a + x.points, 0) || 0, safe = (s: string) => s.replace(/\|/g, '／').replace(/\n+/g, '<br>');
@@ -41,7 +41,7 @@ export function CheckPage() {
 
 /** The numbers are counted in the browser; the AI adds only the reasons and the plan of work. */
 export function AnalysisPage() {
-  const { user, status } = useApp(), [f, setF] = useState({ kind: 'БЖБ', subject: user!.subject, grade: 5, topic: '' }), [tasks, setTasks] = useState<Task[]>([1, 2, 3].map(() => ({ goal: '', max: 3 }))), [text, setText] = useState(''), [words, setWords] = useState<Words | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0);
+  const { user, status } = useApp(), [f, setF] = useState({ kind: 'БЖБ', subject: ownSubjects(user)[0] || '', grade: 5, topic: '' }), [tasks, setTasks] = useState<Task[]>([1, 2, 3].map(() => ({ goal: '', max: 3 }))), [text, setText] = useState(''), [words, setWords] = useState<Words | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0);
   const { rows, bad } = useMemo(() => readRows(text, tasks), [text, tasks]), named = tasks.map((t, i) => ({ ...t, goal: t.goal.trim() || `${i + 1}-тапсырма` })), c = useMemo(() => rows.length ? countMarks(named, rows) : null, [rows, tasks]);
   const md = c ? reportOf({ ...f, topic: f.topic || '–', subject: f.subject || '–' }, c, words) : '', put = (k: number, t: Partial<Task>) => { setWords(null); setTasks(tasks.map((x, i) => i === k ? { ...x, ...t } : x)) };
   const write = async () => { setBusy(true); setError(''); try { setWords(await call<Words>('POST', 'analysis', { ...f, tasks: named, rows: rows.map(r => r.points) })) } catch (e) { setError((e as Error).message) } setBusy(false); setN(x => x + 1) };

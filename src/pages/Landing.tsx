@@ -15,7 +15,7 @@ import { Deck, samplesOf } from './Lessons';
 import { LabStrip } from './Lab';
 import { LABS } from '../../shared/lab/list.js';
 import { OPENS, Picker, tenge } from './Price';
-import { Field, Logo, Note, Subjects, TopBar } from '../ui';
+import { Field, Logo, Note, SubjectsPick, TopBar } from '../ui';
 
 const DEMO = [['day', 'Күн мен түн'], ['heart', 'Жүрек'], ['ohm', 'Ом заңы'], ['dna', 'ДНҚ']] as const;
 const KNOB: Record<string, [string, string, number, number, number, Record<string, number>]> = { day: ['h', 'Сағат', 0, 24, .5, { h: 9 }], heart: ['hr', 'Жүрек соғысы', 45, 180, 1, { hr: 72, sv: 70 }], ohm: ['U', 'Кернеу', 1, 12, .5, { U: 6, R: 6 }], dna: ['gc', 'G мен C үлесі', 0, 100, 5, { n: 16, gc: 50 }] };
@@ -70,7 +70,7 @@ function SignUp() {
   return <form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await call('POST', 'register', f); await reload(); go(next()) } catch (x) { setError((x as Error).message); setBusy(false) } }}>
     <Field label="Аты-жөніңіз"><input required maxLength={100} autoComplete="name" value={f.name} onChange={on('name')} /></Field><Field label="Email"><input required type="email" maxLength={150} autoComplete="username" value={f.email} onChange={on('email')} /></Field>
     <Field label="Құпиясөз" hint="Кемінде 8 таңба."><input required type="password" minLength={8} maxLength={200} autoComplete="new-password" value={f.password} onChange={on('password')} /></Field>
-    <Field label="Пән (міндетті емес)"><Subjects value={f.subject} set={subject => setF({ ...f, subject })} all="Таңдалмаған" /></Field><Field label="Мектеп (міндетті емес)"><input maxLength={150} value={f.school} onChange={on('school')} /></Field>
+    <SubjectsPick label="Пәндеріңіз (міндетті емес)" value={f.subject} set={subject => setF({ ...f, subject })} /><Field label="Мектеп (міндетті емес)"><input maxLength={150} value={f.school} onChange={on('school')} /></Field>
     {error && <Note bad>{error}</Note>}<button className="btn" disabled={busy}>{busy ? 'Ашылуда…' : 'Аккаунт ашу'}</button></form>;
 }
 const Wall = () => <div className="wall"><a href="#/"><Logo /></a><Clock /><p>{DAYS[weekday(isoOf(new Date()))]}, {dayName(isoOf(new Date()))}</p></div>;

@@ -5,6 +5,7 @@ import { speech } from './speech.js';
 import { livePupil, liveTeacher } from './live.js';
 import { questPupil, questTeacher } from './quest.js';
 import { cleanTable } from '../shared/table.js';
+import { joinSubjects } from '../shared/subjects.js';
 import { openGrades, payAdmin, payTeacher } from './pay.js';
 import { extraOpen, extraUser } from './extra.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
@@ -93,7 +94,7 @@ export async function api(req, env, db) {
     if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
     const r = await db.run("INSERT INTO users(id,email,name,password,role,created) VALUES(?,?,?,?,'teacher',?) ON CONFLICT DO NOTHING", id, email, name, await hashPassword(password), now);
     if (!r.rowsAffected) return taken();
-    return enter(id, now, ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), cut(body.subject, 100)]);
+    return enter(id, now, ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), joinSubjects(body.subject)]);
   }
   if (at('POST', 'login')) {
     const email = cut(body.email, 150).toLowerCase(), password = String(body.password || '').slice(0, 200), now = Date.now(), key = `login:${ip}:${email}`;
@@ -117,7 +118,7 @@ export async function api(req, env, db) {
     // A repeat replaces the pending request. The reply never reveals whether an account exists.
     await db.batch([
       ["DELETE FROM requests WHERE email=? AND status='new'", email],
-      ["INSERT INTO requests(id,name,email,phone,school,subject,message,status,created) VALUES(?,?,?,?,?,?,?,'new',?)", crypto.randomUUID(), name, email, phone, cut(body.school, 150), cut(body.subject, 100), cut(body.message, 1000), Date.now()],
+      ["INSERT INTO requests(id,name,email,phone,school,subject,message,status,created) VALUES(?,?,?,?,?,?,?,'new',?)", crypto.randomUUID(), name, email, phone, cut(body.school, 150), joinSubjects(body.subject), cut(body.message, 1000), Date.now()],
     ]);
     return json({ ok: true });
   }
@@ -150,7 +151,7 @@ export async function api(req, env, db) {
     if (photo && (photo.length > 300_000 || !PHOTO.test(photo))) return err('Фото JPG, PNG немесе WEBP болуы керек.');
     await db.batch([
       ['UPDATE users SET name=? WHERE id=?', name, user.id],
-      ['INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET school=excluded.school,subject=excluded.subject,photo=excluded.photo', user.id, cut(body.school, 150), cut(body.subject, 100), photo],
+      ['INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET school=excluded.school,subject=excluded.subject,photo=excluded.photo', user.id, cut(body.school, 150), joinSubjects(body.subject), photo],
     ]);
     return json({ ok: true });
   }
@@ -204,7 +205,7 @@ export async function api(req, env, db) {
       if (method === 'POST') {
         const list = [
           ["INSERT INTO users(id,email,name,password,role,created) VALUES(?,?,?,?,'teacher',?)", id, email, name, await hashPassword(password), Date.now()],
-          ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), cut(body.subject, 100)],
+          ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), joinSubjects(body.subject)],
         ];
         if (body.requestId) list.push(["UPDATE requests SET status='approved' WHERE id=?", cut(body.requestId, 60)]);
         await db.batch(list);

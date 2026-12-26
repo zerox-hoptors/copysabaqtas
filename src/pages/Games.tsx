@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Download, DoorOpen, Loader2, Radio } from 'lucide-react';
 import { bankSet, type GameSet } from '../bank';
-import { go, SUBJECTS, useApp, useRoute } from '../api';
+import { go, SUBJECTS, ownSubjects, useApp, useRoute } from '../api';
 import { ART3D, MODES } from '../games/list';
 import { Modes } from '../games/Modes';
 import { Player } from '../games/Player';
@@ -20,7 +20,7 @@ const QuestStart = lazy(() => import('./Quest').then(m => ({ default: m.QuestSta
 export function QuestButton({ set, className = 'btn', text = '3D квест' }: { set: () => GameSet; className?: string; text?: string }) { const [s, setS] = useState<GameSet | null>(null); return <><button className={className} onClick={() => setS(set())}><DoorOpen size={18} />{text}</button>{s && <Suspense fallback={null}><QuestStart set={s} close={() => setS(null)} /></Suspense>}</> }
 export const Html = ({ set, plain }: { set: GameSet; plain?: boolean }) => { const h = useHtml(); return <button className={'btn' + (plain ? ' plain' : '')} disabled={h.busy} onClick={() => h.save(set)}>{h.busy ? <Loader2 className="turn" size={18} /> : <Download size={18} />}HTML жүктеу</button> };
 export function Arena({ open }: { open?: boolean }) {
-  const [, m = '', sub] = useRoute(), { user } = useApp(), name = decodeURIComponent(sub || ''), [mode, setMode] = useState(open && MODES.some(x => x.id === m) ? m : ''), [subject, setSubject] = useState(SUBJECTS.includes(name) ? name : user?.subject && SUBJECTS.includes(user.subject) ? user.subject : 'Қазақ тілі');
+  const [, m = '', sub] = useRoute(), { user } = useApp(), name = decodeURIComponent(sub || ''), [mode, setMode] = useState(open && MODES.some(x => x.id === m) ? m : ''), [subject, setSubject] = useState(SUBJECTS.includes(name) ? name : ownSubjects(user)[0] || 'Қазақ тілі');
   const set = useMemo(() => bankSet(subject), [subject]), html = useHtml();
   useEffect(() => { if (open && MODES.some(x => x.id === m)) setMode(m); if (!open && m === 'play' && MODES.some(x => x.id === sub)) { setMode(sub); return () => setMode('') } }, [m, sub]);
   if (mode) return <Player set={set} mode={mode} save={m => html.save(set, m)} exit={() => { setMode(''); if (open) go('arena//' + encodeURIComponent(subject)); else if (m === 'play') go('games') }} />;

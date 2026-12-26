@@ -6,7 +6,7 @@ import { fromSample, handOf, qmj, type Hand } from '../../shared/qmj/index.js';
 import { GRADES, PRICES } from '../../shared/price.js';
 import { title, usePlan } from '../plans';
 import { elsewhere } from '../board';
-import { call, date, SUBJECTS, useApp, useLoad } from '../api';
+import { call, date, SUBJECTS, ownSubjects, useApp, useLoad } from '../api';
 import { subjectArt } from '../art';
 import { parseBlocks, printDoc, runs, saveDocx, isPlan, isWide, widths } from '../export';
 import { Player } from '../games/Player';
@@ -24,7 +24,7 @@ const FREE = import.meta.glob<Record<string, Core>>('../../shared/samples/g*.js'
 export const samplesOf = (grade: number) => FREE[`../../shared/samples/g${grade}.js`]?.() ?? Promise.resolve({});
 
 export function LessonsPage({ g, s }: { g?: string; s?: string }) {
-  const { user } = useApp(), kept = Number(localStorage.getItem('grade')), grade = GRADES.includes(Number(g)) ? Number(g) : GRADES.includes(kept) ? kept : 5, plan = usePlan(grade), { data } = useLoad<{ ready: string[]; until: number }>('lessons?grade=' + grade), [free, setFree] = useState<string[]>([]), [q, setQ] = useState('');
+  const { user } = useApp(), own = ownSubjects(user), kept = Number(localStorage.getItem('grade')), grade = GRADES.includes(Number(g)) ? Number(g) : GRADES.includes(kept) ? kept : 5, plan = usePlan(grade), { data } = useLoad<{ ready: string[]; until: number }>('lessons?grade=' + grade), [free, setFree] = useState<string[]>([]), [q, setQ] = useState('');
   const course = plan?.find(c => String(c.s) === s), ready = useMemo(() => new Set(data?.ready), [data]);
   useEffect(() => { localStorage.setItem('grade', String(grade)); let on = true; samplesOf(grade).then(x => { if (on) setFree(Object.keys(x)) }); return () => { on = false } }, [grade]);
   useEffect(() => setQ(''), [grade, s]);
@@ -34,7 +34,7 @@ export function LessonsPage({ g, s }: { g?: string; s?: string }) {
     <nav className="gradebar" aria-label="Сынып">{GRADES.map(x => <a key={x} href={`#/lessons/${x}${s && !s.startsWith('x') ? '/' + s : ''}`} aria-label={`${x}-сынып`} aria-current={grade === x ? 'page' : undefined}>{x}</a>)}<span>сынып</span></nav>
     <p className="openline">Барлық сабақ тегін: ҚМЖ, презентация, жұмыс парағы, тест пен ойын, БЖБ, ТЖБ.{data && user?.role !== 'admin' && Number(data.until) > 0 && ` Бейнесабақ ${date(data.until)} дейін ашық.`}</p>
     {!plan ? <Spin /> : found ? found.length ? <ol className="lessons found">{found.slice(0, 60).map(l => <li key={l.id}><a href={'#/lesson/' + l.id}><span>{l.topic}<small>{title(l.c)}</small></span>{mark(l.id)}</a></li>)}</ol> : <p className="empty">Бұл сыныпта ондай тақырып табылмады.</p>
-      : !course ? <ul className="courses">{plan.map(c => <li key={c.s}><a href={`#/lessons/${grade}/${c.s}`}><img src={subjectArt(SUBJECTS[c.s])} alt="" width="800" height="600" loading="lazy" /><b>{title(c)}</b><span>{count(c)} сабақ</span></a></li>)}{q.trim() ? null : elsewhere(grade).map(x => <li key={x.s} className="far"><a href={`#/lessons/${x.near}/${x.s}`}><img src={subjectArt(x.name)} alt="" width="800" height="600" loading="lazy" /><b>{x.name}</b><span>{x.from === x.to ? x.from : `${x.from}–${x.to}`}-сынып</span></a></li>)}</ul>
+      : !course ? <ul className="courses">{[...plan.filter(c => own.includes(SUBJECTS[c.s])), ...plan.filter(c => !own.includes(SUBJECTS[c.s]))].map(c => <li key={c.s} className={own.includes(SUBJECTS[c.s]) ? 'own' : ''}><a href={`#/lessons/${grade}/${c.s}`}><img src={subjectArt(SUBJECTS[c.s])} alt="" width="800" height="600" loading="lazy" /><b>{title(c)}</b><span>{own.includes(SUBJECTS[c.s]) && <em>Менің пәнім</em>}{count(c)} сабақ</span></a></li>)}{q.trim() ? null : elsewhere(grade).map(x => <li key={x.s} className="far"><a href={`#/lessons/${x.near}/${x.s}`}><img src={subjectArt(x.name)} alt="" width="800" height="600" loading="lazy" /><b>{x.name}</b><span>{x.from === x.to ? x.from : `${x.from}–${x.to}`}-сынып</span></a></li>)}</ul>
         : <CourseView grade={grade} course={course} mark={mark} />}</>;
 }
 function CourseView({ grade, course, mark }: { grade: number; course: Course; mark: (id: string) => ReactNode }) {

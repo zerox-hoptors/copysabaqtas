@@ -3,7 +3,7 @@ import { Download, Loader2, Printer } from 'lucide-react';
 import { GRADES } from '../../shared/price.js';
 import { goodTerms, keyOf, weekFor, type Terms } from '../../shared/table.js';
 import { TERMS, WEEK, weekOf, yearDoc, yearOf } from '../../shared/year.js';
-import { go, useApp } from '../api';
+import { go, SUBJECTS, ownSubjects, useApp } from '../api';
 import { printDoc, saveDocx } from '../export';
 import { CourseSelect } from '../board';
 import { title, usePlan, useTable } from '../plans';
@@ -12,7 +12,7 @@ import { Paper } from './Lessons';
 
 /** ҚТЖ: the official topics laid out over the real school days. Works without AI and without an account. */
 export function YearPage({ g, s }: { g?: string; s?: string }) {
-  const { user, toast } = useApp(), { table, save } = useTable(), kept = Number(localStorage.getItem('grade')), grade = GRADES.includes(Number(g)) ? Number(g) : GRADES.includes(kept) ? kept : 5, plan = usePlan(grade), course = plan?.find(c => String(c.s) === s) || plan?.[0];
+  const { user, toast } = useApp(), { table, save } = useTable(), kept = Number(localStorage.getItem('grade')), grade = GRADES.includes(Number(g)) ? Number(g) : GRADES.includes(kept) ? kept : 5, plan = usePlan(grade), course = plan?.find(c => String(c.s) === s) || plan?.find(c => ownSubjects(user).includes(SUBJECTS[c.s])) || plan?.[0];
   const own = useMemo(() => course && table ? [...new Set(table.slots.filter(x => x.g === grade && x.s === course.s).map(keyOf))] : [], [table, course, grade]), [key, setKey] = useState(''), cls = own.includes(key) ? key : own[0] || '';
   const [week, setWeek] = useState<number[]>([]), [terms, setTerms] = useState<Terms>(TERMS), [teacher, setTeacher] = useState(user && user.role !== 'admin' ? user.name : ''), [school, setSchool] = useState(user?.school || ''), [q, setQ] = useState(0), [busy, setBusy] = useState(false);
   useEffect(() => { if (course) setWeek(cls && table ? weekFor(table.slots, cls) : weekOf(course.h)) }, [course, cls, table]);

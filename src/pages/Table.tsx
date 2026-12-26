@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { GRADES } from '../../shared/price.js';
 import type { Slot } from '../../shared/table.js';
-import { SUBJECTS, useApp } from '../api';
+import { SUBJECTS, ownSubjects, useApp } from '../api';
 import { CourseSelect, DAYS, SHORT } from '../board';
 import { title, usePlan, useTable } from '../plans';
 import { Field, Note, Spin } from '../ui';
 
 /** The teacher enters the week once; everything else takes its dates from here. */
 export function TablePage() {
-  const { toast } = useApp(), { table, error, save } = useTable(), [g, setG] = useState(5), [l, setL] = useState(''), [s, setS] = useState(''), [t, setT] = useState('08:00'), [days, setDays] = useState<number[]>([]), [busy, setBusy] = useState(false), plan = usePlan(g), course = plan?.find(c => String(c.s) === s) || plan?.[0];
+  const { toast, user } = useApp(), { table, error, save } = useTable(), [g, setG] = useState(5), [l, setL] = useState(''), [s, setS] = useState(''), [t, setT] = useState('08:00'), [days, setDays] = useState<number[]>([]), [busy, setBusy] = useState(false), plan = usePlan(g), course = plan?.find(c => String(c.s) === s) || plan?.find(c => ownSubjects(user).includes(SUBJECTS[c.s])) || plan?.[0];
   if (error) return <Note bad>{error}</Note>; if (!table) return <Spin />;
   const put = async (slots: Slot[]) => { setBusy(true); try { await save({ ...table, slots }); return true } catch (e) { toast((e as Error).message, true); return false } finally { setBusy(false) } };
   return <><h1>Сабақ кестем</h1><p className="sub">Сынып, пән мен уақытты таңдап, өтетін күндерін белгілеңіз. Басты бет пен ҚТЖ күндерді осы кестеден алады.</p>

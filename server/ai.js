@@ -130,6 +130,6 @@ export async function writeQuest(env,b){
 }
 export async function chat(env,messages,subject){
  const talk=messages.map(m=>(m.role==='user'?'Мұғалім: ':'Көмекші: ')+m.text).join('\n\n');
- const a=await complete(env,`Сен Қазақстан мектебінің мұғалімдеріне көмектесетін әдіскерсің.${subject?` Мұғалімнің пәні: ${subject}.`:''} Мұғалім жазған тілде, қысқа әрі нақты жауап бер. Білмесең, білмейтініңді айт; бұйрық нөмірін, дерек пен дәйексөзді ойдан шығарма. Кесте қолданба.\n\n${talk}\n\nКөмекші:`,false,Date.now()+54000,null,{quick:true});
+ const a=await complete(env,`Сен Қазақстан мектебінің мұғалімдеріне көмектесетін әдіскерсің.${subject?` Мұғалім жүргізетін пәндер: ${subject}.`:''} Мұғалім жазған тілде, қысқа әрі нақты жауап бер. Білмесең, білмейтініңді айт; бұйрық нөмірін, дерек пен дәйексөзді ойдан шығарма. Кесте қолданба.\n\n${talk}\n\nКөмекші:`,false,Date.now()+54000,null,{quick:true});
  return{text:a.text};
 }

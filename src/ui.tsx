@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Loader2, X } from 'lucide-react';
-import { SUBJECTS, useApp, useRoute, useWords } from './api';
+import { MAX_SUBJECTS, splitSubjects } from '../shared/subjects.js';
+import { ownSubjects, SUBJECTS, useApp, useRoute, useWords } from './api';
 
 export const Logo = () => <span className="logo"><img src="/icon.svg?v=3" alt="" width="34" height="34" />Sabaq-time</span>;
 export const Spin = ({ text = 'Жүктелуде…' }) => <p className="spin" role="status"><Loader2 className="turn" size={20} />{text}</p>;
@@ -16,7 +17,17 @@ export function More<T>({ list, n, children }: { list: T[]; n: number; children:
 export const Chips = <T extends string>({ label, value, set, items }: { label: string; value: T; set: (v: T) => void; items: readonly (readonly [T, string, number?])[] }) => <div className="chips" role="group" aria-label={label}>{items.map(([v, name, n]) => <button type="button" key={v} className="chip" aria-pressed={value === v} onClick={() => set(v)}>{name}{n !== undefined && <i>{n}</i>}</button>)}</div>;
 export const Avatar = ({ name, photo, size = 40 }: { name: string; photo?: string; size?: number }) => photo ? <img className="avatar" src={photo} alt="" width={size} height={size} /> : <span className="avatar" style={{ width: size, height: size, fontSize: size * .4 }} aria-hidden="true">{name.trim()[0]?.toUpperCase() || '?'}</span>;
 export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => <label className="field"><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
-export const Subjects = ({ value, set, all }: { value: string; set: (s: string) => void; all?: string }) => <select value={value} onChange={e => set(e.target.value)}>{all !== undefined && <option value="">{all}</option>}{SUBJECTS.map(s => <option key={s}>{s}</option>)}</select>;
+/** The teacher's own subjects stand first in every list. */
+export const Subjects = ({ value, set, all }: { value: string; set: (s: string) => void; all?: string }) => {
+  const own = ownSubjects(useApp()?.user), rest = SUBJECTS.filter(s => !own.includes(s)), list = (a: string[]) => a.map(s => <option key={s}>{s}</option>);
+  return <select value={value} onChange={e => set(e.target.value)}>{all !== undefined && <option value="">{all}</option>}{own.length ? <><optgroup label="Менің пәндерім">{list(own)}</optgroup><optgroup label="Басқа пәндер">{list(rest)}</optgroup></> : list(SUBJECTS)}</select>;
+};
+/** Up to four subjects at once: tap one after another. */
+export function SubjectsPick({ value, set, label = 'Пәндеріңіз' }: { value: string; set: (s: string) => void; label?: string }) {
+  const own = splitSubjects(value), full = own.length >= MAX_SUBJECTS, names = [...own.filter(s => !SUBJECTS.includes(s)), ...SUBJECTS];
+  return <div className="field"><span>{label}</span><details className="subpick"><summary>{own.length ? own.join(', ') : 'Таңдаңыз, 4 пәнге дейін'}</summary><div role="group" aria-label={label}>{names.map(s => { const on = own.includes(s); return <button key={s} type="button" aria-pressed={on} disabled={full && !on} onClick={() => set((on ? own.filter(x => x !== s) : [...own, s]).join(', '))}>{s}</button> })}</div>
+    <p aria-live="polite">{full ? `${MAX_SUBJECTS} пән таңдалды. Басқасын қосу үшін біреуін алып тастаңыз.` : `${own.length}/${MAX_SUBJECTS} пән таңдалды`}</p></details></div>;
+}
 export const Grades = ({ value, set }: { value: number; set: (n: number) => void }) => <select value={value} onChange={e => set(+e.target.value)}>{Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 1}>{i + 1}-сынып</option>)}</select>;
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
