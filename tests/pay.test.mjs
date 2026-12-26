@@ -20,12 +20,12 @@ async function setup() {
 }
 const days = t => Math.round((t - Date.now()) / DAY);
 
-test('the server counts the sum itself: 1500 a month and 3500 a year for each grade', async () => {
+test('the server counts the sum itself: 700 a month and 1200 a year for each grade', async () => {
   const { call, a } = await setup();
   const month = await call('POST', 'plan', { grades: [5, 5, '6', 12, 0], period: 'month', amount: 1 }, a);
-  assert.deepEqual([month.order.grades, month.order.amount], [[5, 6], 3000]);
+  assert.deepEqual([month.order.grades, month.order.amount], [[5, 6], 1400]);
   const year = await call('POST', 'plan', { grades: Array.from({ length: 11 }, (_, i) => i + 1), period: 'year' }, a);
-  assert.equal(year.order.amount, 38_500);
+  assert.equal(year.order.amount, 13_200);
   assert.equal((await call('GET', 'plan', null, a)).orders.length, 1, 'an unpaid order is replaced');
   for (const bad of [{ grades: [], period: 'month' }, { grades: [1], period: 'week' }, { grades: [1], period: 'toString' }, { grades: 5, period: 'year' }]) assert.equal((await call('POST', 'plan', bad, a)).status, 400);
   assert.equal((await call('POST', 'plan', { grades: [1], period: 'month' })).status, 401);

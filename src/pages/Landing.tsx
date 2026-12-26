@@ -5,9 +5,9 @@ import { Modes } from '../games/Modes';
 import { ART3D, COUNT3D, MODES } from '../games/list';
 import type { Bench } from '../three/lab';
 import type { Core } from '../../shared/lesson.js';
+import { GRADES, PRICES } from '../../shared/price.js';
 import { slidesOf } from '../../shared/lesson.js';
 import { find } from '../../shared/plan.js';
-import { GRADES } from '../../shared/price.js';
 import { usePlan } from '../plans';
 import { Clock, dayName, DAYS, termLine, WeekBoard } from '../board';
 import { isoOf, weekday } from '../../shared/table.js';
@@ -36,7 +36,7 @@ export function Landing() {
       <div className="shots">{SHOW.map(m => <a key={m.id} href={`#/arena/${m.id}`}><img src={ART3D[m.id]} alt="" loading="lazy" width="800" height="500" /><b>{m.name}</b><span>{m.text}</span></a>)}</div>
       <Modes pick={id => go('arena/' + id)} /></div></section>
     <section className="band subjects"><h2>{SUBJECTS.length} пәннің бәрі</h2><ul>{SUBJECTS.map(s => <li key={s}><a href={`#/arena//${encodeURIComponent(s)}`}><img src={subjectArt(s)} alt="" loading="lazy" width="800" height="600" /><b>{s}</b></a></li>)}</ul></section>
-    <section id="price" className="price"><div className="band"><div><h2>Бағасы</h2><p>Бір сынып айына {tenge(1500)}, жылына {tenge(3500)}. {OPENS} Керек сыныптарды белгілеңіз, сомасы өзі есептеледі.</p><p><b>Тегін:</b> барлық сыныптың ҚМЖ, презентация, жұмыс парағы, тест, БЖБ, ТЖБ, ҚТЖ, ойындар. Төлем Каспи арқылы.</p></div>
+    <section id="price" className="price"><div className="band"><div><h2>Бағасы</h2><p>Бір сынып айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}. {OPENS} Керек сыныптарды белгілеңіз, сомасы өзі есептеледі.</p><p><b>Тегін:</b> барлық сыныптың ҚМЖ, презентация, жұмыс парағы, тест, БЖБ, ТЖБ, ҚТЖ, ойындар. Төлем Каспи арқылы.</p></div>
       <Picker action={grades => <button className="btn gold" disabled={!grades.length} onClick={() => { const to = 'price' + (grades.length === 1 ? '/' + grades[0] : ''); if (user) return go(to); sessionStorage.setItem('want', to); go('register') }}>Жазылу</button>} /></div></section>
     <Faq />
     {!user && <section id="apply" className="apply"><div className="band"><div><h2>Аккаунт ашыңыз, тегін</h2><p>Бір минут кетеді. ҚМЖ-ға аты-жөніңіз бен мектебіңіз өзі жазылады, кестеңіз сақталады, ЖИ көмекшісі ашылады.</p><img src={art('books')} alt="" loading="lazy" width="800" height="600" /></div><SignUp /></div></section>}
