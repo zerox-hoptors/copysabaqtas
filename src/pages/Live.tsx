@@ -7,6 +7,7 @@ import { save } from '../export';
 import { beep, sound, store } from '../games/list';
 import { kui } from '../games/kui';
 import { Field, Logo, Modal, More, Note, Spin } from '../ui';
+import { ToJournal } from './Journal';
 
 export const TEAMS = ['Бүркіт', 'Барыс', 'Тұлпар', 'Көкжал', 'Сұңқар', 'Арыстан', 'Арқар', 'Жолбарыс'], AVATARS = ['🐎', '🦅', '🐆', '🐺', '🦊', '🐫', '🐑', '🦉', '🐢', '🐬', '🦁', '🐻'], EMOTES = ['👏', '🔥', '😂', '😮', '💪', '❤️'], ABCD = 'ABCD';
 type Phase = 'lobby' | 'question' | 'reveal' | 'end';
@@ -146,7 +147,7 @@ export function Host({ id }: { id: string }) {
 function Final({ g }: { g: Game }) {
   const { toast } = useApp(), hard = useMemo(() => [...g.stats].sort((a, b) => a.right / a.all - b.right / b.all), [g.stats]), top = g.players.slice(0, 3), done = g.stats.length;
   return <div className="lend">{top.length > 0 && <div className="lpod"><Scene kind="podium" data={top.map(p => p.name)} k={g.id} /><h1>Жеңімпаз: {top[0].avatar} {top[0].name}</h1></div>}
-    <div className="lsum"><div className="row"><button className="btn" onClick={() => saveXlsx(g).catch(e => toast((e as Error).message, true))}><Download size={18} />Excel-ге жүктеу</button><button className="btn plain" onClick={async () => { if (confirm('Жарыс пен оқушылардың нәтижесі өшірілсін бе? Қайтару мүмкін емес.')) try { await call('DELETE', 'live', { id: g.id }); go('games') } catch (e) { toast((e as Error).message, true) } }}><Trash2 size={18} />Нәтижені өшіру</button></div>
+    <div className="lsum"><div className="row"><button className="btn" onClick={() => saveXlsx(g).catch(e => toast((e as Error).message, true))}><Download size={18} />Excel-ге жүктеу</button><ToJournal title={g.title} subject={g.subject} max={done} source={g.id} rows={g.players.map(p => ({ name: p.name, points: p.right }))} /><button className="btn plain" onClick={async () => { if (confirm('Жарыс пен оқушылардың нәтижесі өшірілсін бе? Қайтару мүмкін емес.')) try { await call('DELETE', 'live', { id: g.id }); go('games') } catch (e) { toast((e as Error).message, true) } }}><Trash2 size={18} />Нәтижені өшіру</button></div>
       <Teams g={g} />
       <div className="lcols"><section><h2>Оқушылар</h2>{g.players.length ? <div className="scroll"><table><thead><tr><th>Орны</th><th>Аты</th><th>Дұрыс</th><th>Ұпайы</th></tr></thead><tbody>{g.players.map((p, i) => <tr key={p.id}><td>{i + 1}</td><td>{p.avatar} {p.name}</td><td>{p.right} / {done}</td><td>{p.score}</td></tr>)}</tbody></table></div> : <p>Ешкім қатыспады.</p>}</section>
         <section><h2>Қайталау керек сұрақтар</h2>{hard.length ? <ol className="lhard">{hard.map((x, i) => { const k = Math.round(100 * x.right / x.all); return <li key={i}><p>{x.q}</p><span className="lbar"><i style={{ width: k + '%' }} /></span><small>{k}% дұрыс жауап берді. Жауабы: <b>{x.answer}</b></small></li> })}</ol> : <p>Жауап берілмеді.</p>}</section></div></div></div>;

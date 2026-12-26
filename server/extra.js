@@ -2,6 +2,8 @@
 import { AIError, aiReady, base, structured } from './ai.js';
 import { cut, fail, ok } from './live.js';
 import { mayOpen, openGrades } from './pay.js';
+import { settings } from './desk.js';
+import { GRADES } from '../shared/price.js';
 import { normalizeTest } from '../shared/docs.js';
 import { FULL } from '../shared/lab/full.js';
 import { labOf } from '../shared/lab/list.js';
@@ -35,7 +37,7 @@ export async function extraOpen({ db, method, path, q, user }) {
     const lab = labOf(q('id')); if (!lab) return fail('Мұндай тәжірибе жоқ.', 404);
     return ok(lab.free || user && await mayOpen(db, user, lab.grade) ? { lab, full: FULL[lab.id] } : { lab, locked: true });
   }
-  if (path === '/api/mine') return ok({ grades: user ? Object.keys(await openGrades(db, user.id)).map(Number) : [], admin: user?.role === 'admin' });
+  if (path === '/api/mine') return ok({ grades: user && (await settings(db)).free ? GRADES : user ? Object.keys(await openGrades(db, user.id)).map(Number) : [], admin: user?.role === 'admin' });
   return null;
 }
 export async function extraUser({ env, db, method, path, body, q, user, allow }) {

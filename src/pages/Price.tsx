@@ -3,6 +3,7 @@ import { Check, Copy, ImagePlus, X } from 'lucide-react';
 import { fits, GRADES, KASPI, less, PERIODS, PRICES, promoScope, promoText, total, type Period, type Promo } from '../../shared/price.js';
 import { call, date, shrink, useApp, useLoad } from '../api';
 import { Field, Note, Spin } from '../ui';
+import { Invite } from './Invite';
 
 /** What one paid grade opens, said the same way everywhere. */
 export const OPENS = 'Сол сыныптың бейнесабақтары, 3D зертханасы және олимпиада жинақтары ашылады. 10 не 11-сыныппен бірге ҰБТ сынағы да ашылады.';
@@ -41,7 +42,7 @@ function Pay({ o, done, drop }: { o: Order; done: () => void; drop: () => void }
 }
 const STATE = { open: 'Төленбеген', sent: 'Әкімші тексеріп жатыр', paid: 'Ашылды', rejected: 'Қабылданбады' };
 export function PricePage({ first }: { first?: string }) {
-  const { user, toast } = useApp(), { data, error, reload } = useLoad<Plan>('plan'), [promo, setPromo] = useState<Promo | null>(null), [busy, setBusy] = useState(false), g = Number(first), waiting = data?.orders.some(o => o.status === 'sent'), open = data?.orders.find(o => o.status === 'open'), past = data?.orders.filter(o => o.status !== 'open') || [];
+  const { user, toast, status } = useApp(), { data, error, reload } = useLoad<Plan>('plan'), [promo, setPromo] = useState<Promo | null>(null), [busy, setBusy] = useState(false), g = Number(first), waiting = data?.orders.some(o => o.status === 'sent'), open = data?.orders.find(o => o.status === 'open'), past = data?.orders.filter(o => o.status !== 'open') || [];
   // While the administrator is checking, the page looks again by itself.
   useEffect(() => { if (!waiting) return; const t = setInterval(() => { if (!document.hidden) reload() }, 20_000); return () => clearInterval(t) }, [waiting]);
   useEffect(() => sessionStorage.removeItem('want'), []);
@@ -49,9 +50,10 @@ export function PricePage({ first }: { first?: string }) {
   const buy = async (grades: number[], period: Period) => { setBusy(true); try { const { order } = await call<{ order: Order }>('POST', 'plan', { grades, period, promo: promo?.code }); setPromo(null); if (order.status === 'paid') toast('Промокод қабылданды, сынып ашылды'); reload(); scrollTo(0, 0) } catch (e) { toast((e as Error).message, true) } setBusy(false) }, mine = Object.entries(data.access);
   return <><h1>Жазылым</h1><p className="sub">{OPENS} Дайын сабақтар, ҚМЖ, ҚТЖ, БЖБ, ТЖБ, ойындар мен ЖИ көмекші жазылымсыз, тегін.</p>
     {user!.role === 'admin' && <Note>Сіз әкімшісіз, сізге барлық сынып ашық.</Note>}
+    {status.free ? <Note>{date(status.free)} күніне дейін барлық сынып тегін ашық. Қазір төлеудің қажеті жоқ.</Note> : null}
     {mine.length > 0 && <ul className="mygrades" aria-label="Ашық сыныптар">{mine.map(([k, until]) => <li key={k}><a href={'#/lessons/' + k}><b>{k}-сынып</b><span>{date(until)} дейін</span></a></li>)}</ul>}
     {waiting && <Note>Төлеміңізді әкімші тексеріп жатыр. Ақша түскені расталған соң сынып осы бетте өзі ашылады.</Note>}
     {open ? <Pay key={open.id} o={open} done={reload} drop={async () => { try { await call('DELETE', 'plan', { id: open.id }) } catch { /* already gone */ } reload() }} />
       : <Picker first={g >= 1 && g <= 11 ? [g] : []} promo={promo} extra={<PromoBox promo={promo} set={setPromo} />} action={(grades, period) => <button className="btn gold" disabled={!grades.length || busy} onClick={() => buy(grades, period)}>{promo?.percent === 100 ? 'Тегін ашу' : 'Каспимен төлеу'}</button>} />}
-    {past.length > 0 && <><h2>Төлемдерім</h2><ul className="cards">{past.map(o => <li key={o.id}><div><b>{about(o)}</b><span>{o.amount ? `${tenge(o.amount)}, код ${o.code}` : 'Тегін'}{o.promo && `, промокод ${o.promo}`}</span><small>{date(o.sent || o.created)}</small>{o.note && <p>{o.note}</p>}</div><b className={'ostate ' + o.status}>{o.status === 'paid' && <Check size={17} />}{STATE[o.status]}</b></li>)}</ul></>}</>;
+    {past.length > 0 && <><h2>Төлемдерім</h2><ul className="cards">{past.map(o => <li key={o.id}><div><b>{about(o)}</b><span>{o.amount ? `${tenge(o.amount)}, код ${o.code}` : 'Тегін'}{o.promo && `, промокод ${o.promo}`}</span><small>{date(o.sent || o.created)}</small>{o.note && <p>{o.note}</p>}</div><b className={'ostate ' + o.status}>{o.status === 'paid' && <Check size={17} />}{STATE[o.status]}</b></li>)}</ul></>}<Invite used={reload} /></>;
 }

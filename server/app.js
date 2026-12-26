@@ -7,6 +7,10 @@ import { questPupil, questTeacher } from './quest.js';
 import { cleanTable } from '../shared/table.js';
 import { joinSubjects } from '../shared/subjects.js';
 import { openGrades, payAdmin, payTeacher } from './pay.js';
+import { desk, letters, settings, visited } from './desk.js';
+import { journal } from './journal.js';
+import { cameFrom, invites } from './invite.js';
+import { telegramAdmin } from './telegram.js';
 import { extraOpen, extraUser } from './extra.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
 
@@ -51,7 +55,7 @@ export async function api(req, env, db) {
   if (method !== 'GET' && origin && (!URL.canParse(origin) || new URL(origin).host !== url.host)) return err('Сұраныс басқа сайттан келді.', 403);
 
   const adminEmail = cut(env.ADMIN_EMAIL, 150).toLowerCase(), adminPassword = env.ADMIN_PASSWORD || '';
-  if (at('GET', 'status')) return json({ db: Boolean(db), ai: aiReady(env), admin: Boolean(adminEmail && adminPassword) });
+  if (at('GET', 'status')) return json({ db: Boolean(db), ai: aiReady(env), admin: Boolean(adminEmail && adminPassword), ...(db ? await settings(db) : {}) });
   if (!db) return err('Дерекқор қосылмаған: TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN мәндерін тексеріңіз.', 503);
 
   let body = {};
@@ -69,10 +73,10 @@ export async function api(req, env, db) {
     return row.count <= max;
   };
   const token = (req.headers.get('cookie') || '').split(';').map(x => x.trim()).find(x => x.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
-  const user = token ? await db.first("SELECT u.id,u.email,u.name,u.role,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject,COALESCE(p.photo,'') photo FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN profiles p ON p.user_id=u.id WHERE s.token=? AND s.expires>?", await digest(token), Date.now()) : null;
+  const user = token ? await db.first("SELECT u.id,u.email,u.name,u.role,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject,COALESCE(p.photo,'') photo FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN profiles p ON p.user_id=u.id WHERE s.token=? AND s.expires>? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE b.user_id=u.id)", await digest(token), Date.now()) : null;
 
   // ---- open to everyone ----
-  if (at('GET', 'me')) return json({ user });
+  if (at('GET', 'me')) { if (user) await visited(db, user.id); return json({ user }) }
   if (at('POST', 'logout')) {
     if (token) await db.run('DELETE FROM sessions WHERE token=?', await digest(token));
     return json({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
@@ -94,7 +98,7 @@ export async function api(req, env, db) {
     if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
     const r = await db.run("INSERT INTO users(id,email,name,password,role,created) VALUES(?,?,?,?,'teacher',?) ON CONFLICT DO NOTHING", id, email, name, await hashPassword(password), now);
     if (!r.rowsAffected) return taken();
-    return enter(id, now, ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), joinSubjects(body.subject)]);
+    return enter(id, now, ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), joinSubjects(body.subject)], ...(body.invite ? [cameFrom(body.invite, id, now)] : []));
   }
   if (at('POST', 'login')) {
     const email = cut(body.email, 150).toLowerCase(), password = String(body.password || '').slice(0, 200), now = Date.now(), key = `login:${ip}:${email}`;
@@ -109,6 +113,8 @@ export async function api(req, env, db) {
     const expected = found?.password || await hashPassword('-', 'dummy');
     const ok = equal(expected, await hashPassword(password, expected.split(':')[0]));
     if (!found || !ok) return err('Логин немесе құпиясөз қате.', 401);
+    const block = await db.first('SELECT why FROM blocks WHERE user_id=?', found.id);
+    if (block) return err(`Аккаунтыңыз бұғатталған.${block.why ? ` Себебі: ${block.why}` : ''} Сұрақ болса, әкімшіге хабарласыңыз.`, 403);
     return enter(found.id, now, ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now]);
   }
   if (at('POST', 'requests')) {
@@ -141,7 +147,7 @@ export async function api(req, env, db) {
   if (extra) return json(extra.body, extra.status);
   const lesson = await lessonsTeacher({ env, db, method, path, body, q, user, allow, ai });
   if (lesson) return json(lesson.body, lesson.status);
-  const paid = await payTeacher({ db, method, path, body, q, user, allow });
+  const paid = await payTeacher({ env, db, method, path, body, q, user, allow }) || await journal({ db, method, path, body, q, user }) || await invites({ db, method, path, body, user }) || await letters({ env, db, method, path, body, user, allow });
   if (paid) return json(paid.body, paid.status);
 
   // ---- account ----
@@ -172,16 +178,18 @@ export async function api(req, env, db) {
   }
 
   // ---- administrator only ----
-  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/promos', '/api/access', '/api/role'].includes(path)) {
+  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/promos', '/api/telegram', '/api/access', '/api/role'].includes(path) || path.startsWith('/api/desk/')) {
     if (!admin) return err('Бұл бөлім тек әкімшіге ашық.', 403);
-    const done = await payAdmin({ db, method, path, body, q });
+    const done = path === '/api/telegram' ? await telegramAdmin({ env, db, method, body, user }) : await payAdmin({ db, method, path, body, q });
     if (done) return json(done.body, done.status);
-    if (at('GET', 'stats')) return json(await db.first("SELECT (SELECT COUNT(*) FROM users WHERE role<>'admin') teachers,(SELECT COUNT(*) FROM lessons) lessons,(SELECT COUNT(*) FROM requests WHERE status='new') requests,(SELECT COUNT(*) FROM orders WHERE status='sent') payments"));
+    if (at('GET', 'stats')) return json(await db.first("SELECT (SELECT COUNT(*) FROM users WHERE role<>'admin') teachers,(SELECT COUNT(*) FROM lessons) lessons,(SELECT COUNT(*) FROM requests WHERE status='new') requests,(SELECT COUNT(*) FROM orders WHERE status='sent') payments,(SELECT COUNT(*) FROM letters WHERE mine=1 AND seen=0) letters"));
     if (at('GET', 'requests')) return json({ requests: await db.all("SELECT * FROM requests ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END,created DESC LIMIT 200") });
     if (at('PATCH', 'requests')) { await db.run('UPDATE requests SET status=? WHERE id=?', body.status === 'rejected' ? 'rejected' : 'new', cut(body.id, 60)); return json({ ok: true }) }
     if (at('DELETE', 'requests')) { await db.run('DELETE FROM requests WHERE id=?', cut(body.id, 60)); return json({ ok: true }) }
     // The main administrator is the one from the server secrets, else the oldest one. Only they appoint others and touch their accounts.
     const root = (await db.first("SELECT id FROM users WHERE role='admin' ORDER BY email=? DESC,created LIMIT 1", adminEmail))?.id, main = user.id === root;
+    const done2 = await desk({ env, db, method, path, body, q, user, root });
+    if (done2) return json(done2.body, done2.status);
     if (at('POST', 'role')) {
       const id = cut(body.id, 60);
       if (!main) return err('Әкімші құқығын тек бас әкімші береді және алады.', 403);
@@ -191,11 +199,11 @@ export async function api(req, env, db) {
       return json({ ok: true });
     }
     if ((at('PATCH', 'users') || at('DELETE', 'users')) && !main && cut(body.id, 60) !== user.id && (await db.first('SELECT role FROM users WHERE id=?', cut(body.id, 60)))?.role === 'admin') return err('Басқа әкімшінің аккаунтын тек бас әкімші өзгертеді.', 403);
-    if (at('GET', 'users')) return json({ root, users: await db.all("SELECT u.id,u.email,u.name,u.role,u.created,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created DESC") });
+    if (at('GET', 'users')) return json({ root, users: await db.all("SELECT u.id,u.email,u.name,u.role,u.created,(SELECT MAX(day) FROM visits v WHERE v.user_id=u.id) seen,(SELECT why FROM blocks b WHERE b.user_id=u.id) block,(SELECT GROUP_CONCAT(grade) FROM (SELECT grade FROM access a WHERE a.user_id=u.id AND a.until>CAST(strftime('%s','now') AS INTEGER)*1000 ORDER BY grade)) open,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject FROM users u LEFT JOIN profiles p ON p.user_id=u.id ORDER BY u.created DESC") });
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');
-      await db.batch([...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['orders', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
+      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['orders', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
       return json({ ok: true });
     }
     if (at('POST', 'users') || at('PATCH', 'users')) {

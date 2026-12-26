@@ -57,3 +57,9 @@ export function TopBar() {
   return <header className="topbar"><a href="#/" className="home"><Logo /></a><nav aria-label="Бөлімдер">{LINKS.map(([p, n]) => <a key={p} href={'#/' + p} aria-current={here === p ? 'page' : undefined}>{n}</a>)}</nav><a className="btn dark joinbtn" href="#/join">Кодпен кіру</a><a className="btn gold" href={user ? '#/app' : '#/login'}>{user ? 'Кабинет' : 'Кіру'}</a></header>;
 }
 export const Open = ({ children }: { children: ReactNode }) => <div className="arena"><TopBar /><main className="work">{children}</main></div>;
+
+/** The administrator's word to everybody; it stays until the teacher closes it. */
+export function NoticeBar({ n }: { n: { id: string; title: string; text: string } }) {
+  const [gone, setGone] = useState(() => { try { return localStorage.getItem('notice') } catch { return '' } });
+  return gone === n.id ? null : <div className="noticebar" role="status"><p><b>{n.title}</b> {n.text}</p><button className="icon" aria-label="Хабарландыруды жабу" onClick={() => { try { localStorage.setItem('notice', n.id) } catch { /* private window */ } setGone(n.id) }}><X size={18} /></button></div>;
+}

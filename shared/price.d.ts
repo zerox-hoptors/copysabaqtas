@@ -4,7 +4,7 @@ export const PERIODS: Record<Period, string>;
 export const KASPI: string;
 export const GRADES: number[];
 export function pickGrades(v: unknown): number[];
-export function total(grades: number[], period: Period): number;
+export function total(grades: number[], period: Period, prices?: Record<Period, number>): number;
 export type Promo = { code: string; percent: number; period: '' | Period; grades: number };
 export const less: (sum: number, percent: number) => number;
 export const fits: (promo: Promo, grades: number[], period: Period) => boolean;

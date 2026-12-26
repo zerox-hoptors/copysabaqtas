@@ -3,7 +3,8 @@ import { splitSubjects } from '../shared/subjects.js';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 
 export type User = { id: string; email: string; name: string; role: 'admin' | 'teacher' | 'student'; school: string; subject: string; photo: string };
-export type Status = { db: boolean; ai: boolean; admin: boolean };
+export type Notice = { id: string; title: string; text: string; until: number };
+export type Status = { db: boolean; ai: boolean; admin: boolean; prices?: { month: number; year: number }; free?: number; notice?: Notice | null };
 
 /** What the AI has written so far, shown while the teacher waits. */
 let words = ''; const readers = new Set<() => void>();

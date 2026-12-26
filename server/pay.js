@@ -1,6 +1,9 @@
 // Subscription by grade. A Kaspi transfer cannot be checked by the site itself: the teacher sends word, the administrator confirms.
 import { cut, fail, ok } from './live.js';
-import { PRICES, less, pickGrades, total } from '../shared/price.js';
+import { PERIODS, PRICES, less, pickGrades, total } from '../shared/price.js';
+import { reward } from './invite.js';
+import { pricesOf } from './desk.js';
+import { tellAdmins } from './telegram.js';
 import { findPromo, mayUse, misfit, promoAdmin } from './promo.js';
 
 const RECEIPT = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, SHOWN = 'id,code,grades,period,amount,payer,status,note,created,sent,decided,promo,off,length(receipt)>0 receipt';
@@ -11,17 +14,17 @@ export async function openGrades(db, user) {
   return Object.fromEntries((await db.all('SELECT grade,until FROM access WHERE user_id=? AND until>?', user, Date.now())).map(a => [a.grade, a.until]));
 }
 export async function mayOpen(db, user, grade) {
-  return user.role === 'admin' || Boolean(await db.first('SELECT 1 yes FROM access WHERE user_id=? AND grade=? AND until>?', user.id, grade, Date.now()));
+  return user.role === 'admin' || Boolean(await db.first("SELECT 1 yes WHERE EXISTS(SELECT 1 FROM access WHERE user_id=? AND grade=? AND until>?) OR EXISTS(SELECT 1 FROM settings WHERE key='free' AND json_extract(value,'$.until')>?)", user.id, grade, Date.now(), Date.now()));
 }
 // New time is added after the time already paid for. SQL counts it, so two confirmations can never lose a month.
-const extend = (from, args, grade, period) => {
+export const extend = (from, args, grade, period) => {
   const now = Date.now(), step = period === 'year' ? '+1 year' : '+1 month', add = `CAST(strftime('%s', ? / 1000, 'unixepoch', '${step}') AS INTEGER) * 1000`;
   return [`INSERT INTO access(user_id,grade,until) SELECT ${from}, ?, ${add} FROM ${args.table} WHERE ${args.where}
     ON CONFLICT(user_id,grade) DO UPDATE SET until=CAST(strftime('%s', MAX(until, ?) / 1000, 'unixepoch', '${step}') AS INTEGER) * 1000`, grade, now, ...args.values, now];
 };
 
 /** What a signed-in teacher does: choose grades, pay, tell about it. */
-export async function payTeacher({ db, method, path, body, q, user, allow }) {
+export async function payTeacher({ env, db, method, path, body, q, user, allow }) {
   const at = (m, p) => method === m && path === '/api/' + p;
   if (at('GET', 'plan')) {
     const orders = (await db.all(`SELECT ${SHOWN} FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 20`, user.id)).map(tidy);
@@ -38,7 +41,7 @@ export async function payTeacher({ db, method, path, body, q, user, allow }) {
     if (!await allow('order:' + user.id, 30, 3_600_000)) return fail('Тым көп әрекет жасалды. Бір сағаттан кейін қайталаңыз.', 429);
     const found = body.promo ? await findPromo(db, user.id, body.promo) : {}, promo = found.promo, wrong = found.error || (promo && misfit(promo, grades, period));
     if (wrong) return fail(wrong);
-    const off = promo?.percent || 0, amount = less(total(grades, period), off), free = amount === 0, [may, ...args] = promo ? mayUse(promo.code, user.id) : ['1'];
+    const off = promo?.percent || 0, amount = less(total(grades, period, await pricesOf(db)), off), free = amount === 0, [may, ...args] = promo ? mayUse(promo.code, user.id) : ['1'];
     const id = crypto.randomUUID(), now = Date.now(), code = 'T' + String(crypto.getRandomValues(new Uint32Array(1))[0] % 900_000 + 100_000);
     // An order that was never paid gives way to the new choice. A free code needs no transfer, so its grades open in the same step.
     const r = await db.batch([
@@ -54,7 +57,10 @@ export async function payTeacher({ db, method, path, body, q, user, allow }) {
     if (payer.length < 2) return fail('Каспиде ақша кімнің атынан жіберілгенін жазыңыз.');
     if (receipt && (receipt.length > 700_000 || !RECEIPT.test(receipt))) return fail('Чек суреті JPG, PNG немесе WEBP болуы керек.');
     const r = await db.run("UPDATE orders SET status='sent',payer=?,receipt=?,sent=? WHERE id=? AND user_id=? AND status='open'", payer, receipt, Date.now(), cut(body.id, 60), user.id);
-    return r.rowsAffected ? ok({ ok: true }) : fail('Бұл тапсырыс жабылған. Бетті жаңартыңыз.', 409);
+    if (!r.rowsAffected) return fail('Бұл тапсырыс жабылған. Бетті жаңартыңыз.', 409);
+    const o = tidy(await db.first(`SELECT ${SHOWN} FROM orders WHERE id=?`, cut(body.id, 60)));
+    await tellAdmins(env, db, `Sabaq-time: жаңа төлем\n${o.amount} ₸, код ${o.code}\nЖіберуші: ${o.payer}\nСынып: ${o.grades.join(', ')} (${PERIODS[o.period]})${o.promo ? `\nПромокод: ${o.promo}, −${o.off} %` : ''}\nКаспиден тексеріп, «Әкімші» бөлімінде растаңыз.`);
+    return ok({ ok: true });
   }
   if (at('DELETE', 'plan')) {
     const r = await db.run("DELETE FROM orders WHERE id=? AND user_id=? AND status='open'", cut(body.id, 60), user.id);
@@ -80,7 +86,7 @@ export async function payAdmin({ db, method, path, body, q }) {
     if (!o || o.status !== 'sent') return fail('Бұл төлем бұрын қаралған. Бетті жаңартыңыз.', 409);
     const now = Date.now(), close = s => ["UPDATE orders SET status=?,note=?,decided=? WHERE id=? AND status='sent'", s, cut(body.note, 300), now, o.id];
     // Everything happens in one step and only while the order still waits, so a second press adds nothing.
-    const r = await db.batch(body.approve ? [...JSON.parse(o.grades).map(g => extend('user_id', { table: 'orders', where: "id=? AND status='sent'", values: [o.id] }, g, o.period)), close('paid')] : [close('rejected')]);
+    const r = await db.batch(body.approve ? [...JSON.parse(o.grades).map(g => extend('user_id', { table: 'orders', where: "id=? AND status='sent'", values: [o.id] }, g, o.period)), ...reward(o, await pricesOf(db)), close('paid')] : [close('rejected')]);
     return r.at(-1).rowsAffected ? ok({ ok: true }) : fail('Бұл төлем бұрын қаралған. Бетті жаңартыңыз.', 409);
   }
   if (at('GET', 'access')) return ok({ access: await openGrades(db, q('user')) });
