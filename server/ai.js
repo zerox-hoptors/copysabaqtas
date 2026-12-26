@@ -74,13 +74,13 @@ export async function complete(env,prompt,json,deadline,files,{quick=false,deep=
  });
  if(best)return best;
  if(last===504&&Date.now()>=deadline-50)throw new AIError('ЖИ жауабы тым ұзаққа созылды. Қайталап көріңіз.',504);
- if(files&&last===400)throw new AIError('Видео ашылмады. Ол ашық (public) видео екенін тексеріңіз не мәтінін қойыңыз.',422);
+ if(files&&last===400)throw new AIError('Сурет ашылмады. Басқа фото қосып көріңіз.',422);
  throw fail(last);
 }
 const parse=t=>JSON.parse(t.replace(/^```(?:json)?\s*|\s*```$/g,''));
 export async function structured(env,prompt,normalize,deadline,how){
  let problem='';
- for(let i=0;i<2;i++){const a=await complete(env,prompt+(problem?`\n\nАЛДЫҢҒЫ ЖАУАП ҚАТЕ: ${problem}. Түзетіп, толық JSON қайтар.`:''),true,deadline,null,how);
+ for(let i=0;i<2;i++){const a=await complete(env,prompt+(problem?`\n\nАЛДЫҢҒЫ ЖАУАП ҚАТЕ: ${problem}. Түзетіп, толық JSON қайтар.`:''),true,deadline,how?.files||null,how);
   try{return{data:normalize(parse(a.text)),provider:a.provider,model:a.model}}catch(e){problem=e.message;tell({r:1});console.warn('AI output rejected:',problem)}}
  throw new AIError('ЖИ толық құжат құрастыра алмады. Тақырыпты нақтылап, қайталап көріңіз.',502);
 }

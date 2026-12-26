@@ -1,9 +1,11 @@
 import { aiReady, chat, listen, writeQuest, AIError } from './ai.js';
+import { analyse, checkWork, readAnalysis, readCheck } from './check.js';
+import { quota } from './quota.js';
 import { speech } from './speech.js';
 import { livePupil, liveTeacher } from './live.js';
 import { questPupil, questTeacher } from './quest.js';
 import { cleanTable } from '../shared/table.js';
-import { payAdmin, payTeacher } from './pay.js';
+import { openGrades, payAdmin, payTeacher } from './pay.js';
 import { extraOpen, extraUser } from './extra.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
 
@@ -74,6 +76,25 @@ export async function api(req, env, db) {
     if (token) await db.run('DELETE FROM sessions WHERE token=?', await digest(token));
     return json({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
   }
+  const enter = async (id, now, ...more) => {
+    const session = crypto.randomUUID() + crypto.randomUUID();
+    await db.batch([...more, ['DELETE FROM sessions WHERE expires<?', now], ['INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)', await digest(session), id, now + WEEK]]);
+    return json({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=${session}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${WEEK / 1000}` });
+  };
+  // Anybody may open an account; it is always a plain teacher's one.
+  if (at('POST', 'register')) {
+    const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), password = String(body.password || ''), id = crypto.randomUUID(), now = Date.now();
+    if (!name || !isEmail(email)) return err('Аты-жөніңіз бен email-ді дұрыс жазыңыз.');
+    if (password.length < 8 || password.length > 200) return err('Құпиясөз кемінде 8 таңба болуы керек.');
+    // A whole school may sit behind one address.
+    if (!await allow('register:' + ip, 40, 3_600_000)) return err('Бұл желіден тым көп аккаунт ашылды. Бір сағаттан кейін қайталаңыз.', 429);
+    const taken = () => err('Бұл email тіркелген. «Кіру» бетінен кіріңіз.', 409);
+    // The administrator's address is never given away, even before their first login.
+    if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
+    const r = await db.run("INSERT INTO users(id,email,name,password,role,created) VALUES(?,?,?,?,'teacher',?) ON CONFLICT DO NOTHING", id, email, name, await hashPassword(password), now);
+    if (!r.rowsAffected) return taken();
+    return enter(id, now, ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), cut(body.subject, 100)]);
+  }
   if (at('POST', 'login')) {
     const email = cut(body.email, 150).toLowerCase(), password = String(body.password || '').slice(0, 200), now = Date.now(), key = `login:${ip}:${email}`;
     if (!await allow(key, 10, 900_000)) return err('Тым көп әрекет жасалды. 15 минуттан кейін қайталаңыз.', 429);
@@ -87,13 +108,7 @@ export async function api(req, env, db) {
     const expected = found?.password || await hashPassword('-', 'dummy');
     const ok = equal(expected, await hashPassword(password, expected.split(':')[0]));
     if (!found || !ok) return err('Логин немесе құпиясөз қате.', 401);
-    const session = crypto.randomUUID() + crypto.randomUUID();
-    await db.batch([
-      ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now],
-      ['DELETE FROM sessions WHERE expires<?', now],
-      ['INSERT INTO sessions(token,user_id,expires) VALUES(?,?,?)', await digest(session), found.id, now + WEEK],
-    ]);
-    return json({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=${session}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${WEEK / 1000}` });
+    return enter(found.id, now, ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now]);
   }
   if (at('POST', 'requests')) {
     const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), phone = cut(body.phone, 30);
@@ -113,16 +128,17 @@ export async function api(req, env, db) {
   if (free) return json(free.body, free.status);
 
   if (!user) return err('Алдымен аккаунтқа кіріңіз.', 401);
-  const admin = user.role === 'admin';
+  const admin = user.role === 'admin', ai = quota(db, user);
+  if (at('GET', 'ai-left')) return json(await ai.left());
   const live = user.role === 'student' ? null : await liveTeacher({ db, method, path, body, q, user }) || await questTeacher({ db, method, path, body, q, user });
   if (live) return json(live.body, live.status);
 
-  if (at('POST', 'lesson') && (req.headers.get('accept') || '').includes(LINES)) return flowing(async () => { const r = await lessonsTeacher({ env, db, method, path, body, q, user, allow }); return json(r.body, r.status) });
+  if (at('POST', 'lesson') && (req.headers.get('accept') || '').includes(LINES)) return flowing(async () => { const r = await lessonsTeacher({ env, db, method, path, body, q, user, allow, ai }); return json(r.body, r.status) });
   const more = () => extraUser({ env, db, method, path, body, q, user, allow });
   if (at('POST', 'ubt') && (req.headers.get('accept') || '').includes(LINES)) return flowing(async () => { const r = await more(); return json(r.body, r.status) });
   const extra = await more();
   if (extra) return json(extra.body, extra.status);
-  const lesson = await lessonsTeacher({ env, db, method, path, body, q, user, allow });
+  const lesson = await lessonsTeacher({ env, db, method, path, body, q, user, allow, ai });
   if (lesson) return json(lesson.body, lesson.status);
   const paid = await payTeacher({ db, method, path, body, q, user, allow });
   if (paid) return json(paid.body, paid.status);
@@ -204,24 +220,31 @@ export async function api(req, env, db) {
   }
 
   // ---- AI ----
-  if (method === 'POST' && ['/api/chat', '/api/speech', '/api/quest-story'].includes(path)) {
-    // A video lesson alone needs about ten voices.
-    if (aiReady(env) && !await allow('ai:' + user.id, 200, 3_600_000)) return err('Сағатына 200 сұраныс шегіне жеттіңіз. Кейінірек қайталаңыз.', 429);
-    const answer = async () => { try {
-      if (path === '/api/chat') {
-        const messages = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: cut(m?.text, 4000) })).filter(m => m.text);
-        if (messages.at(-1)?.role !== 'user') return err('Сұрағыңызды жазыңыз.');
-        return json(await chat(env, messages, user.subject));
-      }
-      if (path === '/api/speech') {
-        const text = cut(body.text, 900);
-        return text ? json(await speech(env, { text, voice: body.voice })) : err('Мәтін бос.');
-      }
-      const topic = cut(body.topic, 500);
-      if (!topic) return err('Тақырыпты жазыңыз.');
-      return json(await writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: 'kk' }));
-    } catch (e) { if (e instanceof AIError) return err(e.message, e.status); throw e } };
+  const job = method === 'POST' ? aiJob({ env, path, body, user }) : null;
+  if (job) {
+    if (job.error) return err(job.error);
+    // A voice is one of about ten in a video, so voices have their own count.
+    const voice = path === '/api/speech';
+    const no = !aiReady(env) ? null : voice ? (await allow('voice:' + user.id, admin || Object.keys(await openGrades(db, user.id)).length ? 200 : 24, 18_000_000) ? null : 'Дауыс қосу шегіне жеттіңіз. Бірнеше сағаттан кейін қайталаңыз.') : await ai.take();
+    if (no) return err(no, 429);
+    const answer = async () => { try { return json(await job.run()) } catch (e) { if (!voice && aiReady(env)) await ai.back(); if (e instanceof AIError) return err(e.message, e.status); throw e } };
     return (req.headers.get('accept') || '').includes(LINES) ? flowing(answer) : answer();
   }
   return err('Табылмады.', 404);
+}
+
+/** The request is looked through before it counts as a use of the AI. */
+function aiJob({ env, path, body, user }) {
+  if (path === '/api/chat') {
+    const messages = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: cut(m?.text, 4000) })).filter(m => m.text);
+    return messages.at(-1)?.role === 'user' ? { run: () => chat(env, messages, user.subject) } : { error: 'Сұрағыңызды жазыңыз.' };
+  }
+  if (path === '/api/speech') { const text = cut(body.text, 900); return text ? { run: () => speech(env, { text, voice: body.voice }) } : { error: 'Мәтін бос.' } }
+  if (path === '/api/quest-story') {
+    const topic = cut(body.topic, 500);
+    return topic ? { run: () => writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: 'kk' }) } : { error: 'Тақырыпты жазыңыз.' };
+  }
+  if (path === '/api/check') { const x = readCheck(body); return x.error ? x : { run: () => checkWork(env, x) } }
+  if (path === '/api/analysis') { const x = readAnalysis(body); return x.error ? x : { run: () => analyse(env, x) } }
+  return null;
 }

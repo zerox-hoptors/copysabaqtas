@@ -70,23 +70,22 @@ test('every subject and grade has a free lesson from which the plan, slides and 
     const md = qmj(l, {}, fromSample(core)); assert.ok(md.includes(l.topic) && md.includes(core.hook.q.split('\n')[0].replace(/\|/g, '／')) && !/undefined|\[object/.test(md), id); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
   }
 });
-test('a lesson is closed without a subscription, written once and then shared', async t => {
-  const { db, call, admin, id, a } = await setup(), seen = fakeAI(t), free = '8-13-30';
-  assert.equal((await call('GET', 'lesson?id=' + free)).free, true);
-  for (const who of [undefined, a]) { const r = await call('GET', 'lesson?id=8-13-0', null, who); assert.equal(r.locked, true); assert.equal(r.content, null) }
-  assert.equal((await call('POST', 'lesson', { id: '8-13-0' })).status, 401);
-  assert.equal((await call('POST', 'lesson', { id: '8-13-0' }, a)).status, 402); assert.equal(seen.length, 0);
-  await call('POST', 'access', { user: id, grades: [8], period: 'month' }, admin);
-  const made = await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(made.status, 200); assert.ok(made.content.points.length >= 3);
-  await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 2, 'two halves at once');
-  assert.equal((await call('POST', 'lesson', { id: '9-13-0' }, a)).status, 402);
+test('lessons are free for everybody, written once and then shared; only the video is paid', async t => {
+  const { db, call, admin, id, a } = await setup(), seen = fakeAI(t), free = '8-13-30', left = async () => (await call('GET', 'ai-left', null, a)).left;
+  assert.equal((await call('GET', 'lesson?id=' + free)).free, true); assert.equal((await call('GET', 'lesson?id=' + free)).film, true);
+  for (const who of [undefined, a]) { const r = await call('GET', 'lesson?id=8-13-0', null, who); assert.equal(r.film, false); assert.equal(r.content, null) }
+  assert.equal((await call('POST', 'lesson', { id: '8-13-0' })).status, 401); assert.equal(seen.length, 0);
+  const made = await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(made.status, 200); assert.ok(made.content.points.length >= 3); assert.equal(made.film, false); assert.equal(await left(), 9);
+  await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 2, 'two halves at once'); assert.equal(await left(), 9, 'a ready lesson costs nothing');
+  assert.ok((await call('GET', 'lesson?id=8-13-0')).content, 'a visitor sees it too');
+  await call('POST', 'access', { user: id, grades: [8], period: 'month' }, admin); assert.equal((await call('GET', 'lesson?id=8-13-0', null, a)).film, true);
   assert.deepEqual((await call('GET', 'lessons?grade=8', null, a)).ready, ['8-13-0']);
   await call('POST', 'lesson', { id: '8-13-0', again: true }, a); assert.equal(seen.length, 2, 'only the administrator rewrites');
   await call('POST', 'lesson', { id: '8-13-0', again: true }, admin); assert.equal(seen.length, 4);
   await db.run("UPDATE lessons SET topic='another topic'");
   assert.deepEqual((await call('GET', 'lessons?grade=8', null, a)).ready, []); assert.equal((await call('GET', 'lesson?id=8-13-0', null, a)).content, null);
   await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 6); assert.ok((await call('GET', 'lesson?id=8-13-0', null, a)).content);
-  await db.run('UPDATE access SET until=1'); assert.equal((await call('GET', 'lesson?id=8-13-0', null, a)).locked, true, 'a finished subscription closes the grade');
+  await db.run('UPDATE access SET until=1'); const last = await call('GET', 'lesson?id=8-13-0', null, a); assert.equal(last.film, false, 'a finished subscription closes the video'); assert.ok(last.content);
 });
 test('the two halves of a lesson are written side by side, and only the bad one is asked again', async t => {
   const { call, admin } = await setup(), real = globalThis.fetch, seen = []; t.after(() => { globalThis.fetch = real }); let now = 0, most = 0, bad = 1;

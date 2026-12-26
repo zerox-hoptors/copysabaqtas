@@ -7,9 +7,9 @@ import './tex';
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BookOpen, Bot, CalendarDays, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
-import { App, call, go, useRoute, type Status, type User } from './api';
+import { App, call, go, next, useRoute, type Status, type User } from './api';
 import { Avatar, Logo, Note, Spin, Open } from './ui';
-import { Landing, Login } from './pages/Landing';
+import { Landing, Login, Register } from './pages/Landing';
 import { Dashboard } from './pages/Home';
 import { Arena } from './pages/Games';
 import { Host, Join } from './pages/Live';
@@ -26,7 +26,7 @@ import { PricePage } from './pages/Price';
 import { LabPage, LabsPage } from './pages/Lab';
 import { OlympPage, UbtPage } from './pages/Ubt';
 import { Pult, Teach } from './pages/Teach';
-import { Chat } from './pages/Chat';
+import { Helper } from './pages/Chat';
 
 const Quest = lazy(() => import('./pages/Quest').then(m => ({ default: m.QuestHost }))), QuestJoin = lazy(() => import('./pages/Quest').then(m => ({ default: m.QuestJoin })));
 const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })));
@@ -45,8 +45,8 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books'].includes(page);
-  useEffect(() => { if (user === null && !open2) go('login'); if (user && page === 'login') go('app') }, [user, page, open2]);
+  const open2 = ['', 'login', 'register', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books'].includes(page);
+  useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register')) go(next()) }, [user, page, open2]);
 
   let view;
   if (page === 'join') view = <Join key={id} code={id || ''} />;
@@ -61,11 +61,11 @@ function Root() {
   else if (!user && ['labs', 'lab', 'ubt', 'olymp'].includes(page)) view = <Open>{page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : <OlympPage first={id} />}</Open>;
   else if (!user && page === 'year') view = <Open><YearPage g={id} s={sub} /></Open>;
   else if (!user && page === 'books') view = <Open><BooksPage g={id} /></Open>;
-  else if (!user) view = <Login />;
+  else if (!user) view = page === 'register' ? <Register /> : <Login />;
   else if (page === 'quest') view = <Suspense fallback={<Spin />}><Quest key={id} id={id} /></Suspense>;
   else if (page === 'live') view = <Host key={id} id={id} />;
   else {
-    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'books' ? <BooksPage g={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Chat /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
+    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'books' ? <BooksPage g={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
     const here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page || 'app';
     const item = (p: string, name: string, I: typeof Home) => <li key={p}><a href={'#/' + p} aria-current={here === p ? 'page' : undefined}><I size={22} /><span>{name}</span></a></li>;
     view = <div className="shell"><div className="phonebar"><a href="#/app"><Logo /></a><a href="#/profile" aria-label="Профиль"><Avatar name={user.name} photo={user.photo} size={36} /></a></div>
@@ -75,6 +75,6 @@ function Root() {
       <main className="work"><Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
-  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен өтініш жұмыс істемейді.</Note>}{view}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
+  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}{view}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);

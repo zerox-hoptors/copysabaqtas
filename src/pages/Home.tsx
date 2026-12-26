@@ -8,7 +8,7 @@ import { ART3D, MODES } from '../games/list';
 import { title, usePlans, useTable } from '../plans';
 import { Note, Spin } from '../ui';
 
-const TOOLS = [['Дайын сабақтар', '1–11-сынып, ҚМЖ-сымен', 'lessons', art('plan')], ['ҚТЖ', 'Жылдық жоспар күндерімен', 'year', art('globe')], ['Оқулықтар', 'Министрлік бекіткен тізім', 'books', art('books')], ['3D зертхана', 'Қолмен істелетін тәжірибе', 'labs', art('phys')], ['Ойындар', `${MODES.length} ойын, тірі жарыс, 3D квест`, 'games', ART3D.race], ['ҰБТ сынағы', 'Толық нұсқа және талдау', 'ubt', art('exam')], ['Олимпиада', 'Деңгейлік жинақтар', 'olymp', art('test')], ['ЖИ көмекші', 'Сұрағыңызға бірден жауап', 'chat', art('robot')]];
+const TOOLS = [['Дайын сабақтар', '1–11-сынып, ҚМЖ-сымен', 'lessons', art('plan')], ['ҚТЖ', 'Жылдық жоспар күндерімен', 'year', art('globe')], ['Оқулықтар', 'Министрлік бекіткен тізім', 'books', art('books')], ['3D зертхана', 'Қолмен істелетін тәжірибе', 'labs', art('phys')], ['Ойындар', `${MODES.length} ойын, тірі жарыс, 3D квест`, 'games', ART3D.race], ['ҰБТ сынағы', 'Толық нұсқа және талдау', 'ubt', art('exam')], ['Олимпиада', 'Деңгейлік жинақтар', 'olymp', art('test')], ['ЖИ көмекші', 'Дәптер тексеру, БЖБ талдауы', 'chat', art('robot')]];
 
 /** One school day of this teacher, with topics from the year plan. */
 function Day({ table }: { table: Table }) {

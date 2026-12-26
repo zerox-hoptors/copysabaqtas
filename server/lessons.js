@@ -39,7 +39,7 @@ const view = (l, row, extra = {}) => ({ lesson: { ...l, exam: l.kind ? examKind(
 /** The stored lesson, unless the plan has since put another topic under this id. */
 const kept = async (db, l) => { const r = await db.first('SELECT content,topic FROM lessons WHERE id=?', l.id); return r?.topic === l.topic ? r : null };
 
-/** Open to everyone: the list of what is ready and one free lesson of every grade. */
+/** Open to everyone: the lessons with all their files. Only the video belongs to the subscription. */
 export async function lessonsOpen({ db, method, path, q, user }) {
   const at = (m, p) => method === m && path === '/api/' + p;
   if (at('GET', 'lessons')) {
@@ -49,33 +49,32 @@ export async function lessonsOpen({ db, method, path, q, user }) {
   if (at('GET', 'lesson')) {
     const l = find(BOOK, q('id'));
     if (!l) return fail('Мұндай сабақ жоқ.', 404);
-    if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true });
-    if (!user || !await mayOpen(db, user, l.grade)) return ok(view(l, null, { locked: true }));
-    return ok(view(l, await kept(db, l)));
+    if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true, film: true });
+    return ok(view(l, await kept(db, l), { film: Boolean(user && await mayOpen(db, user, l.grade)) }));
   }
   return null;
 }
 /** Writing a lesson, telling about a mistake, and the board with the phone in the teacher's hand. */
-export async function lessonsTeacher({ env, db, method, path, body, q, user, allow }) {
+export async function lessonsTeacher({ env, db, method, path, body, q, user, allow, ai }) {
   const at = (m, p) => method === m && path === '/api/' + p, admin = user.role === 'admin';
   if (at('POST', 'lesson')) {
     const l = find(BOOK, body.id);
     if (!l) return fail('Мұндай сабақ жоқ.', 404);
-    if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true });
-    if (!await mayOpen(db, user, l.grade)) return fail(`${l.grade}-сыныптың жазылымы керек.`, 402);
-    const old = await kept(db, l);
-    if (old && !(admin && body.again)) return ok(view(l, old));
+    if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true, film: true });
+    const film = await mayOpen(db, user, l.grade), old = await kept(db, l);
+    if (old && !(admin && body.again)) return ok(view(l, old, { film }));
     const bad = l.kind && noExam(l); if (bad) return fail(bad);
     if (!aiReady(env)) return fail('Бұл сабақ әлі дайындалмаған, ал ЖИ кілті қосылмаған. Әкімшіге хабарласыңыз.', 503);
-    if (!await allow('lesson:' + user.id, admin ? 600 : 60, 3_600_000)) return fail('Сағатына 60 жаңа сабақ шегіне жеттіңіз. Кейінірек қайталаңыз.', 429);
+    // A lesson that is already written costs nothing; writing a new one is a use of the AI.
+    const no = admin ? (await allow('lesson:' + user.id, 600, 3_600_000) ? null : 'Сағатына 600 сабақ шегіне жеттіңіз.') : await ai.take(); if (no) return fail(no, 429);
     try {
       const a = l.kind
         ? await writeTest(env, { kind: examKind(l), subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: String(l.term), objective: l.objective, language: 'kk' }).then(r => ({ data: { md: r.content }, model: r.model }))
         : await writeCore(env, l);
       // Two teachers may ask at the same moment; the first answer stays.
       await db.run(`INSERT INTO lessons(id,grade,topic,content,model,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET topic=excluded.topic,content=excluded.content,model=excluded.model,created=excluded.created${admin && body.again ? '' : ' WHERE lessons.topic<>excluded.topic'}`, l.id, l.grade, l.topic, JSON.stringify(a.data), a.model || '', Date.now());
-      return ok(view(l, await db.first('SELECT content FROM lessons WHERE id=?', l.id), { fresh: true }));
-    } catch (e) { if (e instanceof AIError) return fail(e.message, e.status); throw e }
+      return ok(view(l, await db.first('SELECT content FROM lessons WHERE id=?', l.id), { fresh: true, film }));
+    } catch (e) { await ai.back(); if (e instanceof AIError) return fail(e.message, e.status); throw e }
   }
   if (at('POST', 'lesson-note')) {
     const text = cut(body.text, 500), l = find(BOOK, body.id);

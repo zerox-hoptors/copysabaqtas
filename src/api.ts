@@ -7,7 +7,7 @@ export type Status = { db: boolean; ai: boolean; admin: boolean };
 let words = ''; const readers = new Set<() => void>();
 const write = (s: string) => { words = s; readers.forEach(f => f()) };
 export const useWords = () => useSyncExternalStore(f => { readers.add(f); return () => { readers.delete(f) } }, () => words);
-const LIVE = ['quest-story', 'chat', 'lesson', 'ubt'], LINES = 'application/x-ndjson';
+const LIVE = ['quest-story', 'chat', 'lesson', 'ubt', 'check', 'analysis'], LINES = 'application/x-ndjson';
 /** Reads an answer that arrives line by line. */
 async function follow(r: Response) {
   const from = r.body!.getReader(), dec = new TextDecoder(); let rest = '', text = '';
@@ -43,6 +43,8 @@ export const date = (t: number) => { const d = new Date(Number(t)); return `${d.
 
 export const App = createContext<{ user: User | null; status: Status; reload: () => Promise<void>; toast: (s: string, bad?: boolean) => void }>(null!);
 export const useApp = () => useContext(App);
+/** Where a person goes after signing in: to the grades chosen on the front page, else home. */
+export const next = () => sessionStorage.getItem('want') || 'app';
 export const go = (p: string) => { location.hash = '#/' + p };
 export function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '').split('/');

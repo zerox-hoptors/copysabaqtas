@@ -5,7 +5,7 @@ import { call, date, shrink, useApp, useLoad } from '../api';
 import { Field, Note, Spin } from '../ui';
 
 /** What one paid grade opens, said the same way everywhere. */
-export const OPENS = 'Сол сыныптың барлық пәнінен дайын сабақтар мен бейнесабақтар, 3D зертханасы және олимпиада жинақтары ашылады. 10 не 11-сыныппен бірге ҰБТ сынағы да ашылады.';
+export const OPENS = 'Сол сыныптың бейнесабақтары, 3D зертханасы және олимпиада жинақтары ашылады. 10 не 11-сыныппен бірге ҰБТ сынағы да ашылады.';
 export const tenge = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + '\u00a0₸';
 const phone = KASPI.replace(/^\+7(\d{3})(\d{3})(\d\d)(\d\d)$/, '+7 $1 $2 $3 $4');
 export type Order = { id: string; code: string; grades: number[]; period: Period; amount: number; payer: string; status: 'open' | 'sent' | 'paid' | 'rejected'; note: string; created: number; sent: number; decided: number; receipt: number; name?: string; email?: string };
@@ -36,9 +36,10 @@ export function PricePage({ first }: { first?: string }) {
   const { user, toast } = useApp(), { data, error, reload } = useLoad<Plan>('plan'), [busy, setBusy] = useState(false), g = Number(first), waiting = data?.orders.some(o => o.status === 'sent'), open = data?.orders.find(o => o.status === 'open'), past = data?.orders.filter(o => o.status !== 'open') || [];
   // While the administrator is checking, the page looks again by itself.
   useEffect(() => { if (!waiting) return; const t = setInterval(() => { if (!document.hidden) reload() }, 20_000); return () => clearInterval(t) }, [waiting]);
+  useEffect(() => sessionStorage.removeItem('want'), []);
   if (error) return <Note bad>{error}</Note>; if (!data) return <Spin />;
   const buy = async (grades: number[], period: Period) => { setBusy(true); try { await call('POST', 'plan', { grades, period }); reload(); scrollTo(0, 0) } catch (e) { toast((e as Error).message, true) } setBusy(false) }, mine = Object.entries(data.access);
-  return <><h1>Жазылым</h1><p className="sub">{OPENS} Ойындар, ҚТЖ, оқулықтар тізімі мен ЖИ көмекші жазылымсыз да ашық.</p>
+  return <><h1>Жазылым</h1><p className="sub">{OPENS} Дайын сабақтар, ҚМЖ, ҚТЖ, БЖБ, ТЖБ, ойындар мен ЖИ көмекші жазылымсыз, тегін.</p>
     {user!.role === 'admin' && <Note>Сіз әкімшісіз, сізге барлық сынып ашық.</Note>}
     {mine.length > 0 && <ul className="mygrades" aria-label="Ашық сыныптар">{mine.map(([k, until]) => <li key={k}><a href={'#/lessons/' + k}><b>{k}-сынып</b><span>{date(until)} дейін</span></a></li>)}</ul>}
     {waiting && <Note>Төлеміңізді әкімші тексеріп жатыр. Ақша түскені расталған соң сынып осы бетте өзі ашылады.</Note>}
