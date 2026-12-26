@@ -125,7 +125,7 @@ test('every lesson has a filled-in ҚМЖ in the form of the model, made without
     assert.equal(sum(/(\d+) минут \|/g), 45, l.id + ' minutes'); assert.equal(sum(/Дескриптор \((\d+) балл\)/g), 10, l.id + ' marks'); assert.equal(course.trim().split('\n').length, 9, l.id);
     const papers = [...md.matchAll(/^## (\d+)-қосымша/gm)].map(q => +q[1]); assert.deepEqual(papers, papers.map((_, i) => i + 1)); for (const q of md.matchAll(/(\d+)-қосымша/g)) assert.ok(+q[1] <= papers.length, l.id);
   }
-  assert.ok(n > 6000, String(n)); assert.equal(hand, 616 + 40 + 24 + 23 + 16 + 23 + 29 + 30 + 77 + 55 + 58 + 691 + 218 + 732 + 728 + 486 + 486);
+  assert.ok(n > 6000, String(n)); assert.equal(hand, 616 + 40 + 24 + 23 + 16 + 23 + 29 + 30 + 77 + 55 + 58 + 691 + 218 + 732 + 728 + 486 + 486 + 368);
 });
 test('a work of literature gets the literature form, not the grammar one', () => {
   for (const id of ['6-2-50', '6-2-36', '5-2-36', '9-2-19']) { const l = find(BOOK, id), md = qmj({ ...l }, {}); assert.ok(!md.includes('жаңа ереже') && md.includes('Мәтінге'), id) }
