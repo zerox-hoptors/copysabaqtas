@@ -36,11 +36,11 @@ export function slidesOf(c, o) {
   return [
     s(0, 'title', o.topic, { text: `${o.subject}, ${o.grade}-сынып`, sub: o.section || '' }),
     s(0, 'hook', 'Ойланып көрейік', { text: c.hook.q, answer: c.hook.a }),
-    ...c.points.map(p => s(1, 'point', p.h, { text: p.t, ex: p.ex })),
+    ...c.points.map((p, i) => s(1, 'point', p.h, { text: p.t, ex: p.ex, n: i + 1 })),
     s(1, 'terms', 'Негізгі ұғымдар', { terms: c.terms.slice(0, 6) }),
     s(2, 'group', c.group.name || 'Топтық жұмыс', { text: c.group.text, answer: c.group.answer }),
-    ...c.tasks.map((t, i) => s(3, 'task', `${i + 1}-тапсырма`, { text: t.text, answer: t.answer, level: LEVEL[t.level] })),
-    ...c.questions.slice(0, 5).map((q, i) => s(4, 'quiz', `${i + 1}-сұрақ`, { q })),
+    ...c.tasks.map((t, i) => s(3, 'task', `${i + 1}-тапсырма`, { text: t.text, answer: t.answer, level: LEVEL[t.level], n: i + 1 })),
+    ...c.questions.slice(0, 5).map((q, i) => s(4, 'quiz', `${i + 1}-сұрақ`, { q, n: i + 1 })),
     s(5, 'exit', 'Қорытынды', { text: c.exit, home: c.home }),
   ];
 }

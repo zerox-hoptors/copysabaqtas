@@ -1,5 +1,5 @@
 // Ready lessons for every subject of grades 1–11. A lesson is written by the AI once and kept, so the next teacher gets it at once.
-import { AIError, aiReady, base, listen, structured, writeTest } from './ai.js';
+import { AIError, aiReady, base, listen, structured } from './ai.js';
 import { cut, fail, ok } from './live.js';
 import { mayOpen, openGrades } from './pay.js';
 import { assessmentError } from '../shared/docs.js';
@@ -34,7 +34,7 @@ async function writeCore(env, l) {
 const examKind = l => l.grade >= 5 ? (l.kind === 'b' ? 'БЖБ' : 'ТЖБ') : 'Аралық бағалау';
 /** Which tests a course has at all: practical subjects and the youngest get none. */
 const noExam = l => !hasTests(SUBJECTS.indexOf(l.subject)) || (l.kind === 't' && !hasTerm(SUBJECTS.indexOf(l.subject))) || (l.grade < 5 && l.kind === 'b') ? 'Бұл пәннен мұндай жиынтық жұмыс өткізілмейді.' : assessmentError(examKind(l), l.grade);
-const view = (l, row, extra = {}) => ({ lesson: { ...l, exam: l.kind ? examKind(l) : '' }, content: row ? JSON.parse(row.content) : null, ...extra });
+const view = (l, row, extra = {}) => ({ lesson: { ...l, exam: l.kind ? examKind(l) : '' }, content: row && !l.kind ? JSON.parse(row.content) : null, ...extra });
 
 /** The stored lesson, unless the plan has since put another topic under this id. */
 const kept = async (db, l) => { const r = await db.first('SELECT content,topic FROM lessons WHERE id=?', l.id); return r?.topic === l.topic ? r : null };
@@ -61,16 +61,16 @@ export async function lessonsTeacher({ env, db, method, path, body, q, user, all
     const l = find(BOOK, body.id);
     if (!l) return fail('Мұндай сабақ жоқ.', 404);
     if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true, film: true });
+    const none = l.kind && noExam(l); if (none) return fail(none);
+    // Tests are put together in the browser from hand-written tasks (shared/exam.js): the AI writes lessons only.
+    if (l.kind) return ok(view(l, null));
     const film = await mayOpen(db, user, l.grade), old = await kept(db, l);
     if (old && !(admin && body.again)) return ok(view(l, old, { film }));
-    const bad = l.kind && noExam(l); if (bad) return fail(bad);
     if (!aiReady(env)) return fail('Бұл сабақ әлі дайындалмаған, ал ЖИ кілті қосылмаған. Әкімшіге хабарласыңыз.', 503);
     // A lesson that is already written costs nothing; writing a new one is a use of the AI.
     const no = admin ? (await allow('lesson:' + user.id, 600, 3_600_000) ? null : 'Сағатына 600 сабақ шегіне жеттіңіз.') : await ai.take(); if (no) return fail(no, 429);
     try {
-      const a = l.kind
-        ? await writeTest(env, { kind: examKind(l), subject: l.course, grade: l.grade, topic: l.topic, section: l.section, quarter: String(l.term), objective: l.objective, language: 'kk' }).then(r => ({ data: { md: r.content }, model: r.model }))
-        : await writeCore(env, l);
+      const a = await writeCore(env, l);
       // Two teachers may ask at the same moment; the first answer stays.
       await db.run(`INSERT INTO lessons(id,grade,topic,content,model,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET topic=excluded.topic,content=excluded.content,model=excluded.model,created=excluded.created${admin && body.again ? '' : ' WHERE lessons.topic<>excluded.topic'}`, l.id, l.grade, l.topic, JSON.stringify(a.data), a.model || '', Date.now());
       return ok(view(l, await db.first('SELECT content FROM lessons WHERE id=?', l.id), { fresh: true, film }));

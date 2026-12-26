@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { examDoc, examOf, MARKS, pool, sourceOf } from '../shared/exam.js';
+import { hasTerm, hasTests, testsOf } from '../shared/plan.js';
+import { BOOK } from '../shared/plan/index.js';
+
+const ids = Object.entries(BOOK).flatMap(([g, list]) => Number(g) < 2 ? [] : list.filter(c => hasTests(c.s)).flatMap(c => [...(Number(g) >= 5 ? testsOf(Number(g), c).map(t => t.id) : []), ...(hasTerm(c.s) ? [...new Set(c.sections.map(x => x[0]))].map(t => `${g}-${c.s}-t${t}`) : [])]));
+test('every test of the programme is built, adds up to its marks and has room for every answer', async () => {
+  assert.ok(ids.length > 1000, String(ids.length));
+  for (const id of ids) {
+    const kind = (await examOf(id))?.kind; assert.ok(kind, id);
+    for (const points of new Set([MARKS[kind][0], MARKS[kind][1], undefined])) {
+      const e = await examOf(id, { points }), d = await examDoc(id, { points, pupil: true });
+      if (points) assert.equal(e.max, points, id);
+      assert.equal(e.tasks.reduce((n, t) => n + t.points, 0), e.max, id);
+      for (const t of e.tasks) { assert.ok(t.text && t.answer && !/undefined|NaN|\|/.test(t.text + t.answer), id); assert.equal(t.descriptors.reduce((n, x) => n + x.points, 0), t.points, id) }
+      assert.equal(new Set(e.tasks.map(t => t.text)).size, e.tasks.length, id);
+      assert.ok((d.md.match(/\[\[(жол|орын):|: _{20}/g) || []).length >= e.tasks.length, id);
+      assert.ok(!/дескриптор|жауап кілті/i.test(d.md), id);
+    }
+  }
+});
+test('a term test takes from 20 to 30 marks, and calculation subjects use written-out questions only', async () => {
+  assert.deepEqual(MARKS['ТЖБ'], [20, 30]);
+  for (let points = 20; points <= 30; points++) assert.equal((await examOf('8-13-t2', { points })).max, points);
+  for (const id of ids.filter(x => /^\d+-(4|5|6|13)-/.test(x))) assert.ok(pool(await sourceOf(id)).tasks.every(t => t.asked), id);
+});

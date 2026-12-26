@@ -97,11 +97,10 @@ test('the two halves of a lesson are written side by side, and only the bad one 
   const r = await call('POST', 'lesson', { id: '8-13-0' }, admin); assert.equal(r.status, 200, r.error);
   assert.equal(most, 2); assert.deepEqual([seen.filter(x => !x).length, seen.filter(x => x).length], [1, 2]); assert.equal(r.content.questions.length, 8); assert.ok(r.content.points.length >= 3);
 });
-test('section and term tests come in the official form, the youngest and crafts have none', async t => {
+test('section and term tests are ready without the AI, the youngest and crafts have none', async t => {
   const { call, admin } = await setup(), real = globalThis.fetch; t.after(() => { globalThis.fetch = real });
-  const text = JSON.stringify({ objectives: ['Жылу берілу'], tasks: [1, 2, 3, 4].map(i => ({ text: 'Тапсырма ' + i, type: 'Қысқа жауап', objective: 'мақсат', criterion: 'критерий ' + i, level: 'Қолдану', answer: 'Жауабы ' + i, descriptors: [{ text: 'формуланы жазады', points: 1 }, { text: 'есептейді', points: 2 }] })) });
-  globalThis.fetch = async () => new Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text }] }, finishReason: 'STOP' }] }) + '\r\n\r\n', { headers: { 'content-type': 'text/event-stream' } });
-  for (const [id, name] of [['8-13-b11', 'БЖБ'], ['8-13-t2', 'ТЖБ'], ['3-4-t1', 'Аралық бағалау']]) { const r = await call('POST', 'lesson', { id }, admin); assert.equal(r.status, 200, r.error); assert.equal(r.lesson.exam, name); assert.match(r.content.md, /Жауабы 1/) }
+  globalThis.fetch = async () => assert.fail('the AI was asked for a test');
+  for (const [id, name] of [['8-13-b11', 'БЖБ'], ['8-13-t2', 'ТЖБ'], ['3-4-t1', 'Аралық бағалау']]) { const r = await call('POST', 'lesson', { id }, admin); assert.equal(r.status, 200, r.error); assert.equal(r.lesson.exam, name); assert.equal(r.content, null) }
   for (const id of ['1-4-t1', '8-15-t1', '8-7-t1']) assert.equal((await call('POST', 'lesson', { id }, admin)).status, 400, id);
   for (const id of ['3-4-b11', '8-15-b11']) assert.equal((await call('POST', 'lesson', { id }, admin)).status, 404, id);
 });

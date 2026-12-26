@@ -3,14 +3,14 @@
 // grade scale are computed here so every document follows the orders regardless of the model.
 // ҚМЖ: ҚР БҒМ 2020-04-06 №130. БЖБ/ТЖБ: ҚР БҒМ 2008-03-18 №125 (өзгерістерімен).
 export const lessonMinutes=v=>[35,40,45].includes(Number(v))?Number(v):45;
-export const LIMITS={'БЖБ':{min:7,max:20,def:10,time:20},'ТЖБ':{allowed:[25,30],def:25,time:40},'Аралық бағалау':{min:7,max:20,def:10,time:20}};
+export const LIMITS={'БЖБ':{min:7,max:20,def:10,time:20},'ТЖБ':{min:20,max:30,def:25,time:40},'Аралық бағалау':{min:7,max:20,def:10,time:20}};
 // Since 2026-09-01 grades 1–4 have no БЖБ/ТЖБ; interim assessment (аралық бағалау) replaces them in grades 2–4.
 export function assessmentError(kind,grade){
  if((kind==='БЖБ'||kind==='ТЖБ')&&grade<5)return grade===1?'1-сыныпта жиынтық бағалау жүргізілмейді.':'2026 жылғы 1 қыркүйектен бастап 1–4-сыныптарда БЖБ/ТЖБ өткізілмейді. 2–4-сынып үшін «Аралық бағалау» түрін таңдаңыз.';
  if(kind==='Аралық бағалау'&&(grade<2||grade>4))return '«Аралық бағалау» тек 2–4-сыныптарға арналған. 5–11-сыныпта БЖБ немесе ТЖБ таңдаңыз.';
  return '';
 }
-export function maxPoints(kind,wanted){const l=LIMITS[kind],n=Math.round(Number(wanted));if(l.allowed)return l.allowed.includes(n)?n:l.def;return n>=l.min&&n<=l.max?n:l.def}
+export function maxPoints(kind,wanted){const l=LIMITS[kind],n=Math.round(Number(wanted));return n>=l.min&&n<=l.max?n:l.def}
 // 0–39% → 2, 40–64% → 3, 65–84% → 4, 85–100% → 5. Integer maths avoids 0.65*20 float drift.
 export function gradeScale(max){const at=p=>Math.ceil(p*max/100),a=at(40),b=at(65),c=at(85);return[{grade:2,from:0,to:a-1,pct:'0–39%'},{grade:3,from:a,to:b-1,pct:'40–64%'},{grade:4,from:b,to:c-1,pct:'65–84%'},{grade:5,from:c,to:max,pct:'85–100%'}]}
 const T={
@@ -57,15 +57,27 @@ export function renderLesson(p,o){
  [t.section,o.section||p.section||'______________________'],[t.teacher,o.teacher||'______________________'],[t.date,o.date||'______________________'],[t.grade,o.grade],[t.present,'______'],[t.absent,'______'],[t.topic,o.topic],[t.objectives,o.objective||t.unset],[t.goals,p.goals],[t.values,p.values]]),
  '','## '+t.flow,'',table(t.cols,p.stages.map(s=>[s.name+'\n'+s.minutes+' '+t.min,s.teacher,s.student,s.assessment,s.resources]))].join('\n');
 }
+// Room for the pupil's own answer: ruled lines, or an empty box where something is calculated or drawn.
+const SPACE={kk:'Жауабы',ru:'Ответ',en:'Answer'},WORK=/есеп|задач|calculat|problem|график|сызба|чертёж|кескін/i;
+export function answerSpace(x,lang){
+ if(x.space)return x.space;
+ if(/(^|\n)\s*(A|А)\)/.test(x.text)&&/(^|\n)\s*(B|Б|В)\)/.test(x.text))return `${SPACE[lang]||SPACE.kk}: ______________________________________`;
+ const n=Math.max(1,Number(x.points)||1);
+ return x.work||WORK.test(x.type)?`[[орын:${Math.min(12,3+n)}]]`:`[[жол:${Math.min(14,n===1?2:n*2)}]]`;
+}
+/** `o.pupil` leaves only what is handed out: the name, the tasks and the room for answers. */
 export function renderAssessment(p,o){
  const t=T[o.lang]||T.kk,max=o.points,uniq=a=>[...new Set(a.filter(Boolean))];
  // Only the objectives that the tasks really test, when they are quoted from the given list.
  const tested=p.objectives.filter(x=>o.objective&&o.objective.split('\n').includes(x)),objectives=tested.length?tested:o.objective?[o.objective]:p.objectives.length?p.objectives:[t.unset];
- const out=['# '+kindLabel(o.kind,o.lang),'',passport([[t.subject,o.subject],[t.grade,o.grade],...(o.quarter?[[t.quarter,o.quarter]]:[]),[t.section,o.section||p.section||'______________________'],[t.theme,o.topic],[t.obj,objectives],[t.criteria,uniq(p.tasks.map(x=>x.criterion))],[t.levels,uniq(p.tasks.map(x=>x.level)).join('; ')],[t.time,LIMITS[o.kind].time+' '+t.min],[t.max,max]]),
+ const note=o.variant?`${{ru:'Вариант',en:'Variant'}[o.lang]||'Нұсқа'}: ${o.variant}`:'',head=o.pupil?['# '+kindLabel(o.kind,o.lang),'',[o.subject,`${t.grade}: ${o.grade}`,o.quarter&&`${t.quarter}: ${o.quarter}`,note].filter(Boolean).join('. '),'',t.name,'']:null;
+ const out=head||['# '+kindLabel(o.kind,o.lang),'',passport([[t.subject,o.subject],[t.grade,o.grade],...(o.quarter?[[t.quarter,o.quarter]]:[]),[t.section,o.section||p.section||'______________________'],[t.theme,o.topic],[t.obj,objectives],[t.criteria,uniq(p.tasks.map(x=>x.criterion))],[t.levels,uniq(p.tasks.map(x=>x.level)).join('; ')],[t.time,LIMITS[o.kind].time+' '+t.min],[t.max,max]]),
  '','## '+t.spec,'',table([t.num,t.obj,t.levels,t.type,t.points],p.tasks.map((x,i)=>[i+1,(tested.length?x.objective:o.objective||x.objective)||t.unset,x.level,x.type,x.points])),
- '','## '+t.tasks,'',t.name,''];
- p.tasks.forEach((x,i)=>out.push(`### ${t.task} ${i+1} [${x.points}]`,'',x.text,''));
- out.push(`${t.total}: ____ / ${max}`,'','## '+t.scheme,'',table([t.criteria,t.num,t.desc,t.points],[...p.tasks.flatMap((x,i)=>x.descriptors.map((d,j)=>[j?'〃':x.criterion,i+1,d.text,d.points])),[t.total,' ',' ',max]]));
+ '','[[бет]]','','## '+t.tasks,'',...(note?[note,'']:[]),t.name,''];
+ p.tasks.forEach((x,i)=>out.push(`### ${t.task} ${i+1} [${x.points}]`,'',x.text,'',answerSpace(x,o.lang),''));
+ out.push(`${t.total}: ____ / ${max}`);
+ if(o.pupil)return out.join('\n');
+ out.push('','[[бет]]','','## '+t.scheme,'',table([t.criteria,t.num,t.desc,t.points],[...p.tasks.flatMap((x,i)=>x.descriptors.map((d,j)=>[j?'〃':x.criterion,i+1,d.text,d.points])),[t.total,' ',' ',max]]));
  out.push('','## '+t.key,'',table([t.num,t.answer],p.tasks.map((x,i)=>[i+1,x.answer])));
  // Grades 2–4 use a separate scheme, so the 5–11 conversion scale is not attached there.
  if(o.kind!=='Аралық бағалау')out.push('','## '+t.scale,'',table([t.range,t.pct,t.mark],gradeScale(max).map(g=>[g.from+'–'+g.to,g.pct,g.grade])));

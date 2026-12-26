@@ -5,23 +5,13 @@
 import { sums } from './sums.js';
 import { wordsOf } from './words.js';
 import { HAND } from './hand.js';
+import { does } from './does.js';
 
 /** Material written by hand for the course of a lesson, or null. */
 export const handOf = async id => { const [g, s] = id.split('-'), f = HAND[`${g}-${s}`]; return f ? (await f())[id] || null : null };
 
-const BACK = /[аоұыуяюё]/i, FRONT = /[әеіөүэиі]/i, low = s => /^[А-ЯӘҒҚҢӨҰҮҺІA-Z]{2}/.test(s) || /^[A-Z]/.test(s) || /^(Қазақ|Абай|Ұлы|Ом |Пифагор|Ньютон|Архимед|Виет|Фалес|Ресей|Алтын Орда)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
-/** «заңын қолдану» → «заңын қолданады»: turns an objective into what the pupil does. Null when it is not a Kazakh verb. */
-export function does(goal) {
-  const s = goal.trim().replace(/[.;,]+$/, ''), m = /^(.*?)([\p{L}]+)$/u.exec(s); if (!m) return null; const [, head, w] = m;
-  if (/(йды|йді|ады|еді|иды|иді)$/.test(w)) return s;
-  if (w === 'талдау жасау') return null;
-  if (/^(тану|оқу)$/i.test(w)) return head + w.slice(0, -1) + 'иды';
-  if (/ию$/.test(w)) return head + w.slice(0, -1) + 'еді';
-  if (!/у$/.test(w) || w.length < 3 || /^(су|ту|оқу|емлесу)$/i.test(w)) return null;
-  const stem = w.slice(0, -1);
-  if (/а$/.test(stem)) return head + stem + 'йды'; if (/е$/.test(stem)) return head + stem + 'йді';
-  const v = [...stem].reverse().find(c => BACK.test(c) || FRONT.test(c)); return head + stem + (v && BACK.test(v) ? 'ады' : 'еді');
-}
+const low = s => /^[А-ЯӘҒҚҢӨҰҮҺІA-Z]{2}/.test(s) || /^[A-Z]/.test(s) || /^(Қазақ|Абай|Ұлы|Ом |Пифагор|Ньютон|Архимед|Виет|Фалес|Ресей|Алтын Орда)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+export { does };
 const VERB = [['Білу', /атау|білу|білед|білім|тану/i], ['Түсіну', /түсін|сипатта|анықта|ажырат|понима|understand/i], ['Қолдану', /қолдан|орында|есепте|шығар|пайдалан|жаз|использ|use/i], ['Талдау', /талда|салыстыр|зертте|жікте|анализ|compare/i], ['Бағалау', /баға|негізде|дәлелде|оцен/i], ['Жинақтау', /құрастыр|құру|жаса|ұсын|создав|жоба/i]];
 /** What stands behind the numbers of a grade: the family decides methods and tasks. */
 const FAMILY = { 0: 'lang', 1: 'lit', 2: 'lang', 3: 'lang', 4: 'math', 5: 'math', 6: 'math', 7: 'info', 8: 'hist', 9: 'hist', 10: 'sci', 11: 'sci', 12: 'sci', 13: 'sci', 14: 'sci', 15: 'craft', 16: 'sci', 17: 'music', 18: 'law', 19: 'law', 20: 'law', 21: 'law', 22: 'craft', 23: 'sport', 24: 'craft', 25: 'drill', 26: 'law' };
