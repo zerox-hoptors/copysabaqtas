@@ -73,3 +73,46 @@ test('new time is added to what is left; a refusal opens nothing; ended time is 
   assert.equal((await call('POST', 'access', { user: 'nobody', grades: [1], period: 'month' }, admin)).status, 404);
   assert.equal((await call('DELETE', 'users', { id: ids.a }, admin)).status, 200);
 });
+
+test('promo codes: only the administrator makes them, the server counts the discount', async () => {
+  const { call, a, b, admin } = await setup();
+  for (const m of ['GET', 'POST', 'DELETE']) assert.equal((await call(m, 'promos', m === 'GET' ? null : { code: 'AAA', percent: 100 }, a)).status, 403);
+  for (const bad of [{ code: 'A', percent: 10 }, { code: 'ABC', percent: 0 }, { code: 'ABC', percent: 101 }, { code: 'A B<', percent: 5 }, { code: 'ABC', percent: 5, until: '2020-01-01' }, { code: 'ABC', percent: 5, until: 'x' }, { code: 'ABC', percent: 5, grades: 12 }]) assert.equal((await call('POST', 'promos', bad, admin)).status, 400, JSON.stringify(bad));
+  assert.equal((await call('POST', 'promos', { code: 'ustaz20', percent: 20, uses: 1, period: 'month', grades: 2 }, admin)).code, 'USTAZ20');
+  assert.equal((await call('POST', 'promos', { code: 'USTAZ20', percent: 50 }, admin)).status, 409);
+  assert.equal((await call('POST', 'promo', { code: 'USTAZ20' })).status, 401);
+  assert.equal((await call('POST', 'promo', { code: 'nope' }, a)).status, 404);
+  assert.deepEqual((await call('POST', 'promo', { code: ' ustaz20 ' }, a)).promo, { code: 'USTAZ20', percent: 20, period: 'month', grades: 2 });
+  assert.equal((await call('POST', 'plan', { grades: [5], period: 'year', promo: 'USTAZ20' }, a)).status, 400, 'only for a month');
+  assert.equal((await call('POST', 'plan', { grades: [5, 6, 7], period: 'month', promo: 'USTAZ20' }, a)).status, 400, 'two grades at most');
+  const { order } = await call('POST', 'plan', { grades: [5, 6], period: 'month', promo: 'ustaz20', off: 99 }, a);
+  assert.deepEqual([order.amount, order.off, order.status], [1120, 20, 'open']);
+  assert.deepEqual((await call('GET', 'plan', null, a)).access, {}, 'a discount still waits for the money');
+  assert.equal((await call('POST', 'plan', { grades: [5], period: 'month', promo: 'USTAZ20' }, b)).status, 400, 'the only place is held');
+  assert.equal((await call('POST', 'plan', { grades: [6], period: 'month', promo: 'USTAZ20' }, a)).status, 200, 'the same teacher may choose again');
+  const again = (await call('GET', 'plan', null, a)).orders[0]; await call('POST', 'paid', { id: again.id, payer: 'А. С.' }, a);
+  assert.equal((await call('POST', 'orders', { id: again.id, approve: false }, admin)).status, 200);
+  assert.equal((await call('POST', 'promo', { code: 'USTAZ20' }, a)).status, 200, 'a refusal gives the code back');
+  assert.equal((await call('DELETE', 'promos', { code: 'USTAZ20' }, admin)).status, 200);
+  assert.equal((await call('POST', 'promo', { code: 'USTAZ20' }, a)).status, 404);
+  assert.equal((await call('POST', 'plan', { grades: [6], period: 'month' }, a)).order.amount, 700);
+});
+
+test('a 100 % code opens grades at once, one time for one teacher, even when pressed many times', async () => {
+  const { call, db, a, b, admin } = await setup();
+  await call('POST', 'promos', { code: 'SYILYQ', percent: 100, uses: 1, period: 'month', grades: 1 }, admin);
+  const all = await Promise.all([a, a, b, b].map(c => call('POST', 'plan', { grades: [8], period: 'month', promo: 'SYILYQ' }, c)));
+  assert.equal(all.filter(x => x.status === 200).length, 1); assert.equal(all.find(x => x.status === 200).order.status, 'paid');
+  const plans = await Promise.all([a, b].map(c => call('GET', 'plan', null, c))), won = plans.filter(p => p.access[8]);
+  assert.equal(won.length, 1); assert.ok(days(won[0].access[8]) <= 31, 'one month only');
+  assert.equal((await call('GET', 'promos', null, admin)).promos[0].used, 1);
+  assert.equal((await call('GET', 'stats', null, admin)).payments, 0, 'nothing to check');
+  await call('POST', 'promos', { code: 'ESKI', percent: 100 }, admin); await db.run("UPDATE promos SET until=1 WHERE code='ESKI'");
+  assert.match((await call('POST', 'promo', { code: 'ESKI' }, a)).error, /мерзімі/);
+});
+
+test('an older database gets the promo columns and keeps its orders', async () => {
+  const file = 'file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'old-')), 'old.sqlite'), old = await openDb(file);
+  await old.batch([['ALTER TABLE orders DROP COLUMN promo'], ['ALTER TABLE orders DROP COLUMN off'], ['DROP TABLE promos'], ["INSERT INTO users(id,email,name,role,password,created) VALUES('u','u@x.kz','U','teacher','x',1)"], ["INSERT INTO orders(id,user_id,code,grades,period,amount,payer,receipt,status,note,created,sent,decided) VALUES('o','u','T1','[5]','month',700,'','','open','',1,0,0)"]]); old.close();
+  const db = await openDb(file); assert.deepEqual(await db.first('SELECT id,promo,off FROM orders'), { id: 'o', promo: '', off: 0 }); assert.deepEqual(await db.all('SELECT * FROM promos'), []);
+});

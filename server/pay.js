@@ -1,8 +1,9 @@
 // Subscription by grade. A Kaspi transfer cannot be checked by the site itself: the teacher sends word, the administrator confirms.
 import { cut, fail, ok } from './live.js';
-import { PRICES, pickGrades, total } from '../shared/price.js';
+import { PRICES, less, pickGrades, total } from '../shared/price.js';
+import { findPromo, mayUse, misfit, promoAdmin } from './promo.js';
 
-const RECEIPT = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, SHOWN = 'id,code,grades,period,amount,payer,status,note,created,sent,decided,length(receipt)>0 receipt';
+const RECEIPT = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, SHOWN = 'id,code,grades,period,amount,payer,status,note,created,sent,decided,promo,off,length(receipt)>0 receipt';
 const isPeriod = p => Object.hasOwn(PRICES, p);
 const tidy = o => o && { ...o, grades: JSON.parse(o.grades) };
 /** Open grades with the day each one ends. */
@@ -26,16 +27,26 @@ export async function payTeacher({ db, method, path, body, q, user, allow }) {
     const orders = (await db.all(`SELECT ${SHOWN} FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 20`, user.id)).map(tidy);
     return ok({ access: await openGrades(db, user.id), orders });
   }
+  if (at('POST', 'promo')) {
+    if (!await allow('promo:' + user.id, 20, 3_600_000)) return fail('Код тым көп терілді. Бір сағаттан кейін қайталаңыз.', 429);
+    const { promo, error } = await findPromo(db, user.id, body.code);
+    return promo ? ok({ promo }) : fail(error, 404);
+  }
   if (at('POST', 'plan')) {
     const grades = pickGrades(body.grades), period = String(body.period);
     if (!grades.length || !isPeriod(period)) return fail('Сынып пен мерзімді таңдаңыз.');
     if (!await allow('order:' + user.id, 30, 3_600_000)) return fail('Тым көп әрекет жасалды. Бір сағаттан кейін қайталаңыз.', 429);
+    const found = body.promo ? await findPromo(db, user.id, body.promo) : {}, promo = found.promo, wrong = found.error || (promo && misfit(promo, grades, period));
+    if (wrong) return fail(wrong);
+    const off = promo?.percent || 0, amount = less(total(grades, period), off), free = amount === 0, [may, ...args] = promo ? mayUse(promo.code, user.id) : ['1'];
     const id = crypto.randomUUID(), now = Date.now(), code = 'T' + String(crypto.getRandomValues(new Uint32Array(1))[0] % 900_000 + 100_000);
-    // An order that was never paid gives way to the new choice.
-    await db.batch([
-      ["DELETE FROM orders WHERE user_id=? AND status='open'", user.id],
-      ["INSERT INTO orders(id,user_id,code,grades,period,amount,payer,receipt,status,note,created,sent,decided) VALUES(?,?,?,?,?,?,'','','open','',?,0,0)", id, user.id, code, JSON.stringify(grades), period, total(grades, period), now],
+    // An order that was never paid gives way to the new choice. A free code needs no transfer, so its grades open in the same step.
+    const r = await db.batch([
+      [`INSERT INTO orders(id,user_id,code,grades,period,amount,payer,receipt,status,note,created,sent,decided,promo,off) SELECT ?,?,?,?,?,?,?,'',?,'',?,?,0,?,? WHERE ${may}`, id, user.id, code, JSON.stringify(grades), period, amount, free ? 'промокод' : '', free ? 'sent' : 'open', now, free ? now : 0, promo?.code || '', off, ...args],
+      ["DELETE FROM orders WHERE user_id=? AND status='open' AND id<>? AND EXISTS(SELECT 1 FROM orders WHERE id=?)", user.id, id, id],
+      ...(free ? [...grades.map(g => extend('user_id', { table: 'orders', where: "id=? AND status='sent'", values: [id] }, g, period)), ["UPDATE orders SET status='paid',decided=? WHERE id=?", now, id]] : []),
     ]);
+    if (!r[0].rowsAffected) return fail('Бұл промокод енді жарамайды. Бетті жаңартыңыз.', 409);
     return ok({ order: tidy(await db.first(`SELECT ${SHOWN} FROM orders WHERE id=?`, id)) });
   }
   if (at('POST', 'paid')) {
@@ -59,6 +70,7 @@ export async function payTeacher({ db, method, path, body, q, user, allow }) {
 /** What the administrator does: check the transfer in Kaspi, then open or refuse. */
 export async function payAdmin({ db, method, path, body, q }) {
   const at = (m, p) => method === m && path === '/api/' + p;
+  if (path === '/api/promos') return promoAdmin({ db, method, body });
   if (at('GET', 'orders')) {
     const list = await db.all(`SELECT ${SHOWN.split(',').map(c => c.startsWith('length') ? 'length(o.receipt)>0 receipt' : 'o.' + c).join(',')},u.name,u.email FROM orders o JOIN users u ON u.id=o.user_id WHERE o.status<>'open' ORDER BY CASE o.status WHEN 'sent' THEN 0 ELSE 1 END,o.sent DESC LIMIT 200`);
     return ok({ orders: list.map(tidy) });

@@ -6,3 +6,9 @@ export const GRADES = Array.from({ length: 11 }, (_, i) => i + 1);
 /** Sorted grades without repeats or strangers. */
 export const pickGrades = v => GRADES.filter(g => Array.isArray(v) && v.some(x => Number(x) === g));
 export const total = (grades, period) => grades.length * PRICES[period];
+/** The sum after a promo code, in whole tenge. */
+export const less = (sum, percent) => Math.round(sum * (100 - percent) / 100);
+/** Whether a promo code suits the chosen grades and term. */
+export const fits = (promo, grades, period) => (!promo.period || promo.period === period) && (!promo.grades || grades.length <= promo.grades);
+export const promoScope = p => `${p.period ? PERIODS[p.period] : '1 ай не 1 жыл'}, ${p.grades ? p.grades + ' сыныпқа дейін' : 'кез келген сынып'}`;
+export const promoText = p => `${p.percent === 100 ? 'тегін' : p.percent + ' % жеңілдік'}, ${promoScope(p)}`;

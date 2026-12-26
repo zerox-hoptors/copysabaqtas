@@ -172,7 +172,7 @@ export async function api(req, env, db) {
   }
 
   // ---- administrator only ----
-  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/access', '/api/role'].includes(path)) {
+  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/promos', '/api/access', '/api/role'].includes(path)) {
     if (!admin) return err('Бұл бөлім тек әкімшіге ашық.', 403);
     const done = await payAdmin({ db, method, path, body, q });
     if (done) return json(done.body, done.status);

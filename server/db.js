@@ -21,7 +21,8 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS quest_players (id TEXT PRIMARY KEY, game TEXT NOT NULL REFERENCES quest(id) ON DELETE CASCADE, name TEXT NOT NULL, avatar TEXT NOT NULL, team INTEGER NOT NULL, seen INTEGER NOT NULL, joined INTEGER NOT NULL, correct INTEGER NOT NULL DEFAULT 0, wrong INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, froze INTEGER NOT NULL DEFAULT 0)',
   'CREATE INDEX IF NOT EXISTS quest_players_idx ON quest_players(game, team)',
   "CREATE TABLE IF NOT EXISTS quest_tasks (game TEXT NOT NULL REFERENCES quest(id) ON DELETE CASCADE, team INTEGER NOT NULL, task INTEGER NOT NULL, wrong INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, wait INTEGER NOT NULL DEFAULT 0, help INTEGER NOT NULL DEFAULT 0, who TEXT NOT NULL DEFAULT '', how TEXT NOT NULL DEFAULT '', done INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(game, team, task))",
-  'CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, code TEXT NOT NULL, grades TEXT NOT NULL, period TEXT NOT NULL, amount INTEGER NOT NULL, payer TEXT NOT NULL, receipt TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL, sent INTEGER NOT NULL, decided INTEGER NOT NULL)',
+  "CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, code TEXT NOT NULL, grades TEXT NOT NULL, period TEXT NOT NULL, amount INTEGER NOT NULL, payer TEXT NOT NULL, receipt TEXT NOT NULL, status TEXT NOT NULL, note TEXT NOT NULL, created INTEGER NOT NULL, sent INTEGER NOT NULL, decided INTEGER NOT NULL, promo TEXT NOT NULL DEFAULT '', off INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE IF NOT EXISTS promos (code TEXT PRIMARY KEY, percent INTEGER NOT NULL, period TEXT NOT NULL, grades INTEGER NOT NULL, uses INTEGER NOT NULL, until INTEGER NOT NULL, created INTEGER NOT NULL)",
   'CREATE INDEX IF NOT EXISTS orders_user_idx ON orders(user_id, created)',
   'CREATE INDEX IF NOT EXISTS orders_status_idx ON orders(status, sent)',
   'CREATE TABLE IF NOT EXISTS access (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, grade INTEGER NOT NULL, until INTEGER NOT NULL, PRIMARY KEY(user_id, grade))',
@@ -40,10 +41,10 @@ export async function openDb(url, authToken) {
   // A whole class asks at once; the default of 20 parallel queries made pupils queue.
   const client = createClient({ url, authToken, concurrency: 100 });
   // Every new server instance starts here, so a ready database costs one short question.
-  try { await client.execute('SELECT auto,next,(SELECT done FROM quest_tasks LIMIT 1),(SELECT until FROM access LIMIT 1),(SELECT step FROM boards LIMIT 1),(SELECT id FROM ubt LIMIT 1),(SELECT score FROM ubt_results LIMIT 1),(SELECT user_id FROM timetables LIMIT 1) FROM live LIMIT 0') } catch {
+  try { await client.execute('SELECT auto,next,(SELECT done FROM quest_tasks LIMIT 1),(SELECT until FROM access LIMIT 1),(SELECT step FROM boards LIMIT 1),(SELECT id FROM ubt LIMIT 1),(SELECT score FROM ubt_results LIMIT 1),(SELECT user_id FROM timetables LIMIT 1),(SELECT off FROM orders LIMIT 1),(SELECT code FROM promos LIMIT 1) FROM live LIMIT 0') } catch {
     await client.batch(SCHEMA, 'write');
     // Databases made before these columns existed.
-    for (const c of ['auto', 'next']) try { await client.execute(`ALTER TABLE live ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`) } catch (e) { if (!/duplicate column/i.test(e?.message || '')) throw e }
+    for (const c of ['live ADD COLUMN auto INTEGER NOT NULL DEFAULT 0', 'live ADD COLUMN next INTEGER NOT NULL DEFAULT 0', "orders ADD COLUMN promo TEXT NOT NULL DEFAULT ''", 'orders ADD COLUMN off INTEGER NOT NULL DEFAULT 0']) try { await client.execute('ALTER TABLE ' + c) } catch (e) { if (!/duplicate column/i.test(e?.message || '')) throw e }
   }
   const plain = r => r.rows.map(row => ({ ...row }));
   return {
