@@ -68,7 +68,7 @@ function confetti(x: CanvasRenderingContext2D, t: number) {
 }
 export function draw(x: CanvasRenderingContext2D, r: Reel, times: { t: number; d: number }[], time: number) {
   let i = times.findIndex(o => time < o.t + o.d); if (i < 0) i = times.length - 1;
-  const s = r.scenes[i], t = time - times[i].t, d = times[i].d, [bg, gold] = PAL[i % PAL.length], img = r.pictures[i], q = t / d;
+  const s = r.scenes[i], t = time - times[i].t, d = times[i].d, [bg, gold] = PAL[i % PAL.length], img = s.ask ? null : r.pictures[i], q = t / d;
   x.globalAlpha = 1; x.fillStyle = bg; x.fillRect(0, 0, W, H); x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   x.fillStyle = '#ffffff12'; for (let k = 0; k < 5; k++) { x.beginPath(); x.arc((k * 330 + time * 14) % 1600 - 160, 110 + k * 130, 110 + k * 24, 0, 7); x.fill() }
   if (s.lines) {
