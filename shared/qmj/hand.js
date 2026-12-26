@@ -1,6 +1,17 @@
 // Courses whose texts, questions, exercises and answers are written by hand. Each is loaded only when it is opened.
 const of = f => async () => (await f()).default;
 export const HAND = {
+  '2-0': of(() => import('./2-0.js')),
+  '2-1': of(() => import('./2-1.js')),
+  '2-2': of(() => import('./2-2.js')),
+  '2-4': of(() => import('./2-4.js')),
+  '2-7': of(() => import('./2-7.js')),
+  '2-14': of(() => import('./2-14.js')),
+  '2-15': of(() => import('./2-15.js')),
+  '2-16': of(() => import('./2-16.js')),
+  '2-17': of(() => import('./2-17.js')),
+  '2-23': of(() => import('./2-23.js')),
+  '2-24': of(() => import('./2-24.js')),
   '1-0': of(() => import('./1-0.js')),
   '1-4': of(() => import('./1-4.js')),
   '1-7': of(() => import('./1-7.js')),
