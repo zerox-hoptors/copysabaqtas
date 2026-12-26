@@ -67,7 +67,7 @@ test('every subject and grade has a free lesson from which the plan, slides and 
     if (core.md) { assert.match(core.md, /Дескриптор/); assert.match(core.md, /Жауап кілті/); continue }
     const l = find(BOOK, id); assert.ok(l, id); assert.ok(normalizeCore(core)); assert.equal(core.questions.length, 8);
     assert.ok(new Set(core.questions.map(q => q.answer)).size === 4, id + ': answers stand in different places');
-    const md = qmj(l, {}, fromSample(core)); assert.ok(md.includes(l.topic) && md.includes(core.hook.q.split('\n')[0].replace(/\|/g, '／')) && !/undefined|\[object/.test(md), id); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
+    const md = qmj(l, {}, fromSample(core)); assert.ok(md.includes(l.topic) && md.includes(core.hook.q.split('\n')[0].replace(/\|/g, '∣')) && !/undefined|\[object/.test(md), id); assert.ok(sheetOf(core, l).includes('Жауап кілті')); assert.ok(slidesOf(core, l).length >= 14);
   }
 });
 test('lessons are free for everybody, written once and then shared; only the video is paid', async t => {
@@ -125,7 +125,10 @@ test('every lesson has a filled-in ҚМЖ in the form of the model, made without
     assert.equal(sum(/(\d+) минут \|/g), 45, l.id + ' minutes'); assert.equal(sum(/Дескриптор \((\d+) балл\)/g), 10, l.id + ' marks'); assert.equal(course.trim().split('\n').length, 9, l.id);
     const papers = [...md.matchAll(/^## (\d+)-қосымша/gm)].map(q => +q[1]); assert.deepEqual(papers, papers.map((_, i) => i + 1)); for (const q of md.matchAll(/(\d+)-қосымша/g)) assert.ok(+q[1] <= papers.length, l.id);
   }
-  assert.ok(n > 6000, String(n)); assert.equal(hand, 616 + 40 + 24 + 23 + 16 + 23 + 29 + 30 + 77 + 55 + 58 + 691 + 218 + 732 + 728 + 486);
+  assert.ok(n > 6000, String(n)); assert.equal(hand, 616 + 40 + 24 + 23 + 16 + 23 + 29 + 30 + 77 + 55 + 58 + 691 + 218 + 732 + 728 + 486 + 486);
+});
+test('a work of literature gets the literature form, not the grammar one', () => {
+  for (const id of ['6-2-50', '6-2-36', '5-2-36', '9-2-19']) { const l = find(BOOK, id), md = qmj({ ...l }, {}); assert.ok(!md.includes('жаңа ереже') && md.includes('Мәтінге'), id) }
 });
 test('hand-written texts stand at their own lessons', async () => {
   const at = async id => [find(BOOK, id).topic, await handOf(id)];
