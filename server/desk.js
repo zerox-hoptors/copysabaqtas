@@ -1,6 +1,6 @@
 // The administrator's desk: the report, prices, a free period, a notice for everybody, letters and blocked accounts.
 import { cut, fail, ok } from './live.js';
-import { PRICES } from '../shared/price.js';
+import { GRADES, PERIODS, PRICES, ROWS, tariffOf } from '../shared/price.js';
 import { keysOf } from './ai.js';
 import { tellAdmins } from './telegram.js';
 
@@ -10,9 +10,9 @@ export const dayOf = t => new Date(t + 5 * 3_600_000).toISOString().slice(0, 10)
 const endOf = d => /^\d{4}-\d\d-\d\d$/.test(d) ? Date.parse(d + 'T23:59:59+05:00') : NaN;
 export async function settings(db) {
   const all = Object.fromEntries((await db.all('SELECT key,value FROM settings')).map(r => [r.key, JSON.parse(r.value)])), now = Date.now();
-  return { prices: { ...PRICES, ...all.prices }, free: all.free?.until > now ? all.free.until : 0, notice: all.notice?.until > now ? all.notice : null };
+  return { tariff: tariffOf(all.tariff, { ...PRICES, ...all.prices }), free: all.free?.until > now ? all.free.until : 0, notice: all.notice?.until > now ? all.notice : null };
 }
-export const pricesOf = async db => (await settings(db)).prices;
+export const pricesOf = async db => (await settings(db)).tariff;
 /** One row for a teacher and a day; the report is counted from these. */
 export const visited = (db, id) => db.run('INSERT INTO visits(user_id,day) VALUES(?,?) ON CONFLICT DO NOTHING', id, dayOf(Date.now()));
 export const usedAi = (db, id) => db.run('INSERT INTO visits(user_id,day,ai) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET ai=ai+1', id, dayOf(Date.now()));
@@ -50,10 +50,17 @@ export async function desk({ env, db, method, path, body, q, user, root }) {
   }
   if (at('GET', 'settings')) return ok(await settings(db));
   if (at('POST', 'prices')) {
-    const month = n(body.month), year = n(body.year);
-    if (month < 100 || year < 100 || month > 1_000_000 || year > 1_000_000) return fail('Баға 100 ₸ мен 1 000 000 ₸ аралығында болсын.');
-    if (year < month) return fail('Жылдық баға айлықтан төмен болмасын.');
-    await save(db, 'prices', { month, year }); return ok(await settings(db));
+    const list = {}, whole = v => v === '' || v == null ? 0 : Number(v);
+    for (const p of Object.keys(PERIODS)) for (const k of ROWS) {
+      const r = body.tariff?.[p]?.[k], name = `${k === 'all' ? 'Барлық сынып бірге' : k + '-сынып'}, ${PERIODS[p]}`; if (!r || typeof r !== 'object') return fail('Баға кестесі толық емес. Бетті жаңартыңыз.');
+      const base = whole(r.base), sale = whole(r.sale), until = r.until ? endOf(cut(r.until, 10)) : 0;
+      if (!Number.isInteger(base) || base > 10_000_000 || (base < 100 && !(k === 'all' && !base))) return fail(`${name}: негізгі баға 100 ₸-ден кем болмасын.`);
+      if (!Number.isInteger(sale) || sale < 0 || (sale && (sale < 10 || sale >= base))) return fail(`${name}: жеңілдік бағасы 10 ₸-ден кем болмасын және негізгі бағадан төмен болсын.`);
+      if (Number.isNaN(until)) return fail(`${name}: жеңілдік күнін дұрыс таңдаңыз.`);
+      (list[p] ||= {})[k] = { base, sale, until: sale ? until : 0 };
+    }
+    for (const g of GRADES) if (list.year[g].base < list.month[g].base) return fail(`${g}-сынып: жылдық баға айлықтан төмен болмасын.`);
+    await save(db, 'tariff', list); return ok(await settings(db));
   }
   if (at('POST', 'free')) {
     const until = body.until ? endOf(cut(body.until, 10)) : 0;

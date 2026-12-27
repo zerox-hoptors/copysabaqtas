@@ -6,7 +6,7 @@ import path from 'node:path';
 import { api } from '../server/app.js';
 import { openDb } from '../server/db.js';
 import { dayOf } from '../server/desk.js';
-import { PRICES } from '../shared/price.js';
+import { GRADES, PRICES, ROWS } from '../shared/price.js';
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw' };
 async function setup() {
@@ -15,6 +15,7 @@ async function setup() {
   const join = async email => (await call('POST', 'register', { name: email[0], email, password: 'good-pass-1' })).cookie;
   return { db, call, join, admin: (await call('POST', 'login', { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD })).cookie };
 }
+const rows = (base, more = {}) => Object.fromEntries(ROWS.map(k => [k, { base: k === 'all' ? '' : base, sale: '', until: '', ...more[k] }]));
 const day = n => dayOf(Date.now() + n * 86_400_000);
 
 test('the desk is for the administrator only', async () => {
@@ -24,9 +25,24 @@ test('the desk is for the administrator only', async () => {
 test('a new price is what the server charges, and it is told to every page', async () => {
   const { call, join, admin } = await setup(), a = await join('a@x.kz'), buy = async () => (await call('POST', 'plan', { grades: [5, 6], period: 'month' }, a)).order.amount;
   assert.equal(await buy(), 2 * PRICES.month);
-  for (const v of [{ month: 0, year: 500 }, { month: 900, year: 800 }, { month: 'x', year: 900 }, {}]) assert.equal((await call('POST', 'desk/prices', v, admin)).status, 400);
-  assert.equal((await call('POST', 'desk/prices', { month: 900, year: 2000 }, admin)).status, 200);
-  assert.deepEqual((await call('GET', 'status')).prices, { month: 900, year: 2000 }); assert.equal(await buy(), 1800);
+  const list = (month, year, more = {}) => ({ tariff: { month: rows(month, more.month), year: rows(year, more.year) } }), post = v => call('POST', 'desk/prices', v, admin);
+  for (const v of [list(0, 500), list(900, 800), list('x', 900), list(900.5, 2000), {}, { tariff: { month: rows(900) } }, list(900, 2000, { month: { 5: { base: 900, sale: 900 } } }), list(900, 2000, { month: { 5: { base: 900, sale: -5 } } }), list(900, 2000, { month: { 5: { base: 900, sale: 500, until: '10.01.2027' } } })]) assert.equal((await post(v)).status, 400, JSON.stringify(v).slice(0, 90));
+  assert.equal((await post(list(900, 2000))).status, 200);
+  assert.deepEqual((await call('GET', 'status')).tariff.month[5], { base: 900, sale: 0, until: 0 }); assert.equal(await buy(), 1800);
+  // A discount for one grade holds until the end of its day, then the usual price returns by itself.
+  assert.equal((await post(list(900, 2000, { month: { 5: { base: 900, sale: 600, until: day(1) } } }))).status, 200); assert.equal(await buy(), 1500);
+  assert.equal((await post(list(900, 2000, { month: { 5: { base: 900, sale: 600, until: day(0) } } }))).status, 200); assert.equal(await buy(), 1500);
+  assert.equal((await post(list(900, 2000, { month: { 5: { base: 900, sale: 600, until: day(-1) } } }))).status, 200); assert.equal(await buy(), 1800);
+  // All grades together have a price of their own, but never a higher one than grade by grade.
+  const whole = async () => (await call('POST', 'plan', { grades: GRADES, period: 'year' }, a)).order.amount;
+  await post(list(900, 2000)); assert.equal(await whole(), 22_000);
+  await post(list(900, 2000, { year: { all: { base: 15_000, sale: 9000, until: '' } } })); assert.equal(await whole(), 9000);
+  await post(list(900, 2000, { year: { all: { base: 50_000 } } })); assert.equal(await whole(), 22_000);
+});
+test('a price that was saved before the table still counts', async () => {
+  const { db, call, join } = await setup(), a = await join('a@x.kz');
+  await db.run("INSERT INTO settings(key,value) VALUES('prices','{\"month\":800,\"year\":1900}')");
+  assert.equal((await call('POST', 'plan', { grades: [5, 6], period: 'year' }, a)).order.amount, 3800);
 });
 test('a free period opens everything and closes by itself', async () => {
   const { call, join, admin, db } = await setup(), a = await join('a@x.kz'), open = async () => (await call('GET', 'mine', null, a)).grades.length;

@@ -41,7 +41,7 @@ export async function payTeacher({ env, db, method, path, body, q, user, allow }
     if (!await allow('order:' + user.id, 30, 3_600_000)) return fail('Тым көп әрекет жасалды. Бір сағаттан кейін қайталаңыз.', 429);
     const found = body.promo ? await findPromo(db, user.id, body.promo) : {}, promo = found.promo, wrong = found.error || (promo && misfit(promo, grades, period));
     if (wrong) return fail(wrong);
-    const off = promo?.percent || 0, amount = less(total(grades, period, await pricesOf(db)), off), free = amount === 0, [may, ...args] = promo ? mayUse(promo.code, user.id) : ['1'];
+    const off = promo?.percent || 0, amount = less(total(grades, period, await pricesOf(db)).sum, off), free = amount === 0, [may, ...args] = promo ? mayUse(promo.code, user.id) : ['1'];
     const id = crypto.randomUUID(), now = Date.now(), code = 'T' + String(crypto.getRandomValues(new Uint32Array(1))[0] % 900_000 + 100_000);
     // An order that was never paid gives way to the new choice. A free code needs no transfer, so its grades open in the same step.
     const r = await db.batch([

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronLeft, ChevronRight, Clock, Loader2, LockKeyhole, Trash2, X } from 'lucide-react';
 import { olympId, olympOf, SETS } from '../../shared/olymp.js';
-import { GRADES, PRICES } from '../../shared/price.js';
+import { GRADES } from '../../shared/price.js';
 import { examSets, FREE_UBT, mark, MINUTES, PAIRS, partsOf, setId, UBT, VARIANTS, worth, type Paper, type Q } from '../../shared/ubt.js';
 import { call, date, useApp, useLoad } from '../api';
 import { steady } from '../media/steady';
 import { Field, Note, Spin } from '../ui';
 import { LiveButton } from './Games';
 import { useMine } from './Lab';
-import { tenge } from './Price';
+import { Cost } from './Price';
 import '../lab.css';
 
 type Result = { id: string; name: string; pair: string; variant: number; score: number; total: number; detail: string; created: number };
@@ -29,7 +29,7 @@ export function UbtPage() {
     <div className="ufree"><div><h2>Тегін сынақ</h2><p>Тарих, математикалық және оқу сауаттылығы: 25 тапсырма, 40 минут. Аккаунтсыз да болады.</p></div><button className="btn gold" onClick={free}>Бастау</button></div>
     {user ? <Paid put={put} /> : <Shut />}<Shape /></>;
 }
-const Shut = () => { const { user } = useApp(); return <div className="locked"><LockKeyhole size={30} /><h2>Толық сынақ 10 не 11-сынып жазылымымен ашылады</h2><p>Айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}: {PAIRS.length} бейін, әрқайсысында {VARIANTS} нұсқа, пән бойынша жаттығу және нәтижелер тарихы.</p><a className="btn gold" href={user ? '#/price/11' : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a></div> };
+const Shut = () => { const { user } = useApp(); return <div className="locked"><LockKeyhole size={30} /><h2>Толық сынақ 10 не 11-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={11} />, жылына <Cost p="year" g={11} />: {PAIRS.length} бейін, әрқайсысында {VARIANTS} нұсқа, пән бойынша жаттығу және нәтижелер тарихы.</p><a className="btn gold" href={user ? '#/price/11' : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a></div> };
 const Shape = () => <details className="goals"><summary>Балл қалай есептеледі?</summary><div className="scroll"><table className="ltable"><thead><tr><th>Пән</th><th>Тапсырма</th><th>Балл</th></tr></thead><tbody><tr><td>Қазақстан тарихы</td><td>20</td><td>20</td></tr><tr><td>Математикалық сауаттылық</td><td>10</td><td>10</td></tr><tr><td>Оқу сауаттылығы</td><td>10</td><td>10</td></tr><tr><td>Екі бейіндік пән</td><td>40 + 40</td><td>50 + 50</td></tr></tbody></table></div><p>Бейіндік пәнде 30 тапсырма 1 балдан, ал 5 сәйкестендіру мен 5 көп жауапты тапсырма 2 балдан. Екі балдық тапсырмада бір қате болса, 1 балл беріледі.</p><p>Бұл 2026 жылғы үлгі. 2027 жылдан бастап өзгеріс жоспарланып отыр, соңғы ережесін Ұлттық тестілеу орталығынан қараңыз.</p></details>;
 
 /** Fetches the parts two at a time; those written before come at once. */
@@ -46,7 +46,7 @@ export function OlympPage({ first }: { first?: string }) {
   if (exam) return <Run exam={exam} put={setExam} />;
   return <><h1>Олимпиадаға дайындық</h1><p className="sub">Әр сыныптың өз пәндері, әр пәнде {SETS} жинақ. Бір жинақта жеңілден қиынға қарай 10 тапсырма, соңында шешу жолы шығады.</p>
     <div className="gradebar" role="group" aria-label="Сынып">{GRADES.map(g => <button key={g} aria-pressed={grade === g} aria-label={`${g}-сынып`} onClick={() => setGrade(g)}>{g}</button>)}<span>сынып</span></div>
-    {user && mine.ready && mine.open(grade) ? <Olymp key={grade} grade={grade} put={setExam} /> : <div className="locked"><LockKeyhole size={30} /><h2>Бұл бөлім {grade}-сынып жазылымымен ашылады</h2><p>{Object.values(olympOf(grade)).join(', ')}. Айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}.</p><a className="btn gold" href={user ? '#/price/' + grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a></div>}</>;
+    {user && mine.ready && mine.open(grade) ? <Olymp key={grade} grade={grade} put={setExam} /> : <div className="locked"><LockKeyhole size={30} /><h2>Бұл бөлім {grade}-сынып жазылымымен ашылады</h2><p>{Object.values(olympOf(grade)).join(', ')}. Айына <Cost p="month" g={grade} />, жылына <Cost p="year" g={grade} />.</p><a className="btn gold" href={user ? '#/price/' + grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a></div>}</>;
 }
 function Olymp({ grade, put }: { grade: number; put: (x: Exam) => void }) {
   const { user, status } = useApp(), { data, error, reload } = useLoad<Data>('ubt'), { busy, wait, bad, alive, get, run } = useParts(() => reload());

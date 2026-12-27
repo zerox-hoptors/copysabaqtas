@@ -1,13 +1,13 @@
 // A teacher invites a colleague. When the colleague's first payment is confirmed, the inviter gets a free month for one grade.
 import { cut, fail, ok } from './live.js';
-import { pickGrades } from '../shared/price.js';
+import { costOf, GRADES, pickGrades } from '../shared/price.js';
 import { extend, openGrades } from './pay.js';
 
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 /** Remembers who invited the new teacher; a wrong code is simply forgotten. */
 export const cameFrom = (code, id, now) => ['INSERT INTO invites(user_id,by_user,state,created) SELECT ?,user_id,\'new\',? FROM invite_codes WHERE code=?', id, now, cut(code, 12).toUpperCase()];
 /** Goes into the same step as the confirmation of a payment. A transfer of a few tenge by a promo code earns nothing. */
-export const reward = (o, prices) => o.amount * 2 >= prices.month ? [["UPDATE invites SET state='won' WHERE user_id=? AND state='new' AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='sent')", o.user_id, o.id]] : [];
+export const reward = (o, tariff) => o.amount * 2 >= Math.min(...GRADES.map(g => costOf(tariff.month[g]).sum)) ? [["UPDATE invites SET state='won' WHERE user_id=? AND state='new' AND EXISTS(SELECT 1 FROM orders WHERE id=? AND status='sent')", o.user_id, o.id]] : [];
 
 export async function invites({ db, method, path, body, user }) {
   if (path !== '/api/invite') return null;

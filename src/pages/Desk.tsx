@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CreditCard, Mail, Send } from 'lucide-react';
 import { call, date, useApp, useLoad, type Notice } from '../api';
 import { Field, Note, Spin } from '../ui';
+import { costOf, GRADES, PERIODS, ROWS, type Period, type Tariff } from '../../shared/price.js';
 import { tenge } from './Price';
 import { Promos } from './Promos';
 import { TelegramBox } from './TelegramBox';
@@ -45,7 +46,7 @@ function Thread({ who, back }: { who: Person; back: () => void }) {
   const { data, error, reload } = useLoad<{ letters: Letter[] }>('desk/letters?user=' + who.id);
   return <><button className="back" onClick={back}>Барлық хат</button><h2>{who.name}</h2>{error ? <Note bad>{error}</Note> : !data ? <Spin /> : <Talk list={data.letters} left={1} hint="" send={async text => { await call('POST', 'desk/letters', { user: who.id, text }); reload() }} />}</>;
 }
-type Settings = { prices: { month: number; year: number }; free: number; notice: Notice | null };
+type Settings = { tariff: Tariff; free: number; notice: Notice | null };
 function useSave() { const { toast, reload } = useApp(), [busy, setBusy] = useState(false); return { busy, save: async (path: string, body: object, ok: string) => { setBusy(true); let good = true; try { await call('POST', 'desk/' + path, body); toast(ok); await reload() } catch (e) { good = false; toast((e as Error).message, true) } setBusy(false); return good } } }
 function NoticeForm() {
   const { data, reload } = useLoad<Settings>('desk/settings'), [f, setF] = useState({ title: '', text: '', until: '' }), { busy, save } = useSave();
@@ -54,11 +55,38 @@ function NoticeForm() {
 }
 export function Prices() {
   const { data, error, reload } = useLoad<Settings>('desk/settings');
-  return <>{error ? <Note bad>{error}</Note> : !data ? <Spin /> : <PriceForm key={`${data.prices.month}-${data.prices.year}-${data.free}`} s={data} done={reload} />}<Promos /></>;
+  return <>{error ? <Note bad>{error}</Note> : !data ? <Spin /> : <><PriceTable key={JSON.stringify(data.tariff)} s={data} done={reload} /><FreeForm key={data.free} s={data} done={reload} /></>}<Promos /></>;
 }
-function PriceForm({ s, done }: { s: Settings; done: () => void }) {
-  const [p, setP] = useState({ month: String(s.prices.month), year: String(s.prices.year) }), [until, setUntil] = useState(''), { busy, save } = useSave();
-  return <><h2>Жазылым бағасы</h2><form className="form" onSubmit={async e => { e.preventDefault(); if (confirm(`Бір сынып айына ${p.month} ₸, жылына ${p.year} ₸ болады. Сақтайсыз ба?`) && await save('prices', p, 'Баға сақталды')) done() }}><Field label="1 ай, ₸ (бір сыныпқа)"><input required type="number" min={100} value={p.month} onChange={e => setP({ ...p, month: e.target.value })} /></Field><Field label="1 жыл, ₸ (бір сыныпқа)"><input required type="number" min={100} value={p.year} onChange={e => setP({ ...p, year: e.target.value })} /></Field><div className="row full"><button className="btn" disabled={busy}>Сақтау</button><span>Төлеп қойған адамдарға әсер етпейді.</span></div></form>
+type Cells = { base: string; sale: string; until: string };
+const TERM: Period[] = ['month', 'year'], EMPTY: Cells = { base: '', sale: '', until: '' };
+/** The day in Kazakhstan, the way a date field wants it. */
+const dayOf = (t: number) => t ? new Date(t + 5 * 3_600_000).toISOString().slice(0, 10) : '';
+const cellsOf = (t: Tariff) => Object.fromEntries(TERM.map(p => [p, Object.fromEntries(ROWS.map(k => { const r = t[p][k]; return [k, { base: r.base ? String(r.base) : '', sale: r.sale ? String(r.sale) : '', until: dayOf(r.until) }] }))])) as Record<Period, Record<string, Cells>>;
+const rowOf = (c: Cells) => ({ base: Number(c.base) || 0, sale: Number(c.sale) || 0, until: c.until ? Date.parse(c.until + 'T23:59:59+05:00') : 0 });
+/** Prices of every grade with a discount and its last day. The last column shows what a teacher pays right now. */
+function PriceTable({ s, done }: { s: Settings; done: () => void }) {
+  const [t, setT] = useState(() => cellsOf(s.tariff)), [many, setMany] = useState<Record<Period, Cells>>({ month: EMPTY, year: EMPTY }), { busy, save } = useSave(), first = useState(() => JSON.stringify(t))[0], fresh = JSON.stringify(t) === first;
+  const put = (p: Period, k: string, x: Partial<Cells>) => setT(o => ({ ...o, [p]: { ...o[p], [k]: { ...o[p][k], ...x } } }));
+  /** The upper row writes the same number into every grade; «all together» stays as it is. */
+  const spread = (p: Period, x: Partial<Cells>) => { setMany(o => ({ ...o, [p]: { ...o[p], ...x } })); setT(o => ({ ...o, [p]: Object.fromEntries(ROWS.map(k => [k, k === 'all' ? o[p][k] : { ...o[p][k], ...x }])) })) };
+  const cells = (p: Period, name: string, c: Cells, set: (x: Partial<Cells>) => void, need: boolean) => <><td><input type="number" inputMode="numeric" required={need} min={100} aria-label={`${name}: негізгі баға`} value={c.base} onChange={e => set({ base: e.target.value })} /></td><td><input type="number" inputMode="numeric" min={10} aria-label={`${name}: жеңілдік бағасы`} value={c.sale} onChange={e => set({ sale: e.target.value })} /></td><td><input type="date" aria-label={`${name}: жеңілдік қай күнге дейін`} value={c.until} onChange={e => set({ until: e.target.value })} /></td></>;
+  const nowCell = (p: Period, k: string) => {
+    const r = rowOf(t[p][k]), c = costOf(r), sum = GRADES.reduce((n, g) => n + costOf(rowOf(t[p][g])).sum, 0);
+    if (!r.base) return <td className="nowp"><b>{tenge(sum)}</b><small>жеке есеп</small></td>;
+    return <td className="nowp"><b>{tenge(k === 'all' ? Math.min(c.sum, sum) : c.sum)}</b>{k === 'all' && c.sum >= sum ? <small>жеке есеп арзан</small> : c.percent > 0 ? <small className="ok">−{c.percent}%</small> : r.sale >= r.base ? <small className="bad">қате</small> : r.sale > 0 ? <small>мерзімі өтті</small> : null}</td>;
+  };
+  return <form className="tariff" onSubmit={async e => { e.preventDefault(); if (await save('prices', { tariff: t }, 'Баға сақталды')) done() }}>
+    <div className="head"><h2>Бір сыныптың бағасы, ₸</h2><button className="btn" disabled={busy || fresh}>{busy ? 'Сақталуда…' : 'Сақтау'}</button></div>
+    <p className="sub">«Жеңілдік бағасы» толтырылса, сайтта ескі баға сызылып, жаңасы көрсетіледі. «Дейін» күні өткен соң негізгі баға өзі қайтады (бос қалса, мерзімсіз). «Барлық сынып бірге» – мұғалім бәрін бірге таңдағанда (бос қалса, сыныптар жеке есептеледі). Төлеп қойған адамдарға әсер етпейді.</p>
+    {TERM.map(p => <div className="tbox" key={p}><table><thead><tr><th scope="col">{PERIODS[p]}</th><th scope="col">Негізгі баға</th><th scope="col">Жеңілдік бағасы</th><th scope="col">Жеңілдік … дейін</th><th scope="col">Қазір</th></tr></thead><tbody>
+      <tr className="many"><th scope="row">Бәріне бірдей қою</th>{cells(p, 'Барлық сыныпқа', many[p], x => spread(p, x), false)}<td /></tr>
+      {ROWS.map(k => { const name = k === 'all' ? 'Барлық сынып бірге' : k + '-сынып'; return <tr key={k} className={k}><th scope="row">{name}</th>{cells(p, `${name}, ${PERIODS[p]}`, t[p][k], x => put(p, k, x), k !== 'all')}{nowCell(p, k)}</tr> })}
+    </tbody></table></div>)}
+  </form>;
+}
+function FreeForm({ s, done }: { s: Settings; done: () => void }) {
+  const [until, setUntil] = useState(''), { busy, save } = useSave();
+  return <>
     <h2>Тегін кезең</h2><p className="sub">Таңдаған күнге дейін ақылы бөлімдердің бәрі барлық тіркелген мұғалімге ашылады. Мерзімі бітсе, өзі жабылады.</p>{s.free > 0 ? <Note>Қазір бәріне тегін, {date(s.free)} күніне дейін. <button className="btn plain" disabled={busy} onClick={async () => { if (confirm('Тегін кезең қазір тоқтатылсын ба?') && await save('free', {}, 'Тегін кезең тоқтады')) done() }}>Тоқтату</button></Note>
       : <form className="form" onSubmit={async e => { e.preventDefault(); if (confirm('Барлық мұғалімге ақылы бөлімдер тегін ашылады. Бастайсыз ба?') && await save('free', { until }, 'Тегін кезең басталды')) done() }}><Field label="Қай күнге дейін"><input required type="date" value={until} onChange={e => setUntil(e.target.value)} /></Field><div className="row full"><button className="btn" disabled={busy}>Бастау</button></div></form>}</>;
 }

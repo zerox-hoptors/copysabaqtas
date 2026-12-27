@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download, FileText, LockKeyhole, Maximize, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CALC, type Read, type Vals } from '../../shared/lab/calc.js';
 import { LABS, type Lab } from '../../shared/lab/list.js';
-import { GRADES, PRICES } from '../../shared/price.js';
+import { GRADES } from '../../shared/price.js';
 import { shuffle } from '../bank';
 import { useApp, useLoad } from '../api';
 import { saveDocx } from '../export';
@@ -11,7 +11,7 @@ import type { Bench } from '../three/lab';
 import { Chips, Note, Spin } from '../ui';
 import { saveTables } from './Live';
 import { FilmBox } from './Film';
-import { tenge } from './Price';
+import { Cost } from './Price';
 import '../lab.css';
 
 const PICS = import.meta.glob<string>('../assets/lab/*.webp', { eager: true, import: 'default' });
@@ -29,13 +29,13 @@ export function LabsPage({ first }: { first?: string }) {
     <div className="gradebar" role="group" aria-label="Сынып"><button aria-pressed={!grade} onClick={() => setGrade(0)}>Бәрі</button>{GRADES.map(g => <button key={g} aria-pressed={grade === g} aria-label={`${g}-сынып`} onClick={() => setGrade(g)}>{g}</button>)}<span>сынып</span></div>
     <Chips label="Пән" value={s} set={setS} items={[['', 'Барлық пән'], ...subjects.map(x => [x, x] as const)]} />
     {list.length ? <ul className="labs">{list.map(l => <li key={l.id}><a href={'#/lab/' + l.id}><img src={PICS[`../assets/lab/${l.id}.webp`]} alt="" width="640" height="400" loading="lazy" /><b>{l.name}</b><span>{l.ask}</span><small>{l.grade}-сынып, {l.subject}{l.free ? <em>Тегін</em> : mine.ready && !mine.open(l.grade) && <LockKeyhole size={16} aria-label="Жазылыммен ашылады" />}</small></a></li>)}</ul> : <p className="empty">Бұл таңдауға тәжірибе жоқ. Басқа сынып не пән таңдаңыз.</p>}
-    {!user && <p className="sub">Екі тәжірибе тегін. Қалғаны сол сыныптың жазылымымен ашылады: айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}.</p>}</>;
+    {!user && <p className="sub">Екі тәжірибе тегін. Қалғаны сол сыныптың жазылымымен ашылады: айына <Cost p="month" />, жылына <Cost p="year" />.</p>}</>;
 }
 export function LabPage({ id }: { id: string }) {
   const { user } = useApp(), { data, error } = useLoad<{ lab: Lab; full?: Full; locked?: boolean }>('lab?id=' + encodeURIComponent(id));
   if (error) return <Note bad>{error}</Note>; if (!data) return <Spin />; const l = data.lab;
   return <><a className="back" href="#/labs">Барлық тәжірибе</a><h1>{l.name}</h1><p className="sub">{l.ask}</p>
-    {data.full ? <Work key={l.id} lab={l} f={data.full} /> : <div className="locked"><img className="labpic" src={PICS[`../assets/lab/${l.id}.webp`]} alt="" /><h2>Бұл тәжірибе {l.grade}-сынып жазылымымен ашылады</h2><p>Айына {tenge(PRICES.month)}, жылына {tenge(PRICES.year)}. «Ом заңы» мен «Күн мен түн» тәжірибесі тегін.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href="#/lab/ohm">Тегін тәжірибені көру</a></div></div>}</>;
+    {data.full ? <Work key={l.id} lab={l} f={data.full} /> : <div className="locked"><img className="labpic" src={PICS[`../assets/lab/${l.id}.webp`]} alt="" /><h2>Бұл тәжірибе {l.grade}-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={l.grade} />, жылына <Cost p="year" g={l.grade} />. «Ом заңы» мен «Күн мен түн» тәжірибесі тегін.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href="#/lab/ohm">Тегін тәжірибені көру</a></div></div>}</>;
 }
 const TABS = [['goals', 'Тапсырма'], ['table', 'Өлшеу кестесі'], ['quiz', 'Тест'], ['film', 'Бейнетүсіндірме']] as const;
 function Work({ lab, f }: { lab: Lab; f: Full }) {

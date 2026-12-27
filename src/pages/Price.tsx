@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check, Copy, ImagePlus, X } from 'lucide-react';
-import { fits, GRADES, KASPI, less, PERIODS, PRICES, promoScope, promoText, total, type Period, type Promo } from '../../shared/price.js';
+import { costOf, fits, GRADES, KASPI, less, PERIODS, promoScope, promoText, tariffOf, total, type Period, type Promo, type Tariff } from '../../shared/price.js';
 import { call, date, shrink, useApp, useLoad } from '../api';
 import { Field, Note, Spin } from '../ui';
 import { Invite } from './Invite';
@@ -13,11 +13,25 @@ export type Order = { id: string; code: string; grades: number[]; period: Period
 export type Plan = { access: Record<string, number>; orders: Order[] };
 export const about = (o: Pick<Order, 'grades' | 'period'>) => `${o.grades.length === 11 ? '1–11' : o.grades.join(', ')}-сынып, ${PERIODS[o.period]}`;
 
+/** The price table of the site: the first list until the server has answered. */
+let tariff = tariffOf();
+export const setTariff = (t?: Tariff) => { if (t) tariff = t };
+/** One grade, or what any grade costs: the old price is crossed out while a lower one holds. */
+export function Cost({ p, g }: { p: Period; g?: number }) {
+  const all = (g ? [g] : GRADES).map(x => costOf(tariff[p][x])), a = all[0], low = Math.min(...all.map(x => x.sum)), high = Math.max(...all.map(x => x.sum));
+  return all.some(x => x.sum !== a.sum || x.full !== a.full) ? <>{low === high ? tenge(low) : `${String(low)}–${tenge(high)}`}</> : <>{a.percent > 0 && <><s className="was" aria-label={`бұрынғы баға ${tenge(a.full)}`}>{tenge(a.full)}</s> </>}{tenge(a.sum)}</>;
+}
+/** How big the discount is and how long it holds. */
+function Off({ p }: { p: Period }) {
+  const on = GRADES.map(g => costOf(tariff[p][g])).filter(x => x.percent); if (!on.length) return null;
+  const same = on.length === GRADES.length && on.every(x => x.percent === on[0].percent), until = on.every(x => x.until === on[0].until) ? on[0].until : 0;
+  return <em className="offnow">{same ? `−${on[0].percent} %` : 'Жеңілдік бар'}{until > 0 && `, ${new Date(until + 5 * 3_600_000).toISOString().slice(5, 10).split('-').reverse().join('.')} дейін`}</em>;
+}
 /** Choose grades and the term; the sum is counted on the spot. */
 export function Picker({ first, action, promo, extra }: { first?: number[]; promo?: Promo | null; extra?: ReactNode; action: (grades: number[], period: Period, sum: number) => ReactNode }) {
-  const [grades, setGrades] = useState<number[]>(first || []), [period, setPeriod] = useState<Period>('year'), full = total(grades, period), suits = !promo || fits(promo, grades, period), sum = promo && suits ? less(full, promo.percent) : full, all = grades.length === GRADES.length;
-  return <div className="picker"><div className="terms2" role="radiogroup" aria-label="Мерзімі">{(['month', 'year'] as Period[]).map(p => <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}><span>{PERIODS[p]}</span><b>{tenge(PRICES[p])}</b><small>бір сыныпқа</small></button>)}</div>
-    <fieldset><legend>Қай сыныптар керек?</legend><div className="gradepick">{GRADES.map(g => <button key={g} type="button" aria-pressed={grades.includes(g)} aria-label={`${g}-сынып`} onClick={() => setGrades(x => x.includes(g) ? x.filter(y => y !== g) : [...x, g].sort((a, b) => a - b))}>{g}</button>)}<button type="button" className="allg" aria-pressed={all} onClick={() => setGrades(all ? [] : [...GRADES])}>Бәрі</button></div></fieldset>
+  const [grades, setGrades] = useState<number[]>(first || []), [period, setPeriod] = useState<Period>('year'), { full, sum: due } = total(grades, period, tariff), suits = !promo || fits(promo, grades, period), sum = promo && suits ? less(due, promo.percent) : due, all = grades.length === GRADES.length, own = GRADES.map(g => costOf(tariff[period][g]).sum), vary = own.some(x => x !== own[0]), pack = total(GRADES, period, tariff).sum, saves = pack < own.reduce((a, b) => a + b, 0);
+  return <div className="picker"><div className="terms2" role="radiogroup" aria-label="Мерзімі">{(['month', 'year'] as Period[]).map(p => <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}><span>{PERIODS[p]}</span><b><Cost p={p} /></b><small>бір сыныпқа</small><Off p={p} /></button>)}</div>
+    <fieldset><legend>Қай сыныптар керек?</legend><div className="gradepick">{GRADES.map(g => <button key={g} type="button" aria-pressed={grades.includes(g)} aria-label={`${g}-сынып`} onClick={() => setGrades(x => x.includes(g) ? x.filter(y => y !== g) : [...x, g].sort((a, b) => a - b))}>{g}{vary && <small>{own[g - 1]} ₸</small>}</button>)}<button type="button" className="allg" aria-pressed={all} onClick={() => setGrades(all ? [] : [...GRADES])}>Бәрі</button></div>{saves && <p className="packnote">Барлық сынып бірге алынса, {tenge(pack)}.</p>}</fieldset>
     {extra}{promo && grades.length > 0 && !suits && <p className="promobad" role="alert">Бұл код тек мынаған жарайды: {promoScope(promo)}.</p>}
     <div className="sum"><p aria-live="polite">{grades.length ? <><b>{sum < full && <s>{tenge(full)}</s>}{tenge(sum)}</b><span>{grades.length} сынып, {PERIODS[period]}</span></> : <span>Сыныпты таңдаңыз, сомасы осында шығады.</span>}</p>{action(suits ? grades : [], period, sum)}</div></div>;
 }
