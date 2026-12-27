@@ -105,23 +105,35 @@ export function draw(x: CanvasRenderingContext2D, r: Reel, times: { t: number; d
   // The colour of the next scene comes in as a slanted curtain.
   if (t < .55 && i) { const z = ease(t / .55) * (W + 300); x.fillStyle = PAL[(i - 1) % PAL.length][0]; x.beginPath(); x.moveTo(z, 0); x.lineTo(W, 0); x.lineTo(W, H); x.lineTo(z - 260, H); x.fill(); x.fillStyle = gold; x.beginPath(); x.moveTo(z - 26, 0); x.lineTo(z, 0); x.lineTo(z - 260, H); x.lineTo(z - 286, H); x.fill() }
 }
-export const videoType = () => typeof MediaRecorder === 'undefined' ? '' : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-/** Plays from `from`; with `record` the same picture and sound go into a file. */
-export async function play(canvas: HTMLCanvasElement, r: Reel, o: { from?: number; record?: boolean; music?: boolean; tick: (t: number, all: number) => void; end: (file?: Blob) => void }) {
-  const x = canvas.getContext('2d')!, times = timing(r), last = times[times.length - 1], all = last.t + last.d, from = Math.min(o.from || 0, Math.max(0, all - .1)), ctx = new AudioContext(), bus = ctx.createGain(), stream = o.record ? ctx.createMediaStreamDestination() : null;
-  await ctx.resume(); bus.connect(ctx.destination); if (stream) bus.connect(stream);
-  const back = !r.song && (o.music || r.scenes.some(s => s.lines)) ? await tune(r.melody || [0, 4, 7, 9, 7, 4, 2, 4, 0, 2, 4, 7, 4, 2, 0, 0], r.tempo || 84, all, r.scenes.some(s => s.lines) ? 1 : .16) : null;
-  await document.fonts?.ready;
-  const start = ctx.currentTime + .15 - from, sound = (b: AudioBuffer | null | undefined, at: number) => { if (!b || at + b.duration <= from) return; const s = ctx.createBufferSource(); s.buffer = b; s.connect(bus); s.start(Math.max(ctx.currentTime, start + at), Math.max(0, from - at)) };
-  sound(back, 0); sound(r.song, 0); if (!r.song) r.voices.forEach((b, i) => sound(b, times[i].t + .4));
-  let rec: MediaRecorder | null = null; const parts: Blob[] = []; let done = false, raf = 0, keep = true;
-  const finish = () => { if (done) return; done = true; clearInterval(timer); cancelAnimationFrame(raf); const close = () => { void ctx.close().catch(() => {}); o.end(keep && rec ? new Blob(parts, { type: rec.mimeType.split(';')[0] }) : undefined) }; if (rec && rec.state !== 'inactive') { rec.onstop = close; rec.stop() } else close() };
-  const step = () => { if (done) return; const t = Math.max(from, ctx.currentTime - start); if (t >= all) { draw(x, r, times, all - .01); o.tick(all, all); finish(); return } draw(x, r, times, t); o.tick(t, all) };
-  const loop = () => { step(); if (!done) raf = requestAnimationFrame(loop) };
-  // Animation frames stop in a hidden tab, so a slow timer keeps the recording going.
-  const timer = setInterval(() => { if (document.hidden) step() }, 200);
+/** What this browser can record, the best for a phone's gallery first. */
+export const videoTypes = () => typeof MediaRecorder === 'undefined' ? [] : ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].filter(t => MediaRecorder.isTypeSupported(t));
+export const videoType = () => videoTypes()[0] || '';
+const within = (p: Promise<unknown> | undefined, ms: number) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(ok => setTimeout(ok, ms))]);
+type Play = { from?: number; record?: boolean; music?: boolean; type?: string; live?: () => (AudioBuffer | null)[]; tick: (t: number, all: number) => void; end: (file?: Blob, broken?: boolean) => void };
+/** Plays from `from`; with `record` the same picture and sound go into a file. `live` gives voices that become ready while the video is already running. */
+export async function play(canvas: HTMLCanvasElement, reel: Reel, o: Play) {
+  const r = { ...reel, voices: [...reel.voices] }, x = canvas.getContext('2d')!, ctx = new AudioContext(), bus = ctx.createGain(), stream = o.record ? ctx.createMediaStreamDestination() : null, song = r.scenes.some(s => s.lines), live = !o.record && !r.song;
+  let times = timing(r), all = times[times.length - 1].t + times[times.length - 1].d; const from = Math.min(o.from || 0, Math.max(0, all - .1));
+  // A phone may keep the sound asleep or be slow with fonts; the picture does not wait for them.
+  await within(ctx.resume(), 1500); bus.connect(ctx.destination); if (stream) bus.connect(stream);
+  const notes = r.melody || [0, 4, 7, 9, 7, 4, 2, 4, 0, 2, 4, 7, 4, 2, 0, 0], tempo = r.tempo || 84, back = !r.song && (o.music || song) ? await tune(notes, tempo, song ? all : Math.min(all, 64 * 30 / tempo), song ? 1 : .16).catch(() => null) : null;
+  await within(document.fonts?.ready, 1500);
+  const heard = ctx.state === 'running', clock = () => heard ? ctx.currentTime : performance.now() / 1000;
+  const start = clock() + .15 - from, sound = (b: AudioBuffer | null | undefined, at: number, loop = false) => { if (!b || !heard || (!loop && at + b.duration <= from)) return; const now = ctx.currentTime, s = ctx.createBufferSource(); s.buffer = b; s.loop = loop; s.connect(bus); const late = Math.max(0, now - start - at); s.start(Math.max(now, start + at), loop ? late % b.duration : Math.min(late, b.duration)) };
+  sound(back, 0, !song); sound(r.song, 0); if (!live && !r.song) r.voices.forEach((b, i) => sound(b, times[i].t + .4));
+  let rec: MediaRecorder | null = null, broken = false, at = -1; const parts: Blob[] = []; let done = false, raf = 0, keep = true;
+  const awake = (navigator as { wakeLock?: { request: (t: string) => Promise<{ release: () => Promise<void> }> } }).wakeLock?.request('screen').catch(() => null);
+  const finish = () => { if (done) return; done = true; clearInterval(timer); cancelAnimationFrame(raf); void awake?.then(l => l?.release()).catch(() => {}); let shut = false; const close = () => { if (shut) return; shut = true; void ctx.close().catch(() => {}); const file = keep && rec && !broken && parts.length ? new Blob(parts, { type: rec.mimeType.split(';')[0] }) : undefined; o.end(file, keep && Boolean(rec) && !file?.size) }; if (rec && rec.state !== 'inactive') { rec.onstop = close; rec.stop(); setTimeout(close, 5000) } else close() };
+  const step = () => {
+    if (done) return; const t = Math.max(from, clock() - start);
+    if (live) { let k = times.findIndex(z => t < z.t + z.d); if (k < 0) k = times.length; if (k !== at && k < times.length) { at = k; const v = r.voices[k] || o.live?.()[k]; if (v) { r.voices[k] = v; times = timing(r); all = times[times.length - 1].t + times[times.length - 1].d; sound(v, times[k].t + .4) } } }
+    if (t >= all) { draw(x, r, times, all - .01); o.tick(all, all); finish(); return } draw(x, r, times, t); o.tick(t, all);
+  };
+  const loop = () => { step(); if (!done) raf = requestAnimationFrame(loop) }, began = Date.now();
+  // Animation frames stop in a hidden tab, so a slow timer keeps the recording going. A recorder that gives nothing is stopped early.
+  const timer = setInterval(() => { if (document.hidden) step(); if (rec && !parts.length && Date.now() - began > 8000) { broken = true; finish() } }, 200);
   draw(x, r, times, from);
-  if (stream) { const v = canvas.captureStream(30); rec = new MediaRecorder(new MediaStream([...v.getVideoTracks(), ...stream.stream.getAudioTracks()]), { mimeType: videoType(), videoBitsPerSecond: 3_500_000 }); rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }; rec.start(1000) }
+  if (stream) try { const v = canvas.captureStream(30); rec = new MediaRecorder(new MediaStream([...v.getVideoTracks(), ...stream.stream.getAudioTracks()]), { mimeType: o.type || videoType(), videoBitsPerSecond: 3_500_000 }); rec.ondataavailable = e => { if (e.data.size) parts.push(e.data) }; rec.onerror = () => { broken = true; finish() }; rec.start(1000) } catch (e) { done = true; clearInterval(timer); void awake?.then(l => l?.release()).catch(() => {}); void ctx.close().catch(() => {}); throw e }
   loop();
   return (cancel = true) => { keep = !cancel; finish() };
 }
