@@ -4,6 +4,5 @@ export type Slide = { stage: number; kind: 'title' | 'hook' | 'point' | 'terms' 
 export type About = { subject: string; grade: number; topic: string; section?: string; objective?: string; teacher?: string; school?: string; date?: string; minutes?: number };
 export const STAGES: [string, number][];
 export function normalizeCore(raw: unknown): Core;
-export function sheetOf(c: Core, o: About): string;
 export function slidesOf(c: Core, o: About): Slide[];
 export function gameOf(c: Core, o: About): GameSet;

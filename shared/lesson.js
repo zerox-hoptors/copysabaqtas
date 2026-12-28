@@ -14,22 +14,11 @@ export function normalizeCore(raw) {
   if (empty.length) throw Error('Толық емес: ' + empty.join(', '));
   return core;
 }
-const ABC = 'ABCD', lines = a => a.filter(Boolean).join('\n');
+const lines = a => a.filter(Boolean).join('\n');
 const LEVEL = { A: 'А деңгейі', B: 'В деңгейі', C: 'С деңгейі' };
 /** The parts of a lesson with their share of the time; the plan and the board use the same ones. */
 export const STAGES = [['Сабақтың басы', 5], ['Жаңа білім', 13], ['Топтық жұмыс', 8], ['Жеке жұмыс', 9], ['Білімді тексеру', 5], ['Сабақтың соңы', 5]];
 
-/** The same order every time, but not the order of the answers. */
-const mixed = (n, seed) => { const a = Array.from({ length: n }, (_, i) => i); let h = seed + 3; for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) & 0x7fffffff; const j = h % (i + 1);[a[i], a[j]] = [a[j], a[i]] } return a.every((x, i) => x === i) ? a.reverse() : a };
-export function sheetOf(c, o) {
-  const terms = c.terms.slice(0, 6), at = mixed(terms.length, o.topic.length), quiz = c.questions.slice(-5), max = terms.length + c.tasks.reduce((s, t) => s + t.steps.length, 0) + quiz.length, line = '_'.repeat(64);
-  return ['# Жұмыс парағы', '', `**${o.topic}**`, '', `${o.subject}, ${o.grade}-сынып`, '', 'Аты-жөні: ______________________  Күні: __________', '',
-    `## 1. Сәйкестендіріңіз [${terms.length}]`, '', '| Ұғым | Жауабы | Анықтамасы |', '| --- | --- | --- |', ...terms.map((t, i) => `| ${i + 1}. ${t[0]} | ____ | ${ABC[i] || 'EFGH'[i - 4]}) ${terms[at[i]][1]} |`), '',
-    '## 2. Тапсырмаларды орындаңыз', '', ...c.tasks.flatMap((t, i) => [`**${i + 1}-тапсырма** (${LEVEL[t.level]}) [${t.steps.length}]`, '', ...t.text.split('\n').filter(Boolean).flatMap(x => [x, '']), line, '', line, '', line, '']),
-    `## 3. Дұрыс жауапты таңдаңыз [${quiz.length}]`, '', ...quiz.flatMap((q, i) => [`**${i + 1}.** ${q.q}`, '', q.options.map((x, k) => `${ABC[k]}) ${x}`).join('    '), '']),
-    `Барлығы: ____ / ${max}`, '', '## Жауап кілті (мұғалімге)', '', '| Тапсырма | Дұрыс жауап |', '| --- | --- |', `| Сәйкестендіру | ${terms.map((_, i) => `${i + 1}–${'ABCDEFGH'[at.indexOf(i)]}`).join(', ')} |`,
-    ...c.tasks.map((t, i) => `| ${i + 1}-тапсырма | ${t.answer.replace(/\n+/g, '<br>')}<br>Дескриптор: ${t.steps.join('; ')} |`), `| Тест | ${quiz.map((q, i) => `${i + 1}–${ABC[q.answer]}`).join(', ')} |`].join('\n');
-}
 /** Slides for the board, for the preview and for PowerPoint. `answer` stays hidden until the teacher opens it. */
 export function slidesOf(c, o) {
   const s = (stage, kind, title, x = {}) => ({ stage, kind, title, ...x });
