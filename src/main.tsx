@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client';
 import { BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
 import { App, call, go, next, useRoute, type Status, type User } from './api';
 import { Avatar, Logo, Note, Spin, Open } from './ui';
-import { Landing, Login, Register } from './pages/Landing';
+import { Forgot, Landing, Login, Register } from './pages/Landing';
 import { Dashboard } from './pages/Home';
 import { Arena } from './pages/Games';
 import { Host, Join } from './pages/Live';
@@ -49,8 +49,8 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'register', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books'].includes(page);
-  useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register')) go(next()) }, [user, page, open2]);
+  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books'].includes(page);
+  useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page, open2]);
 
   let view;
   if (page === 'join') view = <Join key={id} code={id || ''} />;
@@ -65,7 +65,7 @@ function Root() {
   else if (!user && ['labs', 'lab', 'ubt', 'olymp'].includes(page)) view = <Open>{page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : <OlympPage first={id} />}</Open>;
   else if (!user && page === 'year') view = <Open><YearPage g={id} s={sub} /></Open>;
   else if (!user && page === 'books') view = <Open><BooksPage g={id} /></Open>;
-  else if (!user) view = page === 'register' ? <Register invite={id} /> : <Login />;
+  else if (!user) view = page === 'register' ? <Register invite={id} /> : page === 'forgot' ? <Forgot /> : <Login />;
   else if (page === 'quest') view = <Suspense fallback={<Spin />}><Quest key={id} id={id} /></Suspense>;
   else if (page === 'live') view = <Host key={id} id={id} />;
   else {

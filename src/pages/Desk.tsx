@@ -5,6 +5,7 @@ import { Field, Note, Spin } from '../ui';
 import { costOf, GRADES, PERIODS, ROWS, type Period, type Tariff } from '../../shared/price.js';
 import { tenge } from './Price';
 import { Promos } from './Promos';
+import { MailBox } from './MailBox';
 import { TelegramBox } from './TelegramBox';
 
 type Report = { joined: number; came: number; back: number; ai: number; aiUsers: number; paid: number; money: number; promo: number; games: number; payments: number; letters: number; teachers: number; open: number; first: string | null; ai_keys: Record<string, boolean> };
@@ -22,7 +23,7 @@ export function Overview({ open }: { open: (tab: 'pay' | 'mail') => void }) {
       <p className="money"><b>{tenge(r.money)}</b><span>осы кезеңде расталған төлем{r.promo > 0 && `, ${r.promo} рет промокодпен`}</span></p>
       <ul className="funnel">{rows.map(([n, v]) => <li key={n}><span>{n}</span><i><em style={{ width: 100 * v / top + '%' }} /></i><b>{v}</b></li>)}</ul>
       <p className="sub">Барлығы {r.teachers} мұғалім тіркелген, {r.open} мұғалімнің жазылымы ашық. ЖИ {r.ai} рет қолданылды, тірі жарыс {r.games} рет өтті.{r.first && ` Кіру есебі ${r.first.split('-').reverse().join('.')} күнінен бері жүргізіледі.`}</p></section>
-    <TelegramBox /><section className="aikeys"><h2>ЖИ қызметтері</h2><p className="sub">Осы ретпен сұралады: біріншісінің лимиті бітсе, келесісі жауап береді.</p><ul>{KEYS.map(([k, n, v]) => <li key={k} className={r.ai_keys[k] ? 'on' : ''}><b>{n}</b><span>{r.ai_keys[k] ? 'Кілті қосылған' : `Кілті жоқ: ${v}`}</span></li>)}</ul></section></>;
+    <TelegramBox /><MailBox /><section className="aikeys"><h2>ЖИ қызметтері</h2><p className="sub">Осы ретпен сұралады: біріншісінің лимиті бітсе, келесісі жауап береді.</p><ul>{KEYS.map(([k, n, v]) => <li key={k} className={r.ai_keys[k] ? 'on' : ''}><b>{n}</b><span>{r.ai_keys[k] ? 'Кілті қосылған' : `Кілті жоқ: ${v}`}</span></li>)}</ul></section></>;
 }
 /** One conversation, the same for the teacher and the administrator. */
 export function Talk({ list, left, send, hint }: { list: Letter[]; left: 0 | 1; send: (text: string) => Promise<void>; hint: string }) {

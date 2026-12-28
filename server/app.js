@@ -10,6 +10,8 @@ import { openGrades, payAdmin, payTeacher } from './pay.js';
 import { desk, letters, settings, visited } from './desk.js';
 import { journal } from './journal.js';
 import { cameFrom, invites } from './invite.js';
+import { forgot } from './forgot.js';
+import { mailReady, send } from './mail.js';
 import { telegramAdmin } from './telegram.js';
 import { extraOpen, extraUser } from './extra.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
@@ -55,7 +57,7 @@ export async function api(req, env, db) {
   if (method !== 'GET' && origin && (!URL.canParse(origin) || new URL(origin).host !== url.host)) return err('Сұраныс басқа сайттан келді.', 403);
 
   const adminEmail = cut(env.ADMIN_EMAIL, 150).toLowerCase(), adminPassword = env.ADMIN_PASSWORD || '';
-  if (at('GET', 'status')) return json({ db: Boolean(db), ai: aiReady(env), admin: Boolean(adminEmail && adminPassword), ...(db ? await settings(db) : {}) });
+  if (at('GET', 'status')) return json({ db: Boolean(db), ai: aiReady(env), mail: mailReady(env), admin: Boolean(adminEmail && adminPassword), ...(db ? await settings(db) : {}) });
   if (!db) return err('Дерекқор қосылмаған: TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN мәндерін тексеріңіз.', 503);
 
   let body = {};
@@ -117,6 +119,8 @@ export async function api(req, env, db) {
     if (block) return err(`Аккаунтыңыз бұғатталған.${block.why ? ` Себебі: ${block.why}` : ''} Сұрақ болса, әкімшіге хабарласыңыз.`, 403);
     return enter(found.id, now, ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now]);
   }
+  const again = await forgot({ env, db, method, path, body, ip, allow, adminEmail, hash: hashPassword, digest });
+  if (again) return json(again.body, again.status);
   if (at('POST', 'requests')) {
     const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), phone = cut(body.phone, 30);
     if (!name || !isEmail(email) || phone.replace(/\D/g, '').length < 10) return err('Аты-жөніңізді, email мен телефон нөмірін толық жазыңыз.');
@@ -178,10 +182,16 @@ export async function api(req, env, db) {
   }
 
   // ---- administrator only ----
-  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/promos', '/api/telegram', '/api/access', '/api/role'].includes(path) || path.startsWith('/api/desk/')) {
+  if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/promos', '/api/telegram', '/api/mail', '/api/access', '/api/role'].includes(path) || path.startsWith('/api/desk/')) {
     if (!admin) return err('Бұл бөлім тек әкімшіге ашық.', 403);
     const done = path === '/api/telegram' ? await telegramAdmin({ env, db, method, body, user }) : await payAdmin({ db, method, path, body, q });
     if (done) return json(done.body, done.status);
+    if (at('POST', 'mail')) {
+      if (!mailReady(env)) return err('Алдымен Vercel-ге GMAIL_USER мен GMAIL_APP_PASSWORD қосыңыз.', 503);
+      if (!await allow('mail-test', 10, 3_600_000)) return err('Сынақ хат тым көп жіберілді. Бір сағаттан кейін қайталаңыз.', 429);
+      const wrong = await send(env, cut(env.GMAIL_USER, 150), 'Сынақ хат', 'Хат жіберу істеп тұр. Енді мұғалім құпиясөзін ұмытса, код поштасына келеді.');
+      return wrong ? err(wrong, 502) : json({ ok: true });
+    }
     if (at('GET', 'stats')) return json(await db.first("SELECT (SELECT COUNT(*) FROM users WHERE role<>'admin') teachers,(SELECT COUNT(*) FROM lessons) lessons,(SELECT COUNT(*) FROM requests WHERE status='new') requests,(SELECT COUNT(*) FROM orders WHERE status='sent') payments,(SELECT COUNT(*) FROM letters WHERE mine=1 AND seen=0) letters"));
     if (at('GET', 'requests')) return json({ requests: await db.all("SELECT * FROM requests ORDER BY CASE status WHEN 'new' THEN 0 ELSE 1 END,created DESC LIMIT 200") });
     if (at('PATCH', 'requests')) { await db.run('UPDATE requests SET status=? WHERE id=?', body.status === 'rejected' ? 'rejected' : 'new', cut(body.id, 60)); return json({ ok: true }) }
@@ -203,7 +213,7 @@ export async function api(req, env, db) {
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');
-      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['orders', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
+      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
       return json({ ok: true });
     }
     if (at('POST', 'users') || at('PATCH', 'users')) {

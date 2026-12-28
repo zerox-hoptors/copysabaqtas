@@ -40,7 +40,7 @@ export function Landing() {
       <Picker action={grades => <button className="btn gold" disabled={!grades.length} onClick={() => { const to = 'price' + (grades.length === 1 ? '/' + grades[0] : ''); if (user) return go(to); sessionStorage.setItem('want', to); go('register') }}>Жазылу</button>} /></div></section>
     <Faq />
     {!user && <section id="apply" className="apply"><div className="band"><div><h2>Аккаунт ашыңыз, тегін</h2><p>Бір минут кетеді. ҚМЖ-ға аты-жөніңіз бен мектебіңіз өзі жазылады, кестеңіз сақталады, ЖИ көмекшісі ашылады.</p><img src={art('books')} alt="" loading="lazy" width="800" height="600" /></div><SignUp /></div></section>}
-    <footer><div className="band"><Logo /><p>ЖИ дайындаған мазмұнды сабаққа қолданар алдында тексеріп шығыңыз.</p><a href="#/login">Кіру</a></div></footer></div>;
+    <footer><div className="band"><Logo /><p>ЖИ дайындаған мазмұнды сабаққа қолданар алдында тексеріп шығыңыз.</p><span className="legal"><a href="/privacy.html">Құпиялылық</a> <a href="/terms.html">Пайдалану шарты</a> <a href="/refund.html">Ақша қайтару</a></span><a href="#/login">Кіру</a></div></footer></div>;
 }
 const PAPERS = [['ҚМЖ', 'Әр тақырыпқа дайын, тегін. Барысы, саралауы, үй тапсырмасы мен қосымшалары толтырылған.', 'lessons', 'plan'], ['ҚТЖ', 'Бүкіл жылға, күндерімен. Аккаунтсыз да жасап, Word қылып аласыз.', 'year', 'globe'], ['БЖБ мен ТЖБ', 'Тапсырма, дескриптор, балл кестесі және жауап кілті.', 'lesson/8-13-b31', 'exam'], ['Оқулықтар', '2026 жылғы жаңа кітаптармен бірге министрлік бекіткен тізім.', 'books', 'books']] as const;
 const Papers = () => <section className="band papers"><h2>Мұғалімнің қағаз жұмысы</h2><ul>{PAPERS.map(([n, text, to, pic]) => <li key={n}><a href={'#/' + to}><img src={art(pic)} alt="" loading="lazy" width="800" height="600" /><div><h3>{n}</h3><p>{text}</p></div></a></li>)}</ul></section>;
@@ -71,7 +71,7 @@ function SignUp() {
     <Field label="Аты-жөніңіз"><input required maxLength={100} autoComplete="name" value={f.name} onChange={on('name')} /></Field><Field label="Email"><input required type="email" maxLength={150} autoComplete="username" value={f.email} onChange={on('email')} /></Field>
     <Field label="Құпиясөз" hint="Кемінде 8 таңба."><input required type="password" minLength={8} maxLength={200} autoComplete="new-password" value={f.password} onChange={on('password')} /></Field>
     <SubjectsPick label="Пәндеріңіз (міндетті емес)" value={f.subject} set={subject => setF({ ...f, subject })} /><Field label="Мектеп (міндетті емес)"><input maxLength={150} value={f.school} onChange={on('school')} /></Field>
-    {error && <Note bad>{error}</Note>}<button className="btn" disabled={busy}>{busy ? 'Ашылуда…' : 'Аккаунт ашу'}</button></form>;
+    {error && <Note bad>{error}</Note>}<p className="agree">Аккаунт ашсаңыз, <a href="/terms.html" target="_blank" rel="noopener">пайдалану шарты</a> мен <a href="/privacy.html" target="_blank" rel="noopener">құпиялылық саясатына</a> келісесіз.</p><button className="btn" disabled={busy}>{busy ? 'Ашылуда…' : 'Аккаунт ашу'}</button></form>;
 }
 const Wall = () => <div className="wall"><a href="#/"><Logo /></a><Clock /><p>{DAYS[weekday(isoOf(new Date()))]}, {dayName(isoOf(new Date()))}</p></div>;
 /** A colleague's link carries their code; it is kept until the account is opened. */
@@ -80,8 +80,23 @@ export function Register({ invite }: { invite?: string }) {
   return <div className="login"><Wall /><div className="signup"><h1>Аккаунт ашу</h1><SignUp /><p>Аккаунтыңыз бар ма? <a href="#/login">Кіріңіз</a></p></div></div>;
 }
 export function Login() {
-  const { reload, status } = useApp(), [email, setEmail] = useState(''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const { reload, status } = useApp(), [email, setEmail] = useState(() => sessionStorage.getItem('mail') || ''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   return <div className="login"><Wall /><form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await call('POST', 'login', { email, password }); await reload() } catch (x) { setError((x as Error).message) } setBusy(false) }}>
     <h1>Кіру</h1><Field label="Логин (email)"><input required type="email" autoComplete="username" autoFocus value={email} onChange={e => setEmail(e.target.value)} /></Field><Field label="Құпиясөз"><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
-    {error && <Note bad>{error}</Note>}{!status.admin && <Note>Әкімші аккаунты әлі бапталмаған: серверге ADMIN_EMAIL мен ADMIN_PASSWORD енгізу керек.</Note>}<button className="btn" disabled={busy}>{busy ? 'Тексерілуде…' : 'Кіру'}</button><p>Аккаунт жоқ па? <a href="#/register">Тегін ашыңыз</a></p></form></div>;
+    {error && <Note bad>{error}</Note>}{!status.admin && <Note>Әкімші аккаунты әлі бапталмаған: серверге ADMIN_EMAIL мен ADMIN_PASSWORD енгізу керек.</Note>}<button className="btn" disabled={busy}>{busy ? 'Тексерілуде…' : 'Кіру'}</button><p><a href="#/forgot">Құпиясөзді ұмыттыңыз ба?</a></p><p>Аккаунт жоқ па? <a href="#/register">Тегін ашыңыз</a></p></form></div>;
+}
+/** The code comes to the teacher's own mailbox; with it they choose a new password and are let in at once. */
+export function Forgot() {
+  const { reload, status, toast } = useApp(), [email, setEmail] = useState(() => sessionStorage.getItem('mail') || ''), [sent, setSent] = useState(false), [code, setCode] = useState(''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false), [wait, setWait] = useState(0);
+  useEffect(() => { if (wait < 1) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t) }, [wait]);
+  const run = async (f: () => Promise<void>) => { setBusy(true); setError(''); try { await f() } catch (x) { setError((x as Error).message) } setBusy(false) };
+  const ask = () => run(async () => { await call('POST', 'forgot', { email }); sessionStorage.setItem('mail', email); setSent(true); setCode(''); setWait(60) });
+  const finish = () => run(async () => { await call('POST', 'reset', { email, code, password }); toast('Құпиясөз ауысты'); try { await call('POST', 'login', { email, password }); await reload() } catch (x) { toast((x as Error).message, true); go('login') } });
+  return <div className="login"><Wall /><form onSubmit={e => { e.preventDefault(); void (sent ? finish() : ask()) }}><h1>Құпиясөзді қалпына келтіру</h1>
+    {!sent ? <><p>Тіркелген поштаңызды (Gmail) жазыңыз. Оған 6 таңбалы код жібереміз.</p><Field label="Email"><input required type="email" maxLength={150} autoComplete="username" autoFocus value={email} onChange={e => setEmail(e.target.value.trim())} /></Field></>
+      : <><p role="status"><b>{email}</b> поштасына код жіберілді. Көрінбесе, «Спам» бөлімін қараңыз. Код 15 минут жарамды.</p><Field label="Хаттағы код"><input required className="code6" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" title="6 сан" maxLength={6} autoFocus value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></Field><input type="text" hidden readOnly autoComplete="username" value={email} /><Field label="Жаңа құпиясөз" hint="Кемінде 8 таңба."><input required type="password" minLength={8} maxLength={200} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></Field></>}
+    {error && <Note bad>{error}</Note>}{status.mail === false && <Note>Хат жіберу әлі қосылмаған. Әкімшіге хабарласыңыз, ол жаңа құпиясөз қойып береді.</Note>}
+    <button className="btn" disabled={busy || status.mail === false}>{busy ? 'Күте тұрыңыз…' : sent ? 'Құпиясөзді ауыстыру' : 'Код жіберу'}</button>
+    {sent && <div className="row"><button type="button" className="btn plain" disabled={busy || wait > 0} onClick={() => void ask()}>{wait > 0 ? `Қайта жіберу: ${wait} с` : 'Кодты қайта жіберу'}</button><button type="button" className="btn plain" onClick={() => { setSent(false); setError('') }}>Басқа пошта</button></div>}
+    <p><a href="#/login">Кіру бетіне қайту</a></p></form></div>;
 }
