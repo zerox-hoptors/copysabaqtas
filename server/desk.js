@@ -46,7 +46,7 @@ export async function desk({ env, db, method, path, body, q, user, root }) {
       ["SELECT COUNT(DISTINCT CASE WHEN amount>0 THEN user_id END) paid,COALESCE(SUM(amount),0) money,COUNT(CASE WHEN promo<>'' THEN 1 END) promo FROM orders WHERE status='paid' AND decided>=?", since],
       ["SELECT (SELECT COUNT(*) FROM live WHERE created>=?) games,(SELECT COUNT(*) FROM orders WHERE status='sent') payments,(SELECT COUNT(*) FROM letters WHERE mine=1 AND seen=0) letters,(SELECT COUNT(*) FROM users WHERE role<>'admin') teachers,(SELECT COUNT(DISTINCT user_id) FROM access WHERE until>?) open,(SELECT MIN(day) FROM visits) first", since, Date.now()],
     ]);
-    return ok({ ...a, ...b, ...c, ...w, ai_keys: Object.fromEntries(Object.entries(keysOf(env)).map(([k, v]) => [k, Boolean(v)])) });
+    return ok({ root, ...a, ...b, ...c, ...w, ai_keys: Object.fromEntries(Object.entries(keysOf(env)).map(([k, v]) => [k, Boolean(v)])) });
   }
   if (at('GET', 'settings')) return ok(await settings(db));
   if (at('POST', 'prices')) {

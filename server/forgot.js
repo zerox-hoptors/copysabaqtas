@@ -2,9 +2,10 @@
 import { cut, fail, ok } from './live.js';
 import { mailReady, send } from './mail.js';
 
-const LIFE = 15 * 60_000, TRIES = 5, HOUR = 3_600_000, NAME = 'Sabaq-time';
-const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
-const sixDigits = () => { for (;;) { const n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n < 4_294_000_000) return String(n % 1_000_000).padStart(6, '0') } };
+export const LIFE = 15 * 60_000, TRIES = 5;
+const HOUR = 3_600_000, NAME = 'Sabaq-time';
+export const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
+export const sixDigits = () => { for (;;) { const n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n < 4_294_000_000) return String(n % 1_000_000).padStart(6, '0') } };
 
 export async function forgot({ env, db, method, path, body, ip, allow, adminEmail, hash, digest }) {
   if (method !== 'POST' || !['/api/forgot', '/api/forgot-code', '/api/reset'].includes(path)) return null;

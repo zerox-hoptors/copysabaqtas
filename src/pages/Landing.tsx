@@ -65,13 +65,28 @@ function jump(e: React.MouseEvent<HTMLAnchorElement>) { e.preventDefault(); docu
 
 /** Anybody opens an account at once; nobody has to wait for the administrator. */
 function SignUp() {
-  const { reload } = useApp(), [f, setF] = useState({ name: '', email: '', password: '', school: '', subject: '' }), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const { reload } = useApp(), [f, setF] = useState({ name: '', email: '', password: '', school: '', subject: '' }), [code, setCode] = useState<string | null>(null), [wait, setWait] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const on = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  return <form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await call('POST', 'register', { ...f, invite: sessionStorage.getItem('invite') || undefined }); sessionStorage.removeItem('invite'); await reload(); go(next()) } catch (x) { setError((x as Error).message); setBusy(false) } }}>
+  useEffect(() => { if (wait < 1) return; const t = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(t) }, [wait]);
+  /** Without a code it asks for a letter; the account opens when the code from the letter comes back. */
+  const send = async (code?: string) => {
+    setBusy(true); setError('');
+    try {
+      const r = await call<{ wait?: boolean }>('POST', 'register', { ...f, code, invite: sessionStorage.getItem('invite') || undefined });
+      if (r.wait) { setCode(''); setWait(60) } else { sessionStorage.removeItem('invite'); await reload(); return go(next()) }
+    } catch (x) { setError((x as Error).message) }
+    setBusy(false);
+  };
+  if (code !== null) return <form onSubmit={e => { e.preventDefault(); void send(code) }}>
+    <p role="status" className="wide"><b>{f.email}</b> поштасына 6 таңбалы код жіберілді. Көрінбесе, «Спам» бөлімін қараңыз. Код 15 минут жарамды.</p>
+    <Field label="Хаттағы код"><input required className="code6" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" title="6 сан" maxLength={6} autoFocus value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></Field>
+    {error && <Note bad>{error}</Note>}<button className="btn" disabled={busy}>{busy ? 'Тексерілуде…' : 'Растап, аккаунт ашу'}</button>
+    <div className="row wide"><button type="button" className="btn plain" disabled={busy || wait > 0} onClick={() => void send()}>{wait > 0 ? `Қайта жіберу: ${wait} с` : 'Кодты қайта жіберу'}</button><button type="button" className="btn plain" onClick={() => { setCode(null); setError('') }}>Email-ді түзету</button></div></form>;
+  return <form onSubmit={async e => { e.preventDefault(); void send(code ?? undefined) }}>
     <Field label="Аты-жөніңіз"><input required maxLength={100} autoComplete="name" value={f.name} onChange={on('name')} /></Field><Field label="Email"><input required type="email" maxLength={150} autoComplete="username" value={f.email} onChange={on('email')} /></Field>
     <Field label="Құпиясөз" hint="Кемінде 8 таңба."><input required type="password" minLength={8} maxLength={200} autoComplete="new-password" value={f.password} onChange={on('password')} /></Field>
     <SubjectsPick label="Пәндеріңіз (міндетті емес)" value={f.subject} set={subject => setF({ ...f, subject })} /><Field label="Мектеп (міндетті емес)"><input maxLength={150} value={f.school} onChange={on('school')} /></Field>
-    {error && <Note bad>{error}</Note>}<p className="agree">Аккаунт ашсаңыз, <a href="/terms.html" target="_blank" rel="noopener">пайдалану шарты</a> мен <a href="/privacy.html" target="_blank" rel="noopener">құпиялылық саясатына</a> келісесіз.</p><button className="btn" disabled={busy}>{busy ? 'Ашылуда…' : 'Аккаунт ашу'}</button></form>;
+    {error && <Note bad>{error}</Note>}<p className="agree">Аккаунт ашсаңыз, <a href="/terms.html" target="_blank" rel="noopener">пайдалану шарты</a> мен <a href="/privacy.html" target="_blank" rel="noopener">құпиялылық саясатына</a> келісесіз.</p><button className="btn" disabled={busy}>{busy ? 'Күте тұрыңыз…' : 'Аккаунт ашу'}</button></form>;
 }
 const Wall = () => <div className="wall"><a href="#/"><Logo /></a><Clock /><p>{DAYS[weekday(isoOf(new Date()))]}, {dayName(isoOf(new Date()))}</p></div>;
 /** A colleague's link carries their code; it is kept until the account is opened. */

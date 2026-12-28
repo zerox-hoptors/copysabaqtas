@@ -10,6 +10,8 @@ import { openGrades, payAdmin, payTeacher } from './pay.js';
 import { desk, letters, settings, visited } from './desk.js';
 import { journal } from './journal.js';
 import { cameFrom, invites } from './invite.js';
+import { backup } from './backup.js';
+import { checkMail } from './join.js';
 import { forgot } from './forgot.js';
 import { mailReady, send } from './mail.js';
 import { telegramAdmin } from './telegram.js';
@@ -93,14 +95,16 @@ export async function api(req, env, db) {
     const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), password = String(body.password || ''), id = crypto.randomUUID(), now = Date.now();
     if (!name || !isEmail(email)) return err('Аты-жөніңіз бен email-ді дұрыс жазыңыз.');
     if (password.length < 8 || password.length > 200) return err('Құпиясөз кемінде 8 таңба болуы керек.');
+    // The administrator's address is never given away, even before their first login.
+    const taken = () => err('Бұл email тіркелген. «Кіру» бетінен кіріңіз.', 409);
+    if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
+    const mail = await checkMail({ env, db, name, email, given: body.code, ip, allow, hash: hashPassword, digest });
+    if (mail) return mail.wait ? json({ wait: true }) : err(mail.error, mail.status);
     // A whole school may sit behind one address.
     if (!await allow('register:' + ip, 40, 3_600_000)) return err('Бұл желіден тым көп аккаунт ашылды. Бір сағаттан кейін қайталаңыз.', 429);
-    const taken = () => err('Бұл email тіркелген. «Кіру» бетінен кіріңіз.', 409);
-    // The administrator's address is never given away, even before their first login.
-    if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
     const r = await db.run("INSERT INTO users(id,email,name,password,role,created) VALUES(?,?,?,?,'teacher',?) ON CONFLICT DO NOTHING", id, email, name, await hashPassword(password), now);
     if (!r.rowsAffected) return taken();
-    return enter(id, now, ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), joinSubjects(body.subject)], ...(body.invite ? [cameFrom(body.invite, id, now)] : []));
+    return enter(id, now, ['DELETE FROM joins WHERE email=?', email], ["INSERT INTO profiles(user_id,school,subject,photo) VALUES(?,?,?,'')", id, cut(body.school, 150), joinSubjects(body.subject)], ...(body.invite ? [cameFrom(body.invite, id, now)] : []));
   }
   if (at('POST', 'login')) {
     const email = cut(body.email, 150).toLowerCase(), password = String(body.password || '').slice(0, 200), now = Date.now(), key = `login:${ip}:${email}`;
@@ -198,6 +202,7 @@ export async function api(req, env, db) {
     if (at('DELETE', 'requests')) { await db.run('DELETE FROM requests WHERE id=?', cut(body.id, 60)); return json({ ok: true }) }
     // The main administrator is the one from the server secrets, else the oldest one. Only they appoint others and touch their accounts.
     const root = (await db.first("SELECT id FROM users WHERE role='admin' ORDER BY email=? DESC,created LIMIT 1", adminEmail))?.id, main = user.id === root;
+    if (at('GET', 'desk/backup')) { if (!main) return err('Көшірмені тек бас әкімші алады.', 403); const r = await backup(db, q); return json(r.body, r.status) }
     const done2 = await desk({ env, db, method, path, body, q, user, root });
     if (done2) return json(done2.body, done2.status);
     if (at('POST', 'role')) {

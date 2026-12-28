@@ -2,6 +2,8 @@
 import nodemailer from 'nodemailer';
 
 const NAME = 'Sabaq-time';
+/** What the teacher reads when their address itself is refused. */
+export const BAD_ADDRESS = 'Бұл поштаға хат жетпейді. Email-ді қатесіз жазғаныңызды тексеріңіз.';
 export const mailReady = env => Boolean(env.sendMail || (env.GMAIL_USER && env.GMAIL_APP_PASSWORD));
 /** Returns an empty string when the letter has gone, or words about what went wrong. */
 export async function send(env, to, subject, text) {
@@ -14,6 +16,7 @@ export async function send(env, to, subject, text) {
     return '';
   } catch (e) {
     console.warn('Mail failed', e?.code || e?.name);
+    if (e?.code === 'EENVELOPE') return BAD_ADDRESS;
     return e?.code === 'EAUTH' ? 'Gmail кілті қате: GMAIL_USER мен GMAIL_APP_PASSWORD мәндерін тексеріңіз.' : 'Хат жіберілмеді. Біраздан кейін қайталаңыз.';
   }
 }

@@ -5,17 +5,18 @@ import { Field, Note, Spin } from '../ui';
 import { costOf, GRADES, PERIODS, ROWS, type Period, type Tariff } from '../../shared/price.js';
 import { tenge } from './Price';
 import { Promos } from './Promos';
+import { BackupBox } from './BackupBox';
 import { MailBox } from './MailBox';
 import { TelegramBox } from './TelegramBox';
 
-type Report = { joined: number; came: number; back: number; ai: number; aiUsers: number; paid: number; money: number; promo: number; games: number; payments: number; letters: number; teachers: number; open: number; first: string | null; ai_keys: Record<string, boolean> };
+type Report = { root: string; joined: number; came: number; back: number; ai: number; aiUsers: number; paid: number; money: number; promo: number; games: number; payments: number; letters: number; teachers: number; open: number; first: string | null; ai_keys: Record<string, boolean> };
 export type Letter = { id: string; mine: number; text: string; created: number };
 const TERMS = [[1, 'Бүгін'], [7, '7 күн'], [30, '30 күн'], [0, 'Барлығы']] as const, KEYS = [['gemini', 'Gemini', 'GEMINI_API_KEY'], ['groq', 'Groq', 'GROQ_API_KEY'], ['openrouter', 'OpenRouter', 'OPENROUTE_API_KEY'], ['openai', 'OpenAI', 'OPENAI_API_KEY']];
 const time = (t: number) => new Date(t).toLocaleString('kk-KZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 /** What waits for a decision and how the site is doing. */
 export function Overview({ open }: { open: (tab: 'pay' | 'mail') => void }) {
-  const [days, setDays] = useState<number>(7), { data: r, error } = useLoad<Report>('desk/report?days=' + days);
+  const { user } = useApp(), [days, setDays] = useState<number>(7), { data: r, error } = useLoad<Report>('desk/report?days=' + days);
   if (error) return <Note bad>{error}</Note>; if (!r) return <Spin />;
   const rows = [['Жаңа тіркелген', r.joined], ['Сайтқа кірген', r.came], ['Кемінде екі күн кірген', r.back], ['ЖИ қолданған', r.aiUsers], ['Жазылым төлеген', r.paid]] as const, top = Math.max(1, ...rows.map(x => x[1]));
   return <><section className="todo"><h2>Шешім күтіп тұр</h2>{r.payments + r.letters ? <div className="row">{r.payments > 0 && <button className="btn" onClick={() => open('pay')}><CreditCard size={18} />{r.payments} төлемді тексеру</button>}{r.letters > 0 && <button className="btn" onClick={() => open('mail')}><Mail size={18} />{r.letters} жаңа хат</button>}</div> : <p>Бәрі реттелген, күтіп тұрған іс жоқ.</p>}</section>
@@ -23,7 +24,7 @@ export function Overview({ open }: { open: (tab: 'pay' | 'mail') => void }) {
       <p className="money"><b>{tenge(r.money)}</b><span>осы кезеңде расталған төлем{r.promo > 0 && `, ${r.promo} рет промокодпен`}</span></p>
       <ul className="funnel">{rows.map(([n, v]) => <li key={n}><span>{n}</span><i><em style={{ width: 100 * v / top + '%' }} /></i><b>{v}</b></li>)}</ul>
       <p className="sub">Барлығы {r.teachers} мұғалім тіркелген, {r.open} мұғалімнің жазылымы ашық. ЖИ {r.ai} рет қолданылды, тірі жарыс {r.games} рет өтті.{r.first && ` Кіру есебі ${r.first.split('-').reverse().join('.')} күнінен бері жүргізіледі.`}</p></section>
-    <TelegramBox /><MailBox /><section className="aikeys"><h2>ЖИ қызметтері</h2><p className="sub">Осы ретпен сұралады: біріншісінің лимиті бітсе, келесісі жауап береді.</p><ul>{KEYS.map(([k, n, v]) => <li key={k} className={r.ai_keys[k] ? 'on' : ''}><b>{n}</b><span>{r.ai_keys[k] ? 'Кілті қосылған' : `Кілті жоқ: ${v}`}</span></li>)}</ul></section></>;
+    <TelegramBox /><MailBox />{user?.id === r.root && <BackupBox />}<section className="aikeys"><h2>ЖИ қызметтері</h2><p className="sub">Осы ретпен сұралады: біріншісінің лимиті бітсе, келесісі жауап береді.</p><ul>{KEYS.map(([k, n, v]) => <li key={k} className={r.ai_keys[k] ? 'on' : ''}><b>{n}</b><span>{r.ai_keys[k] ? 'Кілті қосылған' : `Кілті жоқ: ${v}`}</span></li>)}</ul></section></>;
 }
 /** One conversation, the same for the teacher and the administrator. */
 export function Talk({ list, left, send, hint }: { list: Letter[]; left: 0 | 1; send: (text: string) => Promise<void>; hint: string }) {
