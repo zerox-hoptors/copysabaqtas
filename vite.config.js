@@ -10,7 +10,6 @@ export default defineConfig({
     transformIndexHtml: () => [
       ...(site ? [{ tag: 'link', attrs: { rel: 'canonical', href: site + '/' } }, { tag: 'meta', attrs: { property: 'og:url', content: site + '/' } }] : []),
       ...[['og:image', site + '/og.jpg'], ['og:image:width', '1200'], ['og:image:height', '630']].map(([property, content]) => ({ tag: 'meta', attrs: { property, content } })),
-      ...(process.env.GOOGLE_SITE_VERIFICATION ? [{ tag: 'meta', attrs: { name: 'google-site-verification', content: process.env.GOOGLE_SITE_VERIFICATION } }] : []),
     ],
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => { const url = decodeURI((req.url || '').split('?')[0]).slice(1).replace(/^sabaq\/?$/, 'sabaq/index.html'), page = url.startsWith('sabaq/') && (await pages('')).find(([u]) => u === url); if (!page) return next(); res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.end(page[1]) });

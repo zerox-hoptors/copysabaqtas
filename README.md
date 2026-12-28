@@ -38,7 +38,6 @@ Project → Settings → Environment Variables:
 | `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTE_API_KEY`, `OPENAI_API_KEY` | ЖИ, біреуі жеткілікті. Осы ретпен сұралады: біреуінің лимиті бітсе, келесісі жауап береді. Сурет, видео және дауыс Groq пен OpenRouter-де жоқ |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Құпиясөзін ұмытқан мұғалімге код жіберетін Gmail және оның 16 әріптік қолданба құпиясөзі (екі қадамды растау керек) |
 | `SITE_URL` | Міндетті емес: сайт картасы мен WhatsApp суретіне арналған адрес. Бос болса, Vercel-дегі негізгі домен алынады |
-| `GOOGLE_SITE_VERIFICATION` | Міндетті емес: Google Search Console растау коды |
 | `TELEGRAM_BOT_TOKEN` | Төлем туралы Telegram хабар (міндетті емес) |
 
 Енгізген соң Redeploy жасаңыз. Құпиясөзді кодқа жазбаңыз: репозиторий ашық.
