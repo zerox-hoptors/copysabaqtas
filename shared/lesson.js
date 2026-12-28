@@ -29,15 +29,13 @@ export function lookOf(t = '') {
 }
 /** Slides for the board, for the preview and for PowerPoint. `answer` stays hidden until the teacher opens it. */
 export function slidesOf(c, o) {
-  const s = (stage, kind, title, x = {}) => ({ stage, kind, title, ...x }), goals = (c.goals?.length ? c.goals : (o.objective || '').split('\n')).map(bare).filter(Boolean).slice(0, 3), quiz = c.questions.slice(0, 5);
-  // Two or three short ideas stand on one slide side by side: a slide with three words on it is an empty slide.
-  const short = c.points.length > 1 && c.points.length < 4 && c.points.every(p => p.t.length < 95 && (p.ex || '').length < 70);
+  const s = (stage, kind, title, x = {}) => ({ stage, kind, title, ...x }), goals = (c.goals?.length ? c.goals : (o.objective || '').split('\n')).map(bare).filter((g, i, a) => g && a.indexOf(g) === i).filter((g, i, a) => i < (a.slice(0, 3).join('').length > 260 ? 2 : 3)), quiz = c.questions.slice(0, 5);
   return [
     s(0, 'title', o.topic, { text: `${o.subject}, ${o.grade}-сынып`, sub: o.section || '' }),
     ...(goals.length ? [s(0, 'goals', 'Бүгін үйренеміз', { items: goals })] : []),
     ...(c.hook.q ? [s(0, 'hook', 'Ойланып көрейік', { text: c.hook.q, answer: c.hook.a })] : []),
-    ...(short ? [s(1, 'cards', 'Басты ойлар', { cards: c.points })] : c.points.length > 2 ? [s(1, 'map', 'Сабақтың картасы', { items: c.points.map(p => p.h) })] : []),
-    ...(short ? [] : c.points).map((p, i) => s(1, 'point', p.h, { text: p.t, ex: p.ex, n: i + 1, ...lookOf(p.t) })),
+    ...(c.points.length > 3 ? [s(1, 'map', 'Сабақтың картасы', { items: c.points.map(p => p.h) })] : []),
+    ...c.points.map((p, i) => s(1, 'point', p.h, { text: p.t, ex: p.ex, n: i + 1, ...lookOf(p.t) })),
     ...(c.terms.length > 3 ? [s(1, 'terms', 'Есте сақтаймыз', { terms: c.terms.slice(0, 6) })] : []),
     ...(c.group?.text ? [s(2, 'group', c.group.name || 'Топтық жұмыс', { text: c.group.text, answer: c.group.answer })] : []),
     ...c.tasks.map((t, i) => s(3, 'task', `${i + 1}-тапсырма`, { text: t.text, answer: t.answer, level: LEVEL[t.level], n: i + 1 })),

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Gamepad2, Maximize, Smartphone, X } from 'lucide-react';
-import { gameOf, slidesOf, STAGES, type Core } from '../../shared/lesson.js';
+import { deckOf } from '../slides';
+import { gameOf, STAGES, type Core } from '../../shared/lesson.js';
 import type { Found } from '../../shared/plan.js';
 import { call, go, useApp, useLoad } from '../api';
 import { Player } from '../games/Player';
@@ -21,7 +22,7 @@ export function Teach({ id }: { id: string }) {
   return <Show lesson={data.lesson} core={deck.core} full={deck.full} />;
 }
 function Show({ lesson, core, full: games }: { lesson: Found; core: Core; full: boolean }) {
-  const { user, toast } = useApp(), slides = useMemo(() => slidesOf(core, lesson), [core, lesson]), key = 'board:' + lesson.id;
+  const { user, toast } = useApp(), slides = useMemo(() => deckOf(core, lesson), [core, lesson]), key = 'board:' + lesson.id;
   const [at, setAt] = useState(() => Math.min(slides.length - 1, Number(sessionStorage.getItem(key)) || 0)), [open, setOpen] = useState(false), [left, setLeft] = useState(0), [play, setPlay] = useState(''), [menu, setMenu] = useState(false), [pult, setPult] = useState<{ token: string; url: string; src: string } | null>(null), [qr, setQr] = useState(false), [phone, setPhone] = useState(false);
   const box = useRef<HTMLDivElement>(null), s = slides[at], began = useRef<Record<number, number>>({}), hidden = Boolean(s.answer || s.q), now = useRef({ at, open }); now.current = { at, open };
   /** `own` is false when the phone has already told the server. */

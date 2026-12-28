@@ -6,7 +6,7 @@ import { ART3D, COUNT3D, MODES } from '../games/list';
 import type { Bench } from '../three/lab';
 import type { Core } from '../../shared/lesson.js';
 import { GRADES } from '../../shared/price.js';
-import { slidesOf } from '../../shared/lesson.js';
+import { deckOf } from '../slides';
 import { find } from '../../shared/plan.js';
 import { usePlan } from '../plans';
 import { Clock, dayName, DAYS, termLine, WeekBoard } from '../board';
@@ -48,7 +48,7 @@ const Papers = () => <section className="band papers"><h2>Мұғалімнің �
 function Peek() {
   const [grade, setGrade] = useState(5), plan = usePlan(grade), [free, setFree] = useState<Record<string, Core>>({}), [n, setN] = useState(0);
   useEffect(() => { let on = true; samplesOf(grade).then(x => { if (on) { setFree(x); setN(0) } }); return () => { on = false } }, [grade]);
-  const list = useMemo(() => plan ? Object.keys(free).map(id => find({ [grade]: plan }, id)).filter(x => x !== null) : [], [plan, free]), l = list[Math.min(n, list.length - 1)], slides = useMemo(() => l && free[l.id] ? slidesOf(free[l.id], l) : null, [l, free]);
+  const list = useMemo(() => plan ? Object.keys(free).map(id => find({ [grade]: plan }, id)).filter(x => x !== null) : [], [plan, free]), l = list[Math.min(n, list.length - 1)], slides = useMemo(() => l && free[l.id] ? deckOf(free[l.id], l) : null, [l, free]);
   return <section className="peek"><div className="band"><h2>Нағыз сабақты парақтап көріңіз</h2><p>Әр сыныптың үлгісі: презентация, ҚМЖ, жұмыс парағы, тест пен ойын.</p>
     <div className="gradebar" role="group" aria-label="Сынып">{GRADES.map(g => <button key={g} aria-pressed={g === grade} aria-label={`${g}-сынып`} onClick={() => setGrade(g)}>{g}</button>)}<span>сынып</span></div>
     <div className="peekbox"><ul>{list.map((x, i) => <li key={x.id}><button aria-pressed={x === l} onClick={() => setN(i)}><b>{x.course}</b><span>{x.topic}</span></button></li>)}</ul>{slides && l ? <div><Deck slides={slides} subject={l.subject} /><div className="row"><a className="btn" href={'#/board/' + l.id}>Тақтада ашу</a><a className="btn plain" href={'#/lesson/' + l.id}>ҚМЖ мен файлдарын көру</a></div></div> : <div className="slide wait" />}</div></div></section>;

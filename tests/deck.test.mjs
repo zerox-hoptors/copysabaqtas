@@ -4,12 +4,14 @@ import { BOOK } from '../shared/plan/index.js';
 import { find, lessonsOf } from '../shared/plan.js';
 import { DECKS, lessonDeck, written } from '../shared/deck/index.js';
 import { slidesOf } from '../shared/lesson.js';
+import { dress, formulaOf } from '../shared/scene/index.js';
 
 test('every lesson has slides at once, none of them empty', async () => {
   for (const [g, list] of Object.entries(BOOK)) for (const c of list) for (const x of lessonsOf(g, c)) for (const l of x.lessons) {
     const d = await lessonDeck(l.id); assert.ok(d, l.id);
     const s = slidesOf(d.core, { topic: l.topic, objective: l.goals, subject: 'x', grade: g, section: x.name });
     assert.ok(s.length > 5, l.id); assert.doesNotMatch(JSON.stringify(s), /undefined|null|"text":""|"answer":""/, l.id);
+    for (const p of dress(s, c.s, { deep: '111111', main: '222222', pale: 'eeeeee', spark: 'ffcc00' })) if (!['map', 'terms', 'quiz'].includes(p.kind) && (p.kind !== 'task' || p.text.length <= 230)) assert.ok(p.art.length > 200 && !/undefined|NaN/.test(p.art), `${l.id} ${p.title}`);
   }
 });
 test('hand-written slides are complete and cover their whole course', async () => {
@@ -24,4 +26,8 @@ test('hand-written slides are complete and cover their whole course', async () =
     }
     assert.ok(Math.min(...at) > ids.length / 2, `${id} ${at}`);
   }
+});
+test('drawings: a formula is found in a sentence, foreign text cannot become markup', () => {
+  assert.equal(formulaOf('Күш пен жолдың көбейтіндісі: A = F · s. Бірлігі – джоуль.'), 'A = F · s'); assert.equal(formulaOf('V = 0,002 м³'), '');
+  const [, p] = dress([{ kind: 'title', title: 'x', stage: 0 }, { kind: 'point', stage: 1, n: 1, title: '…', text: '…', ex: '<img src=x onerror=1>' }], 19, { deep: '1', main: '2', pale: '3', spark: '4' }); assert.ok(p.art.includes('&lt;img') && !p.art.includes('<img'));
 });

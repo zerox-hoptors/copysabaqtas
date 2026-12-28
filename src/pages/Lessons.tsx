@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Flag, Loader2, LockKeyhole, Maximize2, Minimize2, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
-import { gameOf, slidesOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
+import { deckOf } from '../slides';
+import { gameOf, STAGES, type Core, type Slide } from '../../shared/lesson.js';
 import { hasTerm, lessonsOf, testsOf, type Course, type Found } from '../../shared/plan.js';
 import { fromSample, handOf, qmj, type Hand } from '../../shared/qmj/index.js';
 import { GRADES } from '../../shared/price.js';
@@ -76,7 +77,7 @@ export function LessonPage({ id }: { id: string }) {
   const film = useMemo(() => core && l ? filmOf(core, l) : null, [core, l]);
   // The plan is put together here from the programme and hand-written material. No AI, no waiting, open to everyone.
   const plan = useMemo(() => !l || !o || l.kind || hand === undefined ? '' : qmj({ ...l, objective: l.objective || '' }, { teacher: o.teacher, school: o.school }, hand || (core && data?.free ? fromSample(core) : null)), [l, o, hand, core, data]);
-  const slides = useMemo(() => deck && o ? slidesOf(deck.core, o) : [], [deck, o]), md = useMemo(() => !c || !o ? '' : c.md ?? (tab === 'plan' ? plan : ''), [c, o, tab, plan]);
+  const slides = useMemo(() => deck && o ? deckOf(deck.core, o) : [], [deck, o]), md = useMemo(() => !c || !o ? '' : c.md ?? (tab === 'plan' ? plan : ''), [c, o, tab, plan]);
   if (first.error) return <Note bad>{first.error}</Note>; if (!data || !l || !o) return <Spin />;
   const name = `ҚМЖ. ${l.topic}`;
   const make = async (again = false) => { setBusy(true); setError(''); try { setMade(await call<Got>('POST', 'lesson', { id, again })); toast('Дайын. Сабаққа дейін бір қарап шығыңыз.') } catch (e) { setError((e as Error).message) } setBusy(false); setUses(x => x + 1) };

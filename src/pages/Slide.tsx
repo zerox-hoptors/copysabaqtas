@@ -1,29 +1,32 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { STAGES, type Slide } from '../../shared/lesson.js';
-import { subjectArt } from '../art';
 import { FACES, FOUR, LEVELS, size, themeOf } from '../slides';
 import '../slide.css';
 
 const at = (f: number): CSSProperties => ({ fontSize: f + 'cqw' });
-/** One slide in proportions 16:9. All sizes follow the width of the slide, so the preview, the board and PowerPoint look alike. */
+/** The drawing beside the text. It is our own SVG: words inside it are escaped where they are drawn. */
+const Art = ({ svg }: { svg?: string }) => <svg className="art" viewBox="0 0 560 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg || '' }} />;
+/** One slide in proportions 16:9: a white sheet, a drawing on one side and few words in large letters. All sizes follow the width of the slide, so the preview, the board and PowerPoint look alike. */
 export function SlideView({ slide: s, subject, open }: { slide: Slide; subject: string; open?: boolean }) {
-  const t = themeOf(subject), level = s.level?.[0] || '', side = level ? LEVELS[level] : t.deep, text = s.text || '', art = <img src={subjectArt(subject)} alt="" />;
-  const look = { '--deep': '#' + t.deep, '--main': '#' + t.main, '--pale': '#' + t.pale, '--spark': '#' + t.spark, '--side': '#' + side } as CSSProperties, box = (kind: string, body: React.ReactNode) => <div className={'slide s-' + kind} style={look}>{body}</div>;
-  if (s.kind === 'title') return box('title', <><div><p>{s.text}</p><h2 style={at(size(s.title, 46, 24, 6))}>{s.title}</h2>{s.sub && <small>{s.sub}</small>}</div>{art}</>);
-  if (s.kind === 'hook') return box('hook', <><i aria-hidden="true">?</i><header>{s.title}</header><div><p style={at(size(text, 74, open ? 20 : 30, 5.4))}>{text}</p>{open && s.answer && <p className="sans" style={at(size(s.answer, 68, 10, 2.8))}>{s.answer}</p>}</div></>);
-  if (s.kind === 'map') return box('map', <><header>{STAGES[s.stage][0]}</header><h2>{s.title}</h2><ol>{s.items!.map((x, i) => <li key={x}><b>{i + 1}</b><span style={at(size(x, 82 / s.items!.length - 4, 15, 3))}>{x}</span></li>)}</ol></>);
-  if (s.kind === 'cards') { const n = s.cards!.length, w = (90 - 2 * (n - 1)) / n - 4.4; return box('cards', <><h2>{s.title}</h2><ol>{s.cards!.map((c, i) => <li key={i}><b>{i + 1}</b><h3 style={at(size(c.h, w, 7.6, 2.9))}>{c.h}</h3><p style={at(size(c.t, w, c.ex ? 13 : 22, 2.7))}>{c.t}</p>{c.ex && <p className="cex" style={at(size(c.ex, w - 1, 7, 2.3))}>{c.ex}</p>}</li>)}</ol></>) }
-  if (s.kind === 'terms') return box('terms', <><h2>{s.title}</h2><dl className={s.terms!.length > 4 ? 'three' : ''}>{s.terms!.map(x => { const w = s.terms!.length > 4 ? 25 : 40; return <div key={x[0]}><dt style={at(size(x[0], w, 6, 2.7))}>{x[0]}</dt><dd style={at(size(x[1], w, 9.5, 2.3))}>{x[1]}</dd></div> })}</dl></>);
-  if (s.kind === 'quiz') return box('quiz', <><header>{STAGES[s.stage][0]}<b>{s.title}</b></header><p className="qq" style={at(size(s.q!.q, 82, open && s.q!.why ? 9 : 12, 4))}>{s.q!.q}</p><ol className={open ? 'open' : ''}>{s.q!.options.map((o, i) => <li key={i} className={open && i === s.q!.answer ? 'right' : ''} style={{ background: '#' + FOUR[i], ...at(size(o, 34, 8, 3)) }}><b style={{ color: '#' + FOUR[i] }}>{'ABCD'[i]}</b><span>{o}</span></li>)}</ol>{open && s.q!.why && <p className="sans">{s.q!.why}</p>}</>);
-  // The other slides have a coloured side with the name and a wide field for the text.
-  const shown = open && s.answer, room = (shown ? 23 : 43) - (s.home ? 17 : 0), wide = 57, tall = s.ex ? room - 15 : room;
-  return box(s.kind, <><aside>{level ? <b className="big">{level}</b> : s.n ? <b className="num">{s.n}</b> : null}<h2 style={at(size(level ? `${s.title}` : s.title, 23, level ? 8 : 17, 3.9))}>{s.title}</h2><small>{s.level || STAGES[s.stage][0]}</small>{!level && art}</aside>
-    <div className="field">{s.items ? <ol className="aims">{s.items.map((x, i) => <li key={i}><b>{i + 1}</b><span style={at(size(x, 50, 38 / s.items!.length, 3))}>{x}</span></li>)}</ol>
-      : s.tiles ? <ul className="tiles">{s.tiles.map(x => <li key={x} style={at(size(x, s.tiles!.length > 4 ? 14 : 23, 6, 3))}>{x}</li>)}</ul>
-        : s.flow ? <ol className="flow">{s.flow.map((x, i) => <li key={i} style={at(size(x, 54, 5, 2.9))}>{x}</li>)}</ol>
-          : <p className="stext" style={at(size(text, wide, tall, s.kind === 'exit' ? 3.4 : 4))}>{text}</p>}
-      {s.ex && <p className="sex" style={at(size(s.ex, 50, 9, 2.9))}><b>Мысал</b>{s.ex}</p>}
-      {s.kind === 'exit' && <ul className="faces">{FACES.map((f, i) => <li key={f}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d={['M7 14q5 5 10 0', 'M7 15.5h10', 'M7 17q5-5 10 0'][i]} /><path className="eye" d="M8.5 9.5h0M15.5 9.5h0" /></svg>{f}</li>)}</ul>}
-      {s.home && <p className="shome" style={at(size(s.home, 53, 9, 2.5))}><b>Үй тапсырмасы</b>{s.home}</p>}
-      {shown && <p className="sans" style={at(size(s.answer!, 53, 15, 2.7))}><b>Жауабы</b>{s.answer}</p>}</div></>);
+  const t = themeOf(subject), level = s.level?.[0] || '', text = s.text || '', stage = STAGES[s.stage][0], shown = open && s.answer ? s.answer : '';
+  const look = { '--deep': '#' + t.deep, '--main': '#' + t.main, '--pale': '#' + t.pale, '--spark': '#' + t.spark } as CSSProperties, box = (kind: string, body: ReactNode) => <div className={'slide s-' + kind} style={look}>{body}</div>;
+  // The drawing stands on the right; every second idea has it on the left, so that the pages do not look the same.
+  const pair = (body: ReactNode) => box(s.kind + (s.kind === 'goals' || (s.kind === 'point' && s.n! % 2) ? ' turned' : ''), <><div className="words">{body}</div><Art svg={s.art} /></>);
+  const right = shown && <p className="sans" style={at(size(shown, s.kind === 'task' && !s.art ? 80 : 38, s.kind === 'task' && !s.art ? 11 : 16, 2.7))}><b>Жауабы</b>{shown}</p>;
+  if (s.kind === 'title') return pair(<><small className="lab">{s.text}{s.sub && ' · ' + s.sub}</small><h2 style={at(size(s.title, 40, 32, 6.2))}>{s.title}</h2></>);
+  if (s.kind === 'goals') return pair(<><small className="lab">{stage}</small><h2 style={at(4.4)}>{s.title}</h2><ul className="dots">{s.items!.map((x, i) => <li key={i} style={at(size(x, 36, 32 / s.items!.length, 2.7))}>{x}</li>)}</ul></>);
+  if (s.kind === 'hook') return pair(<><small className="lab">{s.title}</small><h2 style={at(size(text, 40, shown ? 20 : 38, 4.8))}>{text}</h2>{right}</>);
+  if (s.kind === 'group') return pair(<><small className="lab">{stage}</small>{s.title !== stage && <h2 style={at(size(s.title, 39, 9, 4))}>{s.title}</h2>}<p className="say" style={at(size(text, 40, shown ? 18 : 33, 2.8, 1.5))}>{text}</p>{right}</>);
+  if (s.kind === 'point') {
+    const more = (s.ex ? 13 : 0) + (s.pill ? 7 : 0);
+    return pair(<><small className="lab">{stage}</small><h2 style={at(size(s.title, 39, 15, 4.8))}>{s.title}</h2><p className="say" style={at(size(text, 40, 30 - more, 2.7))}>{text}</p>{s.pill && <b className="pill">{s.pill}</b>}{s.ex && <p className="sex" style={at(size(s.ex, 36, 9, 2.2))}><b>Мысал</b>{s.ex}</p>}</>);
+  }
+  if (s.kind === 'exit') return pair(<><small className="lab">{stage}</small><h2 style={at(size(text, 40, 17, 3.6))}>{text}</h2><ul className="faces">{FACES.map((f, i) => <li key={f}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" /><path d={['M7 14q5 5 10 0', 'M7 15.5h10', 'M7 17q5-5 10 0'][i]} /><path className="eye" d="M8.5 9.5h0M15.5 9.5h0" /></svg>{f}</li>)}</ul>{s.home && <p className="sex" style={at(size(s.home, 37, 15, 2.3))}><b>Үй тапсырмасы</b>{s.home}</p>}</>);
+  const head = <><small className="lab">{stage}</small><h2>{s.title}</h2></>;
+  if (s.kind === 'map') return box('map', <>{head}<ol>{s.items!.map((x, i) => <li key={x}><b>{i + 1}</b><span style={at(size(x, 82 / s.items!.length - 4, 18, 3.6))}>{x}</span></li>)}</ol></>);
+  if (s.kind === 'terms') return box('terms', <>{head}<dl className={s.terms!.length > 4 ? 'three' : ''}>{s.terms!.map(x => { const w = s.terms!.length > 4 ? 25 : 40; return <div key={x[0]}><dt style={at(size(x[0], w, 5, 3.2))}>{x[0]}</dt><dd style={at(size(x[1], w, 9, 2.8))}>{x[1]}</dd></div> })}</dl></>);
+  if (s.kind === 'quiz') return box('quiz', <><small className="lab spark">{s.title}</small><h2 style={at(size(s.q!.q, 86, open && s.q!.why ? 9 : 11, 3.9))}>{s.q!.q}</h2><ol className={open ? 'open' : ''}>{s.q!.options.map((o, i) => <li key={i} className={open && i === s.q!.answer ? 'right' : ''} style={at(size(o, 33, 8, 2.9))}><b style={{ background: '#' + FOUR[i] }}>{'ABCD'[i]}</b><span>{o}</span></li>)}</ol>{open && s.q!.why && <p className="sans">{s.q!.why}</p>}</>);
+  const mark = <small className="lab level" style={{ background: '#' + LEVELS[level] }}><b>{level}</b>{s.level!.slice(2)} · {s.title}</small>;
+  // A long task takes the whole sheet, a short one leaves room for a drawing.
+  return s.art ? pair(<>{mark}<h2 style={at(size(text, 40, shown ? 24 : 38, 4, 1.5))}>{text}</h2>{right}</>) : box('task wide', <>{mark}<h2 style={at(size(text, 86, shown ? 23 : 38, 4.4, 1.5))}>{text}</h2>{right}</>);
 }
