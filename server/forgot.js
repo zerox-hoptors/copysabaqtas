@@ -7,7 +7,7 @@ const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for
 const sixDigits = () => { for (;;) { const n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n < 4_294_000_000) return String(n % 1_000_000).padStart(6, '0') } };
 
 export async function forgot({ env, db, method, path, body, ip, allow, adminEmail, hash, digest }) {
-  if (method !== 'POST' || (path !== '/api/forgot' && path !== '/api/reset')) return null;
+  if (method !== 'POST' || !['/api/forgot', '/api/forgot-code', '/api/reset'].includes(path)) return null;
   const email = cut(body.email, 150).toLowerCase(), now = Date.now();
   if (!await allow('forgot-ip:' + ip, 60, HOUR)) return fail('Тым көп әрекет жасалды. Бір сағаттан кейін қайталаңыз.', 429);
   if (path === '/api/forgot') {
@@ -26,13 +26,15 @@ export async function forgot({ env, db, method, path, body, ip, allow, adminEmai
     if (wrong) { await db.batch([['DELETE FROM resets WHERE user_id=? AND code=?', u.id, kept], ['DELETE FROM attempts WHERE key=?', await digest('forgot-min:' + email)]]); return fail(/GMAIL/.test(wrong) ? 'Хат жіберілмеді. Әкімшіге хабарласыңыз.' : wrong, 502) }
     return ok({ ok: true });
   }
-  const code = String(body.code || '').replace(/\D/g, ''), password = String(body.password || '');
+  // The code is looked at on its own first; the new password comes in the next step together with the same code.
+  const only = path === '/api/forgot-code', code = String(body.code || '').replace(/\D/g, ''), password = String(body.password || '');
   if (code.length !== 6) return fail('Хаттағы 6 санды толық жазыңыз.');
-  if (password.length < 8 || password.length > 200) return fail('Жаңа құпиясөз кемінде 8 таңба болуы керек.');
+  if (!only && (password.length < 8 || password.length > 200)) return fail('Жаңа құпиясөз кемінде 8 таңба болуы керек.');
   // The try is counted before the code is looked at, so parallel guesses cannot get extra ones.
   const r = email === adminEmail ? null : await db.first('UPDATE resets SET tries=tries+1 WHERE user_id=(SELECT id FROM users WHERE email=?) AND until>? AND tries<? RETURNING user_id,code,tries', email, now, TRIES);
   if (!r) return fail('Кодтың мерзімі өтті не тым көп қате терілді. Жаңа код сұраңыз.', 410);
   if (!same(r.code, await hash(code, r.code.split(':')[0]))) return fail(r.tries < TRIES ? `Код қате. Тағы ${TRIES - r.tries} рет теріп көруге болады.` : 'Код қате. Жаңа код сұраңыз.', 400);
+  if (only) { await db.run('UPDATE resets SET tries=0,until=? WHERE user_id=? AND code=?', now + LIFE, r.user_id, r.code); return ok({ ok: true }) }
   // Whoever was signed in with the old password is signed out everywhere.
   await db.batch([['UPDATE users SET password=? WHERE id=?', await hash(password), r.user_id], ['DELETE FROM sessions WHERE user_id=?', r.user_id], ['DELETE FROM resets WHERE user_id=?', r.user_id], ['DELETE FROM attempts WHERE key=?', await digest(`login:${ip}:${email}`)]]);
   return ok({ ok: true });

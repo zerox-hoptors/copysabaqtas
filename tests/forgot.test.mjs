@@ -58,3 +58,12 @@ test('the test letter is for administrators; a blocked teacher stays blocked aft
   await call('POST', 'forgot', { email: 'a@gmail.com' }); await call('POST', 'reset', { email: 'a@gmail.com', code: code(), password: 'new-pass-1' });
   assert.equal((await call('POST', 'login', { email: 'a@gmail.com', password: 'new-pass-1' })).status, 403);
 });
+test('the code is checked first, and a right one leaves room to choose a password', async () => {
+  const { call, code } = await setup(), check = c => call('POST', 'forgot-code', { email: 'a@gmail.com', code: c }); await call('POST', 'forgot', { email: 'a@gmail.com' });
+  for (let i = 0; i < 4; i++) assert.equal((await check(wrongOf(code()))).status, 400);
+  assert.equal((await check(code())).status, 200);
+  assert.equal((await call('POST', 'login', { email: 'a@gmail.com', password: 'old-pass-1' })).status, 200);
+  assert.equal((await call('POST', 'reset', { email: 'a@gmail.com', code: wrongOf(code()), password: 'new-pass-1' })).status, 400);
+  assert.equal((await call('POST', 'reset', { email: 'a@gmail.com', code: code(), password: 'new-pass-1' })).status, 200);
+  assert.equal((await check(code())).status, 410);
+});
