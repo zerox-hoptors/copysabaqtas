@@ -1,0 +1,36 @@
+// Slides of every lesson. The hand-written ones are complete lessons; the others are put together from the lesson plan. No AI service is asked.
+import { handOf } from '../qmj/index.js';
+import { sheet } from '../sheet.js';
+
+const of = f => async () => (await f()).default;
+export const DECKS = {
+  '5-0': of(() => import('./5-0.js')),
+};
+/** A complete lesson written by hand, or null. */
+export const written = async id => { const f = DECKS[id.split('-').slice(0, 2).join('-')]; return f ? (await f())[id] || null : null };
+const flat = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** A question belongs to the lesson when it asks about the lesson's own ideas or tasks, not about a neighbour's. */
+const ours = (q, h) => {
+  const own = [...(h.points || []).flat(), ...(h.terms || []).flat(), ...(h.tasks || []).map(t => t[1]), ...(h.ask || []).flat()].map(flat).filter(x => x.length > 2), text = flat(q.q.replace(/[.:]? *(Бұл не|Что это|What is it)\?$/, '')), right = flat(q.options[q.answer]);
+  return own.some(x => x === text || (text.length > 11 && x.includes(text)) || (x.length > 11 && text.includes(x))) || (h.points || []).some(p => flat(p[0]) === right || (flat(p[0]).length > 3 && text.includes(flat(p[0]))));
+};
+const dot = s => /[.!?…:»)]$/.test(s) ? s : s + '.';
+/** A shorter lesson from the material of its plan. */
+export async function gathered(id) {
+  const [h, w] = await Promise.all([handOf(id), sheet(id)]); if (!w) return null;
+  const said = String(h.open?.[1] || '').split('– ').slice(1).join('– ').trim(), got = String(h.open?.[2] || '').split('Күтілетін жауап: ')[1] || '';
+  const answers = w.parts.map((p, i) => ({ ...p, a: w.key[i][1] })), points = (h.points || []).map(p => ({ h: p[0], t: p[1], ex: p[2] || '' }));
+  // The lessons of grade 8 Kazakh carry a whole text, or rules, in place of points.
+  if (!points.length && h.text) h.text.slice(1).forEach((t, i) => points.push({ h: i ? `${h.text[0]}, ${i + 1}-бөлім` : h.text[0], t, ex: '' }));
+  if (!points.length) (h.rule || []).forEach((r, i) => { const [t, ...ex] = r.replace(/^•\s*/, '').replace(/\*\*/g, '').split(': '); points.push({ h: `${i + 1}-ереже`, t, ex: ex.join(': ') }) });
+  return {
+    goals: [], hook: said ? { q: said.split('\n')[0], a: got || (h.open[2] || '') } : h.look ? { q: 'Қарап көр, нені байқадың?\n' + h.look[0], a: h.look[1] } : { q: '', a: '' }, points: points.slice(0, 5).map(p => ({ ...p, t: dot(p.t) })), terms: h.terms || [], group: { name: '', text: '', answer: '' },
+    tasks: answers.filter(p => p.level).map(p => ({ level: p.level, text: p.table ? `${p.text}\n${p.table.map((t, i) => `${i + 1}) ${t}`).join('\n')}\n${p.bank.join(' · ')}` : p.text, answer: p.a, steps: [] })),
+    questions: w.test.filter(q => ours(q, h)).map(q => ({ ...q, why: '' })), values: '', home: String(h.home || ''), exit: 'Бүгін не білдің? Қай жері қиын болды? Бір сөйлеммен айт.',
+  };
+}
+/** What to show for a lesson: our own text first, then a ready lesson, then the short one. `full` tells that games and the test have enough questions. */
+export async function lessonDeck(id, ready = null) {
+  const own = await written(id).catch(() => null), core = own || ready || await gathered(id);
+  return core && { core, own: Boolean(own), full: Boolean(own || ready) };
+}

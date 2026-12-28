@@ -19,17 +19,29 @@ const LEVEL = { A: 'А деңгейі', B: 'В деңгейі', C: 'С деңг�
 /** The parts of a lesson with their share of the time; the plan and the board use the same ones. */
 export const STAGES = [['Сабақтың басы', 5], ['Жаңа білім', 13], ['Топтық жұмыс', 8], ['Жеке жұмыс', 9], ['Білімді тексеру', 5], ['Сабақтың соңы', 5]];
 
+const bare = g => g.replace(/^[\d.]+\s*/, '').replace(/[,;]:\s*/g, ': ').trim();
+/** How a short text is best shown: steps joined by arrows, a set of tiles, or plain words. */
+export function lookOf(t = '') {
+  const x = t.trim().replace(/\.$/, ''), flow = x.split(/\s*→\s*/);
+  if (flow.length > 2 && flow.length < 7 && flow.every(p => p && p.length < 34)) return { flow };
+  const tiles = x.split(/[,;]\s+/); if (!/[.:?!–=]\s|=/.test(x) && tiles.length > 2 && tiles.length < 9 && tiles.every(p => p && p.length < 26)) return { tiles };
+  return {};
+}
 /** Slides for the board, for the preview and for PowerPoint. `answer` stays hidden until the teacher opens it. */
 export function slidesOf(c, o) {
-  const s = (stage, kind, title, x = {}) => ({ stage, kind, title, ...x });
+  const s = (stage, kind, title, x = {}) => ({ stage, kind, title, ...x }), goals = (c.goals?.length ? c.goals : (o.objective || '').split('\n')).map(bare).filter(Boolean).slice(0, 3), quiz = c.questions.slice(0, 5);
+  // Two or three short ideas stand on one slide side by side: a slide with three words on it is an empty slide.
+  const short = c.points.length > 1 && c.points.length < 4 && c.points.every(p => p.t.length < 95 && (p.ex || '').length < 70);
   return [
     s(0, 'title', o.topic, { text: `${o.subject}, ${o.grade}-сынып`, sub: o.section || '' }),
-    s(0, 'hook', 'Ойланып көрейік', { text: c.hook.q, answer: c.hook.a }),
-    ...c.points.map((p, i) => s(1, 'point', p.h, { text: p.t, ex: p.ex, n: i + 1 })),
-    s(1, 'terms', 'Негізгі ұғымдар', { terms: c.terms.slice(0, 6) }),
-    s(2, 'group', c.group.name || 'Топтық жұмыс', { text: c.group.text, answer: c.group.answer }),
+    ...(goals.length ? [s(0, 'goals', 'Бүгін үйренеміз', { items: goals })] : []),
+    ...(c.hook.q ? [s(0, 'hook', 'Ойланып көрейік', { text: c.hook.q, answer: c.hook.a })] : []),
+    ...(short ? [s(1, 'cards', 'Басты ойлар', { cards: c.points })] : c.points.length > 2 ? [s(1, 'map', 'Сабақтың картасы', { items: c.points.map(p => p.h) })] : []),
+    ...(short ? [] : c.points).map((p, i) => s(1, 'point', p.h, { text: p.t, ex: p.ex, n: i + 1, ...lookOf(p.t) })),
+    ...(c.terms.length > 3 ? [s(1, 'terms', 'Есте сақтаймыз', { terms: c.terms.slice(0, 6) })] : []),
+    ...(c.group?.text ? [s(2, 'group', c.group.name || 'Топтық жұмыс', { text: c.group.text, answer: c.group.answer })] : []),
     ...c.tasks.map((t, i) => s(3, 'task', `${i + 1}-тапсырма`, { text: t.text, answer: t.answer, level: LEVEL[t.level], n: i + 1 })),
-    ...c.questions.slice(0, 5).map((q, i) => s(4, 'quiz', `${i + 1}-сұрақ`, { q, n: i + 1 })),
+    ...quiz.map((q, i) => s(4, 'quiz', `${i + 1}-сұрақ`, { q, n: i + 1 })),
     s(5, 'exit', 'Қорытынды', { text: c.exit, home: c.home }),
   ];
 }

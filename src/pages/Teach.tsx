@@ -9,16 +9,18 @@ import { Modes } from '../games/Modes';
 import { Logo, Modal, Note, Spin } from '../ui';
 import { LiveButton } from './Games';
 import { SlideView } from './Slide';
+import { useDeck } from './deckof';
 
 const clock = (s: number) => `${s < 0 ? '+' : ''}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, '0')}`;
 export function Teach({ id }: { id: string }) {
-  const { data, error } = useLoad<{ lesson: Found; content: Core | null; locked?: boolean }>('lesson?id=' + id);
+  const { data, error } = useLoad<{ lesson: Found; content: Core | null; locked?: boolean }>('lesson?id=' + id), deck = useDeck(id, data?.content || null, Boolean(data && !data.lesson.kind));
   if (error) return <div className="teach wait"><Note bad>{error}</Note><a className="btn" href="#/lessons">Сабақтарға қайту</a></div>;
   if (!data) return <div className="teach wait"><Spin /></div>;
-  if (!data.content || data.lesson.kind) { go('lesson/' + id); return null }
-  return <Show lesson={data.lesson} core={data.content} />;
+  if (data.lesson.kind) { go('lesson/' + id); return null }
+  if (!deck) return <div className="teach wait"><Spin /></div>;
+  return <Show lesson={data.lesson} core={deck.core} full={deck.full} />;
 }
-function Show({ lesson, core }: { lesson: Found; core: Core }) {
+function Show({ lesson, core, full: games }: { lesson: Found; core: Core; full: boolean }) {
   const { user, toast } = useApp(), slides = useMemo(() => slidesOf(core, lesson), [core, lesson]), key = 'board:' + lesson.id;
   const [at, setAt] = useState(() => Math.min(slides.length - 1, Number(sessionStorage.getItem(key)) || 0)), [open, setOpen] = useState(false), [left, setLeft] = useState(0), [play, setPlay] = useState(''), [menu, setMenu] = useState(false), [pult, setPult] = useState<{ token: string; url: string; src: string } | null>(null), [qr, setQr] = useState(false), [phone, setPhone] = useState(false);
   const box = useRef<HTMLDivElement>(null), s = slides[at], began = useRef<Record<number, number>>({}), hidden = Boolean(s.answer || s.q), now = useRef({ at, open }); now.current = { at, open };
@@ -39,10 +41,10 @@ function Show({ lesson, core }: { lesson: Found; core: Core }) {
   if (play) return <Player set={set} mode={play} exit={() => setPlay('')} />;
   return <div className="teach" ref={box}><div className="tstage"><SlideView key={at} slide={s} subject={lesson.subject} open={open} /></div>
     <div className="tbar"><button className="btn tnav" disabled={!at} onClick={() => move(at - 1)} aria-label="Алдыңғы слайд"><ChevronLeft size={24} /></button>
-      <ol className="tsteps">{STAGES.map(([name], i) => { const mine = slides.map((x, k) => [x, k] as const).filter(x => x[0].stage === i), first = mine[0][1], part = at < first ? 0 : at > mine[mine.length - 1][1] ? 1 : (at - first + 1) / mine.length; return <li key={name} style={{ flexGrow: mine.length }}><button aria-current={s.stage === i ? 'step' : undefined} onClick={() => move(first)}><i><u style={{ width: part * 100 + '%' }} /></i><span>{name}</span></button></li> })}</ol>
+      <ol className="tsteps">{STAGES.map(([name], i) => { const mine = slides.map((x, k) => [x, k] as const).filter(x => x[0].stage === i); if (!mine.length) return null; const first = mine[0][1], part = at < first ? 0 : at > mine[mine.length - 1][1] ? 1 : (at - first + 1) / mine.length; return <li key={name} style={{ flexGrow: mine.length }}><button aria-current={s.stage === i ? 'step' : undefined} onClick={() => move(first)}><i><u style={{ width: part * 100 + '%' }} /></i><span>{name}</span></button></li> })}</ol>
       <time className={left < 0 ? 'late' : ''} title="Осы кезеңнің уақыты">{clock(left)}</time><span className="tcount">{at + 1} / {slides.length}</span>
       {hidden && <button className="btn gold" onClick={() => move(at, !open)}>{open ? <EyeOff size={19} /> : <Eye size={19} />}{open ? 'Жасыру' : 'Жауабы'}</button>}
-      <div className="ttools">{user && s.kind === 'quiz' && <LiveButton set={() => set} className="btn glass" text="Телефоннан жауап" />}<button className="icon" title="Ойын" aria-label="Ойын" onClick={() => setMenu(true)}><Gamepad2 size={21} /></button>{user && <button className={'icon' + (phone ? ' on' : '')} title="Телефонды пульт қылу" aria-label="Телефонды пульт қылу" onClick={connect}><Smartphone size={21} /></button>}<button className="icon" title="Толық экран" aria-label="Толық экран" onClick={full}><Maximize size={20} /></button><button className="icon" title="Сабақтан шығу" aria-label="Сабақтан шығу" onClick={() => go('lesson/' + lesson.id)}><X size={22} /></button></div>
+      <div className="ttools">{user && games && s.kind === 'quiz' && <LiveButton set={() => set} className="btn glass" text="Телефоннан жауап" />}{games && <button className="icon" title="Ойын" aria-label="Ойын" onClick={() => setMenu(true)}><Gamepad2 size={21} /></button>}{user && <button className={'icon' + (phone ? ' on' : '')} title="Телефонды пульт қылу" aria-label="Телефонды пульт қылу" onClick={connect}><Smartphone size={21} /></button>}<button className="icon" title="Толық экран" aria-label="Толық экран" onClick={full}><Maximize size={20} /></button><button className="icon" title="Сабақтан шығу" aria-label="Сабақтан шығу" onClick={() => go('lesson/' + lesson.id)}><X size={22} /></button></div>
       <button className="btn tnav" disabled={at === slides.length - 1} onClick={() => move(at + 1)} aria-label="Келесі слайд"><ChevronRight size={24} /></button></div>
     {menu && <Modal title="Осы сабақтың сұрақтарымен ойнау" close={() => setMenu(false)}><Modes pick={m => { setMenu(false); setPlay(m) }} /></Modal>}
     {qr && pult && <Modal title="Телефонды пульт қылу" close={() => setQr(false)}><p>QR кодты телефон камерасымен сканерлеңіз. Слайдты телефоннан ауыстырасыз, жауабы телефонда көрініп тұрады. Кодты оқушыларға көрсетпеңіз.</p><img className="qr" src={pult.src} alt="Пульт сілтемесінің QR коды" /></Modal>}</div>;
