@@ -41,6 +41,9 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Apply the app icon and splash
+        run: cp -r resources/android/res/. android/app/src/main/res/
+
       - name: Build the APK
         run: ./gradlew --no-daemon assembleDebug
         working-directory: android
