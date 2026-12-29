@@ -15,7 +15,7 @@ export function filmOf(c: Core, l: { topic: string; subject: string; grade: numb
     s('Жауабы', end(c.hook.a), [c.hook.a], ['💡']),
     ...c.points.map((p, i) => s(p.h, end(p.t) + (p.ex ? ` Мысалы: ${end(p.ex)}` : ''), [p.ex || p.t], [['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣'][i], icons[i % icons.length]])),
     s('Есте сақта', c.terms.slice(0, 3).map(t => `${t[0]} — ${end(t[1])}`).join(' '), c.terms.slice(0, 3).map(t => `${t[0]} — ${t[1]}`), ['📌']),
-    ...(q ? [s('Өзіңді тексер', `${q.q} Ойланып көр.`, q.options.map((o, i) => `${'ABCD'[i]}) ${o}`), ['🤔'], { kind: 'quiz', ask: q.q }), s('Дұрыс жауабы', `${q.options[q.answer]}. ${q.why ? end(q.why) : ''}`.trim(), [q.options[q.answer], q.why || ''], ['✅'], { kind: 'right' })] : []),
+    ...(q ? [s('Өзіңді тексер', `${q.q} Ойланып көр.`, q.options.map((o, i) => `${'ABCD'[i]}) ${o}`), ['🤔'], { kind: 'quiz', ask: q.q }), s('Дұрыс жауабы', `${q.options[q.answer]}. ${q.why ? end(q.why) : ''}`.trim(), [q.options[q.answer], q.why].filter(Boolean), ['✅'], { kind: 'right' })] : []),
     s('Қорытынды', `${end(c.exit)} Сау болыңыз!`, [c.exit], ['🎯', '👋'], { kind: 'end' }),
   ] };
 }

@@ -22,7 +22,7 @@ test('hand-written slides are complete and cover their whole course', async () =
       const c = await written(l), name = `${l} ${find(BOOK, l).topic}`;
       assert.ok(c.points.length > 2 && c.terms.length > 3 && c.tasks.length === 3 && c.questions.length > 3, name);
       assert.ok(c.hook.q && c.hook.a && c.group.text && c.group.answer && c.home && c.exit && c.tasks.every(t => t.text && t.answer) && c.points.every(p => p.h && p.t), name);
-      for (const q of c.questions) { at[q.answer]++; assert.ok(q.options.length === 4 && new Set(q.options).size === 4 && q.options.every(Boolean) && q.why, `${name}: ${q.q}`) }
+      for (const q of c.questions) { at[q.answer]++; assert.ok(q.options.length === 4 && new Set(q.options).size === 4 && q.options.every(Boolean) && (q.why === '' || /[\s0-9=→]/.test(q.why)), `${name}: ${q.q}`) }
     }
     assert.ok(Math.min(...at) > ids.length / 2, `${id} ${at}`);
   }
