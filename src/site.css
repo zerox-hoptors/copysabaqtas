@@ -83,3 +83,5 @@ select{appearance:none;padding-right:38px;background-image:url("data:image/svg+x
 /* Forgotten password, legal links */
 .legal{display:flex;flex-wrap:wrap;gap:8px 20px}.agree{font-size:15px;color:var(--soft);margin:0}.code6{font:700 26px/1.2 var(--show);letter-spacing:.3em}.login form>p{margin:0}
 form>.wide{grid-column:1/-1;margin:0}.tgbox span+span{display:block;margin-top:4px}
+
+.note+.setup1,.note+.day{margin-top:16px}.sub+.empty,.sub+.jclasses{margin-top:16px}
