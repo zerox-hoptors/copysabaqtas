@@ -143,6 +143,7 @@ export const DECKS = {
   '1-17': of(() => import('./1-17.js')),
   '1-23': of(() => import('./1-23.js')),
   '1-24': of(() => import('./1-24.js')),
+  '1-0': of(() => import('./1-0.js')),
   '10-0': of(() => import('./10-0.js')),
   '10-1': of(() => import('./10-1.js')),
   '10-2': of(() => import('./10-2.js')),
