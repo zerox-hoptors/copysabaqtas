@@ -6,6 +6,7 @@ const of = f => async () => (await f()).default;
 export const DECKS = {
   '5-0': of(() => import('./5-0.js')),
   '7-13': of(() => import('./7-13.js')),
+  '8-13': of(() => import('./8-13.js')),
 };
 /** A complete lesson written by hand, or null. */
 export const written = async id => { const f = DECKS[id.split('-').slice(0, 2).join('-')]; return f ? (await f())[id] || null : null };

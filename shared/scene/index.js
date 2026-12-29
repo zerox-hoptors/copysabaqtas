@@ -11,6 +11,8 @@ export function find(subject, texts, used) {
 }
 /** A drawing about the subject itself, for a title that calls none. */
 const WORDS = ['кітап', 'кітап', 'book', 'book', 'фигура', 'функция', 'фигура', 'компьютер', 'құжат', 'құжат', 'глобус', 'өсімдік', 'реакция', 'зертхана', 'глобус', '', 'отбас', '', 'заң', '', 'заң', 'заң'];
+// Steps of a laboratory lesson: their names say nothing about what to draw, the lesson's own picture does.
+const STEP = /^(мақсат|жабдық|жұмыс барысы|барысы|қорытынды|идея|есептеу|қателік|дәлдік|өлшеу|нәтиже)$/i;
 const common = subject => ALL.find(x => whole(x) && x[0].includes(subject)) || find(subject, [WORDS[subject]]);
 const FORMULA = /(?:^|[\s(:;,])([A-Za-zΑ-Ωα-ω∠Δ√∑][A-Za-zΑ-Ωα-ω₀-₉⁰-⁹'′()·²³/ ]{0,16} = [^.;:→«»\n]*?)(?=$|[;:→\n]|,\s|\.\s|\.$| болса| –)/u;
 /** A formula inside a sentence, or an empty string. */
@@ -40,16 +42,17 @@ export function dress(slides, subject, c) {
     if (s.kind === 'exit') return { ...s, art: flag(c) };
     if (s.kind === 'task') return s.text.length > 230 ? s : { ...s, art: first };
     if (s.kind !== 'point') return s;
-    k++; const f = formulaOf(s.text), pill = f ? { pill: f } : {}, by = find(subject, [s.title]);
+    k++; const f = formulaOf(s.text), pill = f ? { pill: f } : {}, step = STEP.test(s.title), by = step ? null : find(subject, [s.title]);
     // The name of an idea may call the drawing of the title once more, but two ideas never share one.
     if (by && !seen.has(by)) { seen.set(by, 1); return { ...s, ...pill, art: take(by) } }
     if (s.flow) return { ...s, art: chain(s.flow, c) };
     if (s.tiles) return { ...s, art: hub(s.tiles, s.title, c) };
     const years = [...new Set(yearsOf(`${s.text} ${s.ex}`))].sort((a, b) => a - b); if (years.length > 1 && years.length < 6) return { ...s, art: dates(years, c) };
-    const near = take(find(subject, [s.text], used)); if (near) return { ...s, ...pill, art: near };
+    const near = step ? null : take(find(subject, [s.text], used)); if (near) return { ...s, ...pill, art: near };
     if (f) return { ...s, art: formula(f, c) };
     // An example told in the picture is not repeated under the text.
     if (s.ex && s.ex.length < 170) return { ...s, ex: '', art: sample(s.ex, c) };
+    if (step) return { ...s, art: first };
     return { ...s, art: take(find(subject, [topic, section], used)) || list(heads, k, c) };
   });
 }
