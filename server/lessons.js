@@ -50,7 +50,8 @@ export async function lessonsOpen({ db, method, path, q, user }) {
     const l = find(BOOK, q('id'));
     if (!l) return fail('Мұндай сабақ жоқ.', 404);
     if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true, film: true });
-    return ok(view(l, await kept(db, l), { film: Boolean(user && await mayOpen(db, user, l.grade)) }));
+    // The full lesson is for signed-in teachers; a stranger sees only the title, not the text, tasks or test answers.
+    return ok(view(l, user ? await kept(db, l) : null, { film: Boolean(user && await mayOpen(db, user, l.grade)) }));
   }
   return null;
 }
