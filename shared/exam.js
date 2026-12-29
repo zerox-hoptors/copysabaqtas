@@ -12,9 +12,9 @@ import { READ } from './read/index.js';
 import { ASKED, BANK } from './read/bank.js';
 
 const W = {
-  kk: { match: 'Сәйкестендіріңіз: әр ұғымға оның сипаттамасын табыңыз. Бір сипаттама артық.', head: ['Ұғым', 'Сипаттама'], ans: 'Жауабы', on: 'Тақырып', read: 'Мәтінді оқып, сұрақтарға толық сөйлеммен жауап беріңіз.', types: ['Сәйкестендіру', 'Қысқа жауап', 'Толық жауап', 'Есеп', 'Мәтінмен жұмыс', 'Жазылым'], levels: ['Білу және түсіну', 'Қолдану', 'Жоғары деңгей дағдылары'], pair: 'дұрыс сәйкестендіреді', right: 'дұрыс жазады', way: 'шешу жолын көрсетеді', rule: 'қажетті формуланы не ережені дұрыс қолданады', got: 'дұрыс жауабын табады', idea: 'негізгі ойды дұрыс береді', full: 'ойын толық сөйлеммен, дәлелдеп жазады', term: 'терминді орынды қолданады', tell: p => `Мына тұжырымды өз сөзіңізбен түсіндіріп, бір мысал келтіріңіз: «${p.left} – ${p.right}».`, eg: 'Мысалы', any: 'Мысал еркін: тұжырымды дұрыс ашып тұрса, қабылданады.', clean: 'жауабын толық, қатесіз рәсімдейді', mean: 'тұжырымның мағынасын өз сөзімен дұрыс түсіндіреді', sample: 'орынды мысал келтіреді', free: 'Мағынасы сәйкес келетін басқа дұрыс жауап та қабылданады.' },
-  ru: { match: 'Установите соответствие: к каждому понятию подберите объяснение. Одно объяснение лишнее.', head: ['Понятие', 'Объяснение'], ans: 'Ответ', on: 'Тема', read: 'Прочитайте текст и ответьте на вопросы полными предложениями.', types: ['Соответствие', 'Краткий ответ', 'Развёрнутый ответ', 'Задача', 'Работа с текстом', 'Письмо'], levels: ['Знание и понимание', 'Применение', 'Навыки высокого порядка'], pair: 'верно устанавливает соответствие', right: 'верно записывает', idea: 'верно передаёт главную мысль', full: 'пишет полными предложениями и приводит доказательство', term: 'уместно использует термины', tell: p => `Объясните своими словами и приведите один пример: «${p.left} – ${p.right}».`, eg: 'Например', any: 'Пример свободный: принимается, если верно раскрывает мысль.', clean: 'записывает ответ полностью и без ошибок', mean: 'верно объясняет смысл своими словами', sample: 'приводит уместный пример', free: 'Принимается и другой верный по смыслу ответ.' },
-  en: { match: 'Match each item with its explanation. One explanation is extra.', head: ['Item', 'Explanation'], ans: 'Answer', on: 'Topic', read: 'Read the text and answer the questions in full sentences.', types: ['Matching', 'Short answer', 'Extended answer', 'Problem', 'Reading', 'Writing'], levels: ['Knowledge and understanding', 'Application', 'Higher order skills'], pair: 'matches correctly', right: 'writes correctly', idea: 'gives the main idea correctly', full: 'writes in full sentences and gives a reason', term: 'uses the topic words correctly', tell: p => `Explain this idea in your own words and give one example: “${p.left} – ${p.right}”.`, eg: 'For example', any: 'Any example that fits the idea is accepted.', clean: 'writes the full answer without mistakes', mean: 'explains the meaning correctly in own words', sample: 'gives a suitable example', free: 'Any other answer with the same meaning is accepted.' },
+  kk: { match: 'Сәйкестендіріңіз: әр ұғымға оның сипаттамасын табыңыз. Бір сипаттама артық.', head: ['Ұғым', 'Сипаттама'], ans: 'Жауабы', on: 'Тақырып', named: 'Сипаттамасы бойынша ұғымды жазыңыз', read: 'Мәтінді оқып, сұрақтарға толық сөйлеммен жауап беріңіз.', types: ['Сәйкестендіру', 'Қысқа жауап', 'Толық жауап', 'Есеп', 'Мәтінмен жұмыс', 'Жазылым'], levels: ['Білу және түсіну', 'Қолдану', 'Жоғары деңгей дағдылары'], pair: 'дұрыс сәйкестендіреді', right: 'дұрыс жазады', way: 'шешу жолын көрсетеді', rule: 'қажетті формуланы не ережені дұрыс қолданады', got: 'дұрыс жауабын табады', idea: 'негізгі ойды дұрыс береді', full: 'ойын толық сөйлеммен, дәлелдеп жазады', term: 'терминді орынды қолданады', tell: p => `Мына тұжырымды өз сөзіңізбен түсіндіріп, бір мысал келтіріңіз: «${p.left} – ${p.right}».`, eg: 'Мысалы', any: 'Мысал еркін: тұжырымды дұрыс ашып тұрса, қабылданады.', clean: 'жауабын толық, қатесіз рәсімдейді', mean: 'тұжырымның мағынасын өз сөзімен дұрыс түсіндіреді', sample: 'орынды мысал келтіреді', free: 'Мағынасы сәйкес келетін басқа дұрыс жауап та қабылданады.' },
+  ru: { match: 'Установите соответствие: к каждому понятию подберите объяснение. Одно объяснение лишнее.', head: ['Понятие', 'Объяснение'], ans: 'Ответ', on: 'Тема', named: 'Напишите понятие по его объяснению', read: 'Прочитайте текст и ответьте на вопросы полными предложениями.', types: ['Соответствие', 'Краткий ответ', 'Развёрнутый ответ', 'Задача', 'Работа с текстом', 'Письмо'], levels: ['Знание и понимание', 'Применение', 'Навыки высокого порядка'], pair: 'верно устанавливает соответствие', right: 'верно записывает', idea: 'верно передаёт главную мысль', full: 'пишет полными предложениями и приводит доказательство', term: 'уместно использует термины', tell: p => `Объясните своими словами и приведите один пример: «${p.left} – ${p.right}».`, eg: 'Например', any: 'Пример свободный: принимается, если верно раскрывает мысль.', clean: 'записывает ответ полностью и без ошибок', mean: 'верно объясняет смысл своими словами', sample: 'приводит уместный пример', free: 'Принимается и другой верный по смыслу ответ.' },
+  en: { match: 'Match each item with its explanation. One explanation is extra.', head: ['Item', 'Explanation'], ans: 'Answer', on: 'Topic', named: 'Write the item that is explained here', read: 'Read the text and answer the questions in full sentences.', types: ['Matching', 'Short answer', 'Extended answer', 'Problem', 'Reading', 'Writing'], levels: ['Knowledge and understanding', 'Application', 'Higher order skills'], pair: 'matches correctly', right: 'writes correctly', idea: 'gives the main idea correctly', full: 'writes in full sentences and gives a reason', term: 'uses the topic words correctly', tell: p => `Explain this idea in your own words and give one example: “${p.left} – ${p.right}”.`, eg: 'For example', any: 'Any example that fits the idea is accepted.', clean: 'writes the full answer without mistakes', mean: 'explains the meaning correctly in own words', sample: 'gives a suitable example', free: 'Any other answer with the same meaning is accepted.' },
 };
 export const LANG = s => s === 2 ? 'ru' : s === 3 ? 'en' : 'kk', COUNT = new Set([4, 5, 6, 13]);
 const clean = s => String(s ?? '').replace(/\|/g, '∣').replace(/\s+/g, ' ').trim(), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -61,6 +61,8 @@ export const FLAT = s => s.toLowerCase().replace(/[^\p{L}\d]/gu, '');
 /** Numbers that look random but are the same for the same test. */
 export function dice(key) { let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
 export const mix = (a, r) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [x[i], x[j]] = [x[j], x[i]] } return x };
+// Two problems that differ only in their numbers are one problem asked twice.
+const shape = s => String(s ?? '').replace(/\d+(,\d+)?/g, '#');
 const goalOf = l => l.goals.split('\n')[0] || '', bare = g => g.replace(/^[\d.]+\s*/, '').trim();
 
 /** Lessons a test covers, with their hand-written material. */
@@ -80,7 +82,7 @@ export function pool({ l, s, course, list, names, m, all }, variant = 1) {
   for (const y of list) {
     const h = m[y.id], goal = goalOf(y), own = [];
     (h?.tasks || []).forEach(([, t, a], i) => { t = clean(t); a = clean(a); const k = y.id + 'abc'[i]; if (s === 1 ? LIT.has(k) : !UNFIT.has(k) && fair(s, t, a)) own.push({ id: y.id, topic: y.topic, goal, level: i, text: whole(t), answer: a, calc: calc && (/\d/.test(a) || /\d/.test(t)) }) });
-    if (calc) (sums(y.id + (variant > 1 ? 'v' + variant : ''), l.grade, s, y.topic, names.get(y.id)) || []).forEach(([t, a], i) => own.push({ id: y.id, topic: y.topic, goal, level: i < 2 ? 0 : 1, text: clean(t), answer: clean(a), calc: true }));
+    if (calc) (sums(y.id + (variant > 1 ? 'v' + variant : ''), l.grade, s, y.topic, names.get(y.id)) || []).forEach(([t, a], i) => own.push({ id: y.id, topic: y.topic, goal, level: i < 2 ? 0 : 1, text: clean(t), answer: clean(a), calc: true, made: true }));
     tasks.push(...own);
     for (const [a, b, ex] of h?.points || []) {
       const x = clean(a), d = clean(b).replace(/\.$/, '');
@@ -92,9 +94,12 @@ export function pool({ l, s, course, list, names, m, all }, variant = 1) {
   for (const t of l.kind === 'b' ? [l.id] : [l.id, ...testsOf(l.grade, course).filter(t => t.term === l.term).map(t => t.id)]) { const of = t === l.id ? list : testsOf(l.grade, course).find(x => x.id === t).lessons; for (const [level, n, text, answer] of ASKED[t] || []) { const y = of[n]; if (!y) throw Error(`${t}: ${n}`); tasks.push({ id: y.id, topic: y.topic, goal: goalOf(y), level, text, answer, asked: true, calc: calc && /\d/.test(answer) && /\d/.test(text) }) } }
   for (let i = tasks.length - 1; i >= 0; i--) { const f = WRITTEN.get(tasks[i].text); if (f === '-') tasks.splice(i, 1); else if (f) tasks[i] = { ...tasks[i], text: f } }
   const bank = BANK.filter(b => b[0] === s && b[1] <= l.grade && b[2] >= l.grade).map(b => { const y = list[(b[4].length * 7) % list.length]; return { id: 'bank', topic: BASE[lang][s === 1 ? 0 : 1], goal: goalOf(y), level: b[3], text: b[4], answer: b[5], bank: true } });
+  // Where the course has few questions, the second variant also asks for an idea by its explanation.
+  if (variant > 1 && !calc && s !== 1) for (const p of pairs) tasks.push({ id: p.id, topic: p.topic, goal: p.goal, level: 0, text: `${w.named}: «${p.right}».`, answer: p.left, named: true });
   // In mathematics and physics the questions written for the section are enough by themselves; short lesson exercises («a₅?») stay in the lesson.
   const own = calc ? tasks.filter(t => t.asked) : [];
-  return { tasks: own.length >= 5 ? own : tasks, pairs, bank, w, lang, calc };
+  // A second variant may also take problems made with other numbers.
+  return { tasks: own.length < 5 ? tasks : variant > 1 ? [...own, ...tasks.filter(t => t.made && t.text.length > 24)] : own, pairs, bank, w, lang, calc };
 }
 const BASE = { kk: ['Әдебиет теориясы', 'Тіл нормасы'], ru: ['', 'Нормы языка'], en: ['', 'Grammar'] };
 const parts = a => a.split(/;\s+/).filter(Boolean);
@@ -117,24 +122,26 @@ const themeOf = n => n.replace(/\.?\s*(Фонетика|Лексика|Лекс�
 
 /** Builds a test. `points` is the highest mark, `variant` 1 or 2. */
 export async function examOf(id, { points, variant = 1 } = {}) {
+  // The second variant keeps away from the questions of the first, as far as the course has others.
+  const taken = variant > 1 ? new Set((await examOf(id, { points }))?.tasks.map(t => t.source)) : new Set();
   const src = await sourceOf(id); if (!src || src.l.grade < 2 || !hasTests(src.s) || (src.l.kind === 't' && !hasTerm(src.s))) return null;
   const { l, s, list, names } = src, kind = l.grade < 5 ? 'Аралық бағалау' : l.kind === 'b' ? 'БЖБ' : 'ТЖБ', max = maxPoints(kind, points ?? LIMITS[kind].def), { tasks, pairs, bank, w, lang, calc } = pool(src, variant), r = dice(id + '#' + variant);
   const talk = [0, 2, 3].includes(s), used = new Map(), out = [], seen = new Set(), push = t => { out.push(t); if (t.key) seen.add(t.key) }, sum = () => out.reduce((n, t) => n + t.d.reduce((k, x) => k + x[1], 0), 0);
-  const label = t => `**${w.on}: ${t.topic}.** ${t.text}`, hit = i => used.set(i, (used.get(i) || 0) + 1);
+  const label = t => t.named ? t.text : `**${w.on}: ${t.topic}.** ${t.text}`, hit = i => used.set(i, (used.get(i) || 0) + 1);
   // 1. A short text of our own with questions, in the term tests of the three languages.
   const read = talk && l.kind === 't' ? READ[`${s}-${l.grade}-${l.term}`] : null;
   if (read) { const y = list.find(x => /оқылым|мәтін|чтени|текст|read/i.test(x.goals + x.topic)) || list[0]; push({ type: 4, level: 0, goal: goalOf(y), text: `${w.read}\n**${read.title}**\n${read.text}\n${read.ask.map((q, i) => `${i + 1}) ${q[0]}`).join('\n')}`, d: read.ask.map((q, i) => [`${i + 1}) ${w.right}: ${q[1]}`, 1]), answer: read.ask.map((q, i) => `${i + 1}) ${q[1]}`).join('\n'), space: `[[жол:${read.ask.length * (l.grade < 5 ? 1 : 2)}]]` }) }
   // 3. The last task asks for the most: writing in a language, a full explanation or a problem elsewhere.
   let last;
   if (talk) { const on = mix([...new Set(list.map(x => themeOf(names.get(x.id))))], r)[0], y = WRITE[lang](l.grade, on), g = list.find(x => /жаз|пис|writ|эссе|сочин/i.test(x.goals)) || list.at(-1); last = { type: 5, level: 2, goal: goalOf(g), text: y.text, d: y.d.map(x => [x, 1]), answer: y.a } }
-  const near = a => mix(a, r).sort((x, y) => (used.get(x.id) || 0) - (used.get(y.id) || 0) || !!y.asked - !!x.asked);
+  const near = a => mix(a, r).sort((x, y) => taken.has(x.text) - taken.has(y.text) || (used.get(x.id) || 0) - (used.get(y.id) || 0) || !!y.asked - !!x.asked);
   if (!last) { const hard = tasks.filter(t => t.level === 2 && (t.calc || t.answer.length > 15)), c = near(hard.filter(t => t.asked))[0] || near(hard)[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, text: label(c), d: grade(c, w, true), answer: c.answer + (c.calc ? '' : `\n${w.free}`), key: c.text }; seen.add(c.text); hit(c.id) } }
   if (!last) { const c = near(bank.filter(t => t.level === 2))[0] || near(tasks.filter(t => t.level === 1))[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, text: label(c), d: grade(c, w, true), answer: `${c.answer}
 ${w.free}`, key: c.text }; seen.add(c.text); hit(c.id) } }
   const end = last ? last.d.reduce((n, x) => n + x[1], 0) : 0;
   // 4. In between: one task from every topic in turn, easy ones first.
   for (let guard = 0; guard < 14 && sum() + end < max && out.length < 11; guard++) {
-    const room = max - end - sum(), want = out.length % 3 === 2 ? 1 : out.length % 3 === 0 ? 0 : 1, free = near(tasks.filter(t => !seen.has(t.text) && grade(t, w).length <= room)), t = free.find(t => t.level === want && !used.get(t.id)) || free.find(t => !used.get(t.id)) || free.find(t => t.level === want) || free[0];
+    const room = max - end - sum(), want = out.length % 3 === 2 ? 1 : out.length % 3 === 0 ? 0 : 1, free = near(tasks.filter(t => !seen.has(t.text) && !out.some(o => shape(o.key) === shape(t.text)) && grade(t, w).length <= room)), other = free.filter(t => !taken.has(t.text)), pick = other.length ? other : free, t = pick.find(t => t.level === want && !used.get(t.id)) || pick.find(t => !used.get(t.id)) || pick.find(t => t.level === want) || pick[0];
     if (!t) break; hit(t.id); push({ type: t.calc ? 3 : t.level ? 2 : 1, level: Math.min(t.level, 2), goal: t.goal, text: label(t), d: grade(t, w), answer: t.answer, key: t.text, calc: t.calc });
   }
   for (const t of near(bank)) { if (seen.has(t.text)) continue; const g = grade(t, w); if (out.length >= (max < 20 ? 4 : 11)) break; if (sum() + end + g.reduce((n, x) => n + x[1], 0) > max) continue; push({ type: t.level ? 2 : 1, level: t.level, goal: t.goal, text: label(t), d: g, answer: t.answer, key: t.text }) }
@@ -143,7 +150,7 @@ ${w.free}`, key: c.text }; seen.add(c.text); hit(c.id) } }
   out.sort((a, b) => (a.type === 4 ? -2 : a.type === 0 ? -1 : a.level) - (b.type === 4 ? -2 : b.type === 0 ? -1 : b.level));
   for (let top = 2; top < 4 && sum() < max; top++) for (let i = out.length - 1; i >= 0 && sum() < max; i--) if (out[i].type !== 0 && out[i].type !== 4) for (const x of out[i].d) if (x[1] < top && sum() < max) x[1]++;
   if (sum() !== max || out.length < 2) return null;
-  const done = { section: l.section, objectives: [], tasks: out.map(t => ({ text: t.text, type: w.types[t.type], objective: t.goal, criterion: cap((lang === 'kk' && does(bare(t.goal))) || bare(t.goal)), level: w.levels[t.level], answer: t.answer, points: t.d.reduce((n, x) => n + x[1], 0), descriptors: t.d.map(([text, points]) => ({ text, points })), space: t.space, work: t.type === 3 })) };
+  const done = { section: l.section, objectives: [], tasks: out.map(t => ({ source: t.key, text: t.text, type: w.types[t.type], typeNo: t.type, objective: t.goal, criterion: cap((lang === 'kk' && does(bare(t.goal))) || bare(t.goal)), level: w.levels[t.level], answer: t.answer, points: t.d.reduce((n, x) => n + x[1], 0), descriptors: t.d.map(([text, points]) => ({ text, points })), space: t.space, work: t.type === 3 })) };
   done.objectives = [...new Set(done.tasks.map(t => t.objective).filter(Boolean))];
   return { ...done, kind, max, lang, l };
 }

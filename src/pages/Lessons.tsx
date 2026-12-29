@@ -89,7 +89,7 @@ export function LessonPage({ id }: { id: string }) {
     <div className="lessonhead"><div><h1>{l.kind ? `${l.exam}${l.no ? ' №' + l.no : ''}. ${l.kind === 't' ? l.term + '-тоқсан' : l.section}` : l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{deck && !l.kind && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
     {data.free && <p className="openline">Бұл — үлгі сабақ. Бейнесабағы да тегін.</p>}
     {l.objective && <details className="goals" open={!c && !l.kind}><summary>Оқу мақсаты</summary>{l.objective.split('\n').map(x => <p key={x}>{x}</p>)}</details>}
-    {l.kind ? <><ExamView id={l.id} paper={md => <Paper md={md} />} /><div className="row foot">{report}<p>Тақырып пен оқу мақсаты ресми бағдарламадан алынған. Сыныпқа берер алдында бір қарап шығыңыз.</p></div></> : <>
+    {l.kind ? <><ExamView id={l.id} /><div className="row foot">{report}<p>Тақырып пен оқу мақсаты ресми бағдарламадан алынған. Сыныпқа берер алдында бір қарап шығыңыз.</p></div></> : <>
     {!c && <div className="seg" role="group" aria-label="Дайын құжат"><button type="button" aria-pressed={ready === 'deck'} onClick={() => setReady('deck')}>Слайд</button><button type="button" aria-pressed={ready === 'plan'} onClick={() => setReady('plan')}>ҚМЖ</button><button type="button" aria-pressed={ready === 'sheet'} onClick={() => setReady('sheet')}>Жұмыс парағы</button></div>}
     {!c && ready === 'deck' && (slides.length ? <>{pptx}<Deck slides={slides} subject={l.subject} /></> : <Spin />)}
     {!c && ready === 'sheet' && <SheetView id={l.id} />}
