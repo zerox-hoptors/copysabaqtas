@@ -6,6 +6,7 @@ const of = f => async () => (await f()).default;
 export const DECKS = {
   '5-0': of(() => import('./5-0.js')),
   '7-7': of(() => import('./7-7.js')),
+  '7-10': of(() => import('./7-10.js')),
   '7-12': of(() => import('./7-12.js')),
   '7-13': of(() => import('./7-13.js')),
   '7-20': of(() => import('./7-20.js')),
