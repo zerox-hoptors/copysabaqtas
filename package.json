@@ -27,6 +27,10 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@types/node": "^22.0.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.0.0",
@@ -36,6 +40,7 @@
     "vite": "^6.4.1"
   },
   "overrides": {
-    "image-size": "^2.0.3"
+    "image-size": "^2.0.3",
+    "tar": "^8.2.3"
   }
 }

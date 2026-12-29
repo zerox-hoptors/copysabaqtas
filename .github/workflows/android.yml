@@ -1,0 +1,61 @@
+name: Android app
+
+# The app is a thin shell around the live site, so new lessons and features on
+# the site appear in the app with no rebuild. This workflow is only for the
+# installable APK itself: run it by hand, or push a tag like app-v1 to publish a
+# release with the APK attached.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'app-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the web assets
+        run: npm run build
+
+      - name: Generate the Android project
+        run: npx cap add android
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Build the APK
+        run: ./gradlew --no-daemon assembleDebug
+        working-directory: android
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk sabaq-time.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sabaq-time-apk
+          path: sabaq-time.apk
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: sabaq-time.apk
+          fail_on_unmatched_files: true
