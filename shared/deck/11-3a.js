@@ -157,7 +157,7 @@ B After "Would you mind" use…?|-ing.
 C Reply politely "no".|I'm afraid I can't.
 *Correct:|Would you mind opening the window?|Would you mind open the window?|Would you mind to opening?|Would mind you open?|mind + -ing
 *Very polite:|I was wondering if you could help.|Help me.|Help, now.|You must help.|Indirectness
-*Refusal:|I'm afraid that's not possible.|No way!|Forget it!|Nope.|Politeness
+*Refusal:|I'm afraid not.|No way!|Forget it!|Nope.|A polite refusal: "I'm afraid that's not possible."
 *"If you don't mind" is a:|softener|command|insult|question tag|Function
 >Which request is hardest for you?
 +Write three polite requests to a teacher.

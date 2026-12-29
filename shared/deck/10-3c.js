@@ -396,7 +396,7 @@ A Parts of a review?|intro, plot, opinion, advice
 B Precise adjective for "good".|imaginative.
 C Opinion with two reasons.|own.
 *Plot tense:|present simple|past perfect|future|imperative|Convention
-*Precise adjective:|thought-provoking|nice|good|ok|Vocabulary
+*Precise adjective:|vivid|nice|good|ok|"Thought-provoking" says exactly why something is good.
 *Advice to viewers:|"Watch it if…"|"Whatever"|"No comment"|"Bye"|Register
 *Don't include:|the ending|the genre|the setting|your opinion|Spoiler
 >Would you recommend it?

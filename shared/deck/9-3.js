@@ -178,7 +178,7 @@ C "compulsory" means?|required.
 *"Compulsory" means:|required|optional|forbidden|fun|Vocabulary
 *Counter-argument starts:|"Some people say… but"|"Yes yes"|"Bye"|"Once upon a time"|Structure
 *"For example" introduces:|an example|a greeting|an order|a time|Linker
-*A polite disagreement:|"I'm afraid I don't agree."|"Wrong!"|"Ugh."|"No."|Manners
+*A polite disagreement:|"I don't agree."|"Wrong!"|"Ugh."|"No."|Polite disagreement: "I'm afraid I don't agree."
 >Do you defend ideas with facts?
 +Plan a 90-second opinion.
 #9
@@ -756,7 +756,7 @@ A "Bread ___ (make) daily."|is made
 B "I used to ride" shows?|past habit
 C "I'm used to waking early" means?|it is normal for me.
 *Passive:|The song was sung.|The song sang.|The song was sing.|The song is singing by.|Form
-*"used to play" means:|played regularly in the past|plays now|will play|is able|Meaning
+*"used to play" means:|past habit|plays now|will play|is able|"Used to play" means played regularly in the past.
 *"be used to" + :|-ing|base verb|past|to + verb|Grammar
 *Use "by" when:|the doer is important|always|never|in questions only|Rule
 >What did your grandparents use to do?

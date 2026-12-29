@@ -55,7 +55,7 @@ C What does "worth it" mean?|good value for money/time.
 A Improve: "It is bad."|It crashes when I open photos.
 B Parts of a review?|what, good, bad, advice.
 C Why be fair?|to help readers.
-*Most useful comment:|"It crashes when I save"|"Bad"|"Meh"|"No"|Detail
+*Most useful comment:|"It hangs"|"Bad"|"Meh"|"No"|A useful comment names the exact problem, like a crash on saving.
 *Fair review includes:|pluses and minuses|only insults|only praise|no facts|Balance
 *Recommendation phrase:|"I'd recommend it to…"|"Whatever"|"Nope"|"Idk"|Register
 *"should" for:|advice|past|possession|numbers|Modal

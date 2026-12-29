@@ -276,7 +276,7 @@ A Give directions on a map.|three steps
 B Ask and answer without showing the map.|partner arrives
 C Solve a problem: lost ticket.|polite request and solution
 *Turn:|left|leftly|to left side up|leave|Direction
-*Cross means:|go to the other side|stop|sit|fly|Vocabulary
+*Cross means:|go over|stop|sit|fly|"Cross" means to go to the other side.
 *To check:|So I turn left, right?|Bye!|I don't care.|Whatever.|Phrase
 *Opposite the bank:|facing the bank|inside the bank|under the bank|far from all banks|Position
 >Can you guide a visitor in your town?
@@ -878,7 +878,7 @@ C Reply to: "I can't sleep."|kind advice
 *A plan has:|steps and time|jokes|one word|no goal|Writing
 *Friendly tone:|Don't worry, try this.|You're hopeless.|Stop complaining.|Who cares.|Tone
 *Start a plan point with:|a verb|a comma|a number|an article|Grammar
-*Tip with reason:|Sleep early because you need rest.|Sleep.|Early.|Because.|Writing
+*Tip with reason:|Rest; you're ill.|Sleep.|Early.|Because.|A good tip gives a reason, like being ill.
 >What is your health goal?
 +Write your plan for a week.
 #44

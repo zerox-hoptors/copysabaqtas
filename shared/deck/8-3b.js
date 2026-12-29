@@ -317,7 +317,7 @@ B A customer is allergic to nuts.|safe choice
 C Wrong dish arrived.|polite.
 *'___ you like some tea?'|Would|Do|Are|Will be|Phrase
 *To order:|I'll have soup, please.|Soup now!|Where is it?|I eats soup.|Phrase
-*If allergic to nuts:|choose a dish without nuts|eat some|hide it|ignore|Safety
+*If allergic to nuts:|avoid nuts|eat some|hide it|ignore|Choose a dish without nuts.
 *Paper with the price:|bill|menu|tip|queue|Vocabulary
 >How do you refuse food politely?
 +Café dialogue.

@@ -195,7 +195,7 @@ C Which trick works on you?|example.
 A Put the parts in order.|four parts
 B 70 words about a late parcel.|clear request
 C Improve a rude email.|three changes.
-*Formal opening:|I am writing to…|Hey!|Yo!|Sup?|Register
+*Formal opening:|Dear Sir,|Hey!|Yo!|Sup?|A formal letter opens politely, e.g. "Dear Sir, I am writing to…".
 *'I ___ like a refund.'|would|am|did|were|Grammar
 *Tone of a complaint email:|calm|angry|rude|shouting|Style
 *A package by post:|parcel|queue|till|shelf|Vocabulary

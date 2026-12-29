@@ -137,7 +137,7 @@ B Act out four situations at home and at school.|Question, answer, reason
 C Write what you can and can't do at home.|Three "can", three "can't"
 *Which question asks for permission?|Can I use your pen?|I like your pen.|Where is your pen?|The pen is blue.|Can I asks to do something.
 *Which is more formal?|May I come in?|Can I come in?|I come in!|Come me in?|May is more polite.
-*Which answer is polite for "no"?|Sorry, you can't. It's raining.|No way!|Go away.|Never.|Polite with a reason.
+*Which answer is polite for "no"?|Sorry, I can't.|No way!|Go away.|Never.|A polite "no" says sorry and gives a reason.
 *"You can't run here" is:|a rule|a question|a greeting|a date|It forbids.
 >What rules are there in your classroom?
 +Write three rules with can and can't.
@@ -737,7 +737,7 @@ B Answer six questions about food with details.|Correct type of answer
 C Mix up questions and answers and let partners match.|All pairs are right
 *Answer to "Would you like some tea?"|Yes, please.|Yes, I do like.|Yes, I am.|Yes, it is.|It is an offer.
 *Answer to "Do you like fish?"|Yes, I do.|Yes, please.|Yes, I would not.|Yes, it can.|Habit question.
-*Which answer has a detail?|Yes, please, with milk.|Yes.|No.|Maybe.|It adds information.
+*Which answer has a detail?|Yes, with milk.|Yes.|No.|Maybe.|A full answer adds a detail.
 *How do you refuse politely?|No, thank you.|No way!|Go away.|Never!|Polite.
 >Which food do you offer to guests?
 +Write three offers and answers.
@@ -858,7 +858,7 @@ C Be an animal and answer the reporter.|Answers fit the animal
 *What do cows eat?|grass|stones|glass|metal|Cows are herbivores.
 *Can a penguin fly?|No, it can't.|Yes, it can.|Yes, it does.|No, it isn't fly.|Penguins swim.
 *Which shows you are not sure?|I think so, but I'm not sure.|I know it.|Yes!|No!|Honest doubt.
-*A full answer to "Where do camels live?" is:|Camels live in deserts.|Desert.|Live.|Yes.|It uses the question words.
+*A full answer to "Where do camels live?" is:|In deserts.|Desert.|Live.|Yes.|A full answer is "Camels live in deserts."
 >Which animal fact surprised you?
 +Answer three questions about animals in full.
 #43
@@ -1018,7 +1018,7 @@ C Give a short talk about your city from a mind map.|Three points
 *Which is a signal word?|first|dog|blue|happy|It shows order.
 *What is a mind map?|a diagram with branches|a kind of food|a train|a song|Ideas around a centre.
 *Which starts an important point?|the most important|by the way|oh well|never mind|It marks importance.
-*"It is famous for ..." shows:|what people know about a place|a price|a time|a mistake|Fame.
+*"It is famous for ..." shows:|its fame|a price|a time|a mistake|It shows what people know about a place.
 >What is your city famous for?
 +Make a mind map of your city or village.
 #51

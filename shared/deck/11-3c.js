@@ -515,9 +515,9 @@ C React with surprise.|I never realised!
 A Name two resources.|water, energy
 B What is labour?|human work.
 C How can we reduce impact?|buy less, reuse.
-*Resources include:|water and energy|songs|games|names|Production
+*Resources include:|water, energy|songs|games|names|Resources include water and energy.
 *"Labour" means:|human work|a laboratory|a label only|a dye|Vocabulary
-*A cotton T-shirt may need:|thousands of litres of water|no water|one drop|only air|Environment
+*A cotton T-shirt may need:|lots of water|no water|one drop|only air|One cotton T-shirt may need thousands of litres of water.
 *"Footprint" here:|environmental impact|a shoe print only|a story|a plan|Metaphor
 >How long do you keep clothes?
 +Find one way to reduce waste.
