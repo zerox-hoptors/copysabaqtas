@@ -39,3 +39,9 @@ test('a forgotten topic sends the AI back; the paper names the topic of every ta
   assert.match(md, /\| Бөлім \| Тұрақты ток \|/); assert.match(md, /\| Тапсырма № \| Тақырып \|/); assert.match(md, /\n\| 3 \| Кедергі \|/); assert.ok(!md.includes('2-мысал'), 'the note for the teacher is not printed');
   await assert.rejects(writeBookExam({ GEMINI_API_KEY: 'k' }, x), e => e.status === 422);
 });
+
+test('a paper of plain definitions is sent back to the AI', () => {
+  const x = readBookExam({ kind: 'БЖБ', grade: 8, subject: 'Физика', points: 10, section: 'Ток', topics: 'Ом заңы\nКедергі', photos: [] }), of = level => ({ readable: true, tasks: [1, 2, 1].map((n, i) => ({ ...task(n), level: i ? level : 'Білу және түсіну', descriptors: [{ text: 'd', points: i ? 3 : 4 }] })) });
+  assert.throws(() => normalizeBookExam(of('Білу және түсіну'), x), /тым оңай/);
+  assert.equal(normalizeBookExam(of('Қолдану'), x).tasks.length, 3);
+});

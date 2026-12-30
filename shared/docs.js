@@ -87,7 +87,7 @@ export function renderAssessment(p,o){
 }
 /** A ready test of the programme in the same form: the topic of every task stands in the table, and the head lists exactly the topics that are tested. */
 export function examPaper(e,o={}){
- const l=e.l,section=String(l.section||'').split('; ').join('\n'),tasks=e.tasks.map(t=>({...t,topic:/^\*\*[^*:]+: ([^*]+?)\.\*\*/.exec(t.text)?.[1]||String(l.section||l.course)})),at=x=>{const i=String(l.topic||'').indexOf(x);return i<0?1e6:i};
+ const l=e.l,section=String(l.section||'').split('; ').join('\n'),tasks=e.tasks.map(t=>({...t,topic:t.topic||/^\*\*[^*:]+: ([^*]+?)\.\*\*/.exec(t.text)?.[1]||String(l.section||l.course)})),at=x=>{const i=String(l.topic||'').indexOf(x);return i<0?1e6:i};
  return renderAssessment({...e,tasks},{kind:e.kind,subject:l.course,grade:l.grade,topic:[...new Set(tasks.map(t=>t.topic))].sort((a,b)=>at(a)-at(b)),section,quarter:String(l.term),objective:e.objectives.join('\n'),lang:e.lang,points:e.max,variant:o.variant,pupil:o.pupil});
 }
 export function normalizeGame(raw){

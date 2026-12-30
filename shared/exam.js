@@ -10,6 +10,7 @@ import { FULL as WRITTEN } from './qmj/full.js';
 import { examPaper, LIMITS, maxPoints } from './docs.js';
 import { READ } from './read/index.js';
 import { ASKED, BANK } from './read/bank.js';
+import { about, worksOf } from './read/works.js';
 
 const W = {
   kk: { match: 'Сәйкестендіріңіз: әр ұғымға оның сипаттамасын табыңыз. Бір сипаттама артық.', head: ['Ұғым', 'Сипаттама'], ans: 'Жауабы', on: 'Тақырып', named: 'Сипаттамасы бойынша ұғымды жазыңыз', read: 'Мәтінді оқып, сұрақтарға толық сөйлеммен жауап беріңіз.', types: ['Сәйкестендіру', 'Қысқа жауап', 'Толық жауап', 'Есеп', 'Мәтінмен жұмыс', 'Жазылым'], levels: ['Білу және түсіну', 'Қолдану', 'Жоғары деңгей дағдылары'], pair: 'дұрыс сәйкестендіреді', right: 'дұрыс жазады', way: 'шешу жолын көрсетеді', rule: 'қажетті формуланы не ережені дұрыс қолданады', got: 'дұрыс жауабын табады', idea: 'негізгі ойды дұрыс береді', full: 'ойын толық сөйлеммен, дәлелдеп жазады', term: 'терминді орынды қолданады', tell: p => `Мына тұжырымды өз сөзіңізбен түсіндіріп, бір мысал келтіріңіз: «${p.left} – ${p.right}».`, eg: 'Мысалы', any: 'Мысал еркін: тұжырымды дұрыс ашып тұрса, қабылданады.', clean: 'жауабын толық, қатесіз рәсімдейді', mean: 'тұжырымның мағынасын өз сөзімен дұрыс түсіндіреді', sample: 'орынды мысал келтіреді', free: 'Мағынасы сәйкес келетін басқа дұрыс жауап та қабылданады.' },
@@ -75,15 +76,17 @@ export async function sourceOf(id) {
 }
 /** Is the last sentence of an exercise a whole question or order? */
 export const WHOLE = t => { const x = t.replace(/\([^)]*\)\.?$/, '').trim().split(/(?<=[.?!])\s+/).at(-1); return t.split(/\s+/).length > 3 && /( |^)(тап|жаз|есепте|шеш|анықта|түсіндір|дәлелде|жікте|келтір|ықшамда|айналдыр|салыстыр|бөл|тексер|дөңгелекте|көрсет|өрнекте|неге|неліктен|қанша\p{L}*|неше\p{L}*|қандай|қалай|қай\p{L}*|қашан)(?=[^\p{L}]|$)|(ңыз|ңіз)\.$/iu.test(x) || / =$/.test(t) };
+/** The notes of a lesson are short; a pupil alone with the paper needs a whole question. */
+const CLEAR = (s, grade, t) => s < 7 || s === 13 || grade < 5 || (t.length > 32 && t.split(/\s+/).length > 4 && !/(^|[.?!]\s+)[Нн]еше есе\?$/u.test(t));
 /** Tasks and pairs that may stand in the test. */
-export function pool({ l, s, course, list, names, m, all }, variant = 1) {
+export function pool({ l, s, course, list, names, m, all }, variant = 1, loose = false) {
   const lang = LANG(s), w = W[lang], calc = COUNT.has(s), tasks = [], pairs = [], seen = new Map();
   for (const x of all) for (const y of x.lessons) for (const h of new Set((m[y.id]?.points || []).map(p => FLAT(p[0])))) seen.set(h, (seen.get(h) || 0) + 1);
   for (const y of list) {
     const h = m[y.id], goal = goalOf(y), own = [];
-    (h?.tasks || []).forEach(([, t, a], i) => { t = clean(t); a = clean(a); const k = y.id + 'abc'[i]; if (s === 1 ? LIT.has(k) : !UNFIT.has(k) && fair(s, t, a)) own.push({ id: y.id, topic: y.topic, goal, level: i, text: whole(t), answer: a, calc: calc && (/\d/.test(a) || /\d/.test(t)) }) });
+    (h?.tasks || []).forEach(([, t, a], i) => { t = clean(t); a = clean(a); const k = y.id + 'abc'[i]; if (s === 1 ? LIT.has(k) : !UNFIT.has(k) && fair(s, t, a) && (loose || CLEAR(s, l.grade, t))) own.push({ id: y.id, topic: y.topic, goal, level: i, text: whole(t), answer: a, calc: calc && (/\d/.test(a) || /\d/.test(t)) }) });
     if (calc) (sums(y.id + (variant > 1 ? 'v' + variant : ''), l.grade, s, y.topic, names.get(y.id)) || []).forEach(([t, a], i) => own.push({ id: y.id, topic: y.topic, goal, level: i < 2 ? 0 : 1, text: clean(t), answer: clean(a), calc: true, made: true }));
-    tasks.push(...own);
+    tasks.push(...own, ...worksOf(s, l.grade, y.topic, themeOf).map(t => ({ id: y.id, topic: y.topic, goal, level: t.level, text: t.text, answer: t.answer, d: t.d, view: t.view, named: true })));
     for (const [a, b, ex] of h?.points || []) {
       const x = clean(a), d = clean(b).replace(/\.$/, '');
       if (x.length < 3 || x.length > 60 || d.length < 9 || d.length > 130 || COMMON.test(x) || seen.get(FLAT(a)) > 1 || d.split(/\s+/).length < 3 || CTX.test(d) || /мәтін|тексте|оқулық/i.test(d) || FLAT(d).includes(FLAT(x))) continue;
@@ -93,18 +96,20 @@ export function pool({ l, s, course, list, names, m, all }, variant = 1) {
   // Questions written for the section itself; a term test takes them from all its sections.
   for (const t of l.kind === 'b' ? [l.id] : [l.id, ...testsOf(l.grade, course).filter(t => t.term === l.term).map(t => t.id)]) { const of = t === l.id ? list : testsOf(l.grade, course).find(x => x.id === t).lessons; for (const [level, n, text, answer] of ASKED[t] || []) { const y = of[n]; if (!y) throw Error(`${t}: ${n}`); tasks.push({ id: y.id, topic: y.topic, goal: goalOf(y), level, text, answer, asked: true, calc: calc && /\d/.test(answer) && /\d/.test(text) }) } }
   for (let i = tasks.length - 1; i >= 0; i--) { const f = WRITTEN.get(tasks[i].text); if (f === '-') tasks.splice(i, 1); else if (f) tasks[i] = { ...tasks[i], text: f } }
-  const bank = BANK.filter(b => b[0] === s && b[1] <= l.grade && b[2] >= l.grade).map(b => { const y = list[(b[4].length * 7) % list.length]; return { id: 'bank', topic: BASE[lang][s === 1 ? 0 : 1], goal: goalOf(y), level: b[3], text: b[4], answer: b[5], bank: true } });
+  // General questions on theory stand only under a lesson they speak about; the youngest classes have too few written tasks for that.
+  const bank = BANK.filter(b => b[0] === s && (s !== 1 || l.grade < 5 || loose) && b[1] <= l.grade && b[2] >= l.grade).flatMap(b => { const y = l.grade < 5 ? list[(b[4].length * 7) % list.length] : list.find(y => loose || about(b[4].replace(/«[^»]*»/g, '') + ' ' + b[5], y.topic)); return y ? [{ id: 'bank', topic: l.grade < 5 ? BASE[lang][s === 1 ? 0 : 1] : y.topic, goal: goalOf(y), level: b[3], text: b[4], answer: b[5], bank: true }] : [] });
   // Where the course has few questions, the second variant also asks for an idea by its explanation.
   if (variant > 1 && !calc && s !== 1) for (const p of pairs) tasks.push({ id: p.id, topic: p.topic, goal: p.goal, level: 0, text: `${w.named}: «${p.right}».`, answer: p.left, named: true });
   // In mathematics and physics the questions written for the section are enough by themselves; short lesson exercises («a₅?») stay in the lesson.
   const own = calc ? tasks.filter(t => t.asked) : [];
-  // A second variant may also take problems made with other numbers.
-  return { tasks: own.length < 5 ? tasks : variant > 1 ? [...own, ...tasks.filter(t => t.made && t.text.length > 24)] : own, pairs, bank, w, lang, calc };
+  // Drills made by a rule are too easy for a test and only near the topic: they stay out wherever enough written questions exist.
+  return { tasks: own.length < 5 ? tasks : own, pairs, bank, w, lang, calc };
 }
 const BASE = { kk: ['Әдебиет теориясы', 'Тіл нормасы'], ru: ['', 'Нормы языка'], en: ['', 'Grammar'] };
 const parts = a => a.split(/;\s+/).filter(Boolean);
 /** Marks of a task: one for every separate answer, or for the way and the result. */
 function grade(t, w, open) {
+  if (t.d) return t.d.map(x => [x, 1]);
   if (t.calc) return t.level === 0 && !open ? [[w.rule, 1], [`${w.got}: ${t.answer}`, 1]] : [[w.rule, 1], [w.way, 1], [`${w.got}: ${t.answer}`, 1]];
   const p = parts(t.answer);
   if (!open && p.length > 1 && p.length < 5) return p.map(x => [`${w.right}: ${x}`, 1]);
@@ -120,37 +125,44 @@ const WRITE = {
 /** Name of a section without its grammar: «Уақыт», not «Уақыт. Морфология». */
 const themeOf = n => n.replace(/\.?\s*(Фонетика|Лексика|Лексикография|Морфология|Синтаксис|Пунктуация|Орфография|Стилистика|Сөз мәдениеті|Тілдік жүйе және норма|Шешендік сөздер)\.?$/iu, '').trim();
 
-/** Builds a test. `points` is the highest mark, `variant` 1 or 2. */
-export async function examOf(id, { points, variant = 1 } = {}) {
+/** Builds a test. `points` is the highest mark, `variant` 1 or 2. Where a section has too few harder tasks for the marks, easy and general ones are let in. */
+export const examOf = async (id, { points, variant } = {}) => await build(id, points, variant) || build(id, points, variant, true);
+async function build(id, points, variant = 1, loose = false) {
   // The second variant keeps away from the questions of the first, as far as the course has others.
   const taken = variant > 1 ? new Set((await examOf(id, { points }))?.tasks.map(t => t.source)) : new Set();
   const src = await sourceOf(id); if (!src || src.l.grade < 2 || !hasTests(src.s) || (src.l.kind === 't' && !hasTerm(src.s))) return null;
-  const { l, s, list, names } = src, kind = l.grade < 5 ? 'Аралық бағалау' : l.kind === 'b' ? 'БЖБ' : 'ТЖБ', max = maxPoints(kind, points ?? LIMITS[kind].def), { tasks, pairs, bank, w, lang, calc } = pool(src, variant), r = dice(id + '#' + variant);
+  const { l, s, list, names } = src, kind = l.grade < 5 ? 'Аралық бағалау' : l.kind === 'b' ? 'БЖБ' : 'ТЖБ', max = maxPoints(kind, points ?? LIMITS[kind].def), { tasks, pairs, bank, w, lang, calc } = pool(src, variant, loose), r = dice(id + '#' + variant);
   const talk = [0, 2, 3].includes(s), used = new Map(), out = [], seen = new Set(), push = t => { out.push(t); if (t.key) seen.add(t.key) }, sum = () => out.reduce((n, t) => n + t.d.reduce((k, x) => k + x[1], 0), 0);
   const label = t => t.named ? t.text : `**${w.on}: ${t.topic}.** ${t.text}`, hit = i => used.set(i, (used.get(i) || 0) + 1);
   // 1. A short text of our own with questions, in the term tests of the three languages.
   const read = talk && l.kind === 't' ? READ[`${s}-${l.grade}-${l.term}`] : null;
-  if (read) { const y = list.find(x => /оқылым|мәтін|чтени|текст|read/i.test(x.goals + x.topic)) || list[0]; push({ type: 4, level: 0, goal: goalOf(y), text: `${w.read}\n**${read.title}**\n${read.text}\n${read.ask.map((q, i) => `${i + 1}) ${q[0]}`).join('\n')}`, d: read.ask.map((q, i) => [`${i + 1}) ${w.right}: ${q[1]}`, 1]), answer: read.ask.map((q, i) => `${i + 1}) ${q[1]}`).join('\n'), space: `[[жол:${read.ask.length * (l.grade < 5 ? 1 : 2)}]]` }) }
+  if (read) { const y = list.find(x => /оқылым|мәтін|чтени|текст|read/i.test(x.goals + x.topic)) || list[0]; push({ type: 4, level: 0, goal: goalOf(y), topic: y.topic, text: `${w.read}\n**${read.title}**\n${read.text}\n${read.ask.map((q, i) => `${i + 1}) ${q[0]}`).join('\n')}`, d: read.ask.map((q, i) => [`${i + 1}) ${w.right}: ${q[1]}`, 1]), answer: read.ask.map((q, i) => `${i + 1}) ${q[1]}`).join('\n'), space: `[[жол:${read.ask.length * (l.grade < 5 ? 1 : 2)}]]` }) }
   // 3. The last task asks for the most: writing in a language, a full explanation or a problem elsewhere.
   let last;
-  if (talk) { const on = mix([...new Set(list.map(x => themeOf(names.get(x.id))))], r)[0], y = WRITE[lang](l.grade, on), g = list.find(x => /жаз|пис|writ|эссе|сочин/i.test(x.goals)) || list.at(-1); last = { type: 5, level: 2, goal: goalOf(g), text: y.text, d: y.d.map(x => [x, 1]), answer: y.a } }
-  const near = a => mix(a, r).sort((x, y) => taken.has(x.text) - taken.has(y.text) || (used.get(x.id) || 0) - (used.get(y.id) || 0) || !!y.asked - !!x.asked);
-  if (!last) { const hard = tasks.filter(t => t.level === 2 && (t.calc || t.answer.length > 15)), c = near(hard.filter(t => t.asked))[0] || near(hard)[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, text: label(c), d: grade(c, w, true), answer: c.answer + (c.calc ? '' : `\n${w.free}`), key: c.text }; seen.add(c.text); hit(c.id) } }
-  if (!last) { const c = near(bank.filter(t => t.level === 2))[0] || near(tasks.filter(t => t.level === 1))[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, text: label(c), d: grade(c, w, true), answer: `${c.answer}
+  if (talk) { const on = mix([...new Set(list.map(x => themeOf(names.get(x.id))))], r)[0], y = WRITE[lang](l.grade, on), g = list.find(x => /жаз|пис|writ|эссе|сочин/i.test(x.goals)) || list.at(-1); last = { type: 5, level: 2, goal: goalOf(g), topic: g.topic, text: y.text, d: y.d.map(x => [x, 1]), answer: y.a } }
+  const near = a => mix(a, r).sort((x, y) => taken.has(x.text) - taken.has(y.text) || !!x.view - !!y.view || (used.get(x.id) || 0) - (used.get(y.id) || 0) || !!y.asked - !!x.asked);
+  if (!last) { const hard = tasks.filter(t => t.level === 2 && (t.calc || t.answer.length > 15)), c = near(hard.filter(t => t.asked))[0] || near(hard)[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, topic: c.topic, text: label(c), d: grade(c, w, true), answer: c.answer + (c.calc ? '' : `\n${w.free}`), key: c.text }; seen.add(c.text); hit(c.id) } }
+  if (!last) { const c = near(bank.filter(t => t.level === 2))[0] || near(tasks.filter(t => t.level === 1))[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, topic: c.topic, text: label(c), d: grade(c, w, true), answer: `${c.answer}
 ${w.free}`, key: c.text }; seen.add(c.text); hit(c.id) } }
   const end = last ? last.d.reduce((n, x) => n + x[1], 0) : 0;
   // 4. In between: one task from every topic in turn, easy ones first.
   for (let guard = 0; guard < 14 && sum() + end < max && out.length < 11; guard++) {
-    const room = max - end - sum(), want = out.length % 3 === 2 ? 1 : out.length % 3 === 0 ? 0 : 1, free = near(tasks.filter(t => !seen.has(t.text) && !out.some(o => shape(o.key) === shape(t.text)) && grade(t, w).length <= room)), other = free.filter(t => !taken.has(t.text)), pick = other.length ? other : free, t = pick.find(t => t.level === want && !used.get(t.id)) || pick.find(t => !used.get(t.id)) || pick.find(t => t.level === want) || pick[0];
-    if (!t) break; hit(t.id); push({ type: t.calc ? 3 : t.level ? 2 : 1, level: Math.min(t.level, 2), goal: t.goal, text: label(t), d: grade(t, w), answer: t.answer, key: t.text, calc: t.calc });
+    // One warm-up task (two in a longer test); every other task asks to apply the topic or to reason about it.
+    const room = max - end - sum(), easy = out.filter(o => !o.level).length < (kind === 'БЖБ' ? 1 : 2), want = easy && out.length % 4 === 0 ? 0 : out.length % 2 ? 2 : 1;
+    const fit = near(tasks.filter(t => !seen.has(t.text) && !out.some(o => shape(o.key) === shape(t.text)) && grade(t, w).length <= room)), firm = fit.filter(t => t.level), fresh = firm.some(t => !taken.has(t.text)), spare = variant > 1 && !fresh && out.filter(o => !o.level).length < (kind === 'БЖБ' ? 2 : 4), free = !easy && !spare && firm.length ? firm : fit, other = free.filter(t => !taken.has(t.text)), pick = other.length ? other : free;
+    // Marks that no harder task can take go to the tasks already chosen.
+    if (!loose && !easy && !firm.length && out.length > 1 && room < 3) break;
+    // The second variant would rather take one more simple task than repeat the first one.
+    const t = pick.find(t => t.level === want && !used.get(t.id)) || pick.find(t => t.level && !used.get(t.id)) || pick.find(t => t.level === want) || pick.find(t => t.level) || pick[0];
+    if (!t) break; hit(t.id); push({ type: t.calc ? 3 : t.level ? 2 : 1, level: Math.min(t.level, 2), goal: t.goal, topic: t.topic, text: label(t), d: grade(t, w), answer: t.answer, key: t.text, calc: t.calc });
   }
-  for (const t of near(bank)) { if (seen.has(t.text)) continue; const g = grade(t, w); if (out.length >= (max < 20 ? 4 : 11)) break; if (sum() + end + g.reduce((n, x) => n + x[1], 0) > max) continue; push({ type: t.level ? 2 : 1, level: t.level, goal: t.goal, text: label(t), d: g, answer: t.answer, key: t.text }) }
+  for (const t of near(bank)) { if (seen.has(t.text)) continue; const g = grade(t, w); if (out.length >= (max < 20 ? 4 : 11)) break; if (sum() + end + g.reduce((n, x) => n + x[1], 0) > max) continue; push({ type: t.level ? 2 : 1, level: t.level, goal: t.goal, topic: t.topic, text: label(t), d: g, answer: t.answer, key: t.text }) }
   if (last) out.push(last);
   // 5. Easy tasks go first, and marks that are left are added to the harder tasks.
   out.sort((a, b) => (a.type === 4 ? -2 : a.type === 0 ? -1 : a.level) - (b.type === 4 ? -2 : b.type === 0 ? -1 : b.level));
   for (let top = 2; top < 4 && sum() < max; top++) for (let i = out.length - 1; i >= 0 && sum() < max; i--) if (out[i].type !== 0 && out[i].type !== 4) for (const x of out[i].d) if (x[1] < top && sum() < max) x[1]++;
-  if (sum() !== max || out.length < 2) return null;
-  const done = { section: l.section, objectives: [], tasks: out.map(t => ({ source: t.key, text: t.text, type: w.types[t.type], typeNo: t.type, objective: t.goal, criterion: cap((lang === 'kk' && does(bare(t.goal))) || bare(t.goal)), level: w.levels[t.level], answer: t.answer, points: t.d.reduce((n, x) => n + x[1], 0), descriptors: t.d.map(([text, points]) => ({ text, points })), space: t.space, work: t.type === 3 })) };
+  if (sum() !== max || out.length < 2 || (!loose && out.length < 3)) return null;
+  const done = { section: l.section, objectives: [], tasks: out.map(t => ({ topic: t.topic, source: t.key, text: t.text, type: w.types[t.type], typeNo: t.type, objective: t.goal, criterion: cap((lang === 'kk' && does(bare(t.goal))) || bare(t.goal)), level: w.levels[t.level], answer: t.answer, points: t.d.reduce((n, x) => n + x[1], 0), descriptors: t.d.map(([text, points]) => ({ text, points })), space: t.space, work: t.type === 3 })) };
   done.objectives = [...new Set(done.tasks.map(t => t.objective).filter(Boolean))];
   return { ...done, kind, max, lang, l };
 }

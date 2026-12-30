@@ -27,3 +27,13 @@ test('a term test takes from 20 to 30 marks, and calculation subjects use writte
   for (let points = 20; points <= 30; points++) assert.equal((await examOf('8-13-t2', { points })).max, points);
   for (const id of ids.filter(x => /^\d+-(4|5|6|13)-/.test(x))) assert.ok(pool(await sourceOf(id)).tasks.every(t => t.asked), id);
 });
+test('a test is not made of simple questions, and every task names a topic of the test itself', async () => {
+  const { SUBJECTS } = await import('../shared/plan.js'), count = {};
+  for (const id of ids.filter(x => x.includes('-b'))) {
+    const e = await examOf(id), topics = (await sourceOf(id)).list.map(y => y.topic), s = SUBJECTS.indexOf(e.l.subject);
+    for (const t of e.tasks) assert.ok(topics.includes(t.topic), `${id}: ${t.topic}`);
+    const c = count[s] ??= [0, 0]; c[0] += e.tasks.filter(t => /^(Білу|Знание|Knowledge)/.test(t.level)).length; c[1] += e.tasks.length;
+  }
+  for (const [s, [easy, all]] of Object.entries(count)) assert.ok(easy / all < .34, `${s}: ${easy}/${all}`);
+  assert.ok((await examOf('8-13-b31')).tasks.every(t => !/тізбегі/.test(t.topic) || !/Кедергісі \d+ Ом өткізгіштен/.test(t.text)));
+});

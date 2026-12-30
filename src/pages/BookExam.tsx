@@ -13,7 +13,7 @@ import '../bookexam.css';
 
 type Step = { text: string; points: number };
 type Task = { topic: string; basis?: string; text: string; type: string; objective: string; criterion: string; level: string; answer: string; points: number; descriptors: Step[] };
-type Form = { kind: string; subject: string; grade: number; quarter: number; points: number; section: string; topics: string; goals: string; lang: string };
+type Form = { kind: string; subject: string; grade: number; quarter: number; points: number; section: string; topics: string; goals: string; lang: string; hard?: string };
 type Made = { f: Form; section: string; topics: string[]; tasks: Task[]; photos?: boolean };
 const limits = LIMITS as Record<string, { min: number; max: number; def: number }>, OWN: Record<string, string> = { 'Орыс тілі': 'ru', 'Ағылшын тілі': 'en', 'Қазақ тілі': 'kk', 'Қазақ әдебиеті': 'kk' }, langOf = (s: string) => OWN[s] || (lang === 'ru' ? 'ru' : 'kk');
 const kindsOf = (g: number) => g < 5 ? ['Аралық бағалау'] : ['БЖБ', 'ТЖБ'], sum = (l: Step[]) => l.reduce((a, d) => a + (Number(d.points) || 0), 0);
@@ -36,6 +36,7 @@ export function BookExam() {
     <Field label="Жұмыс түрі"><select value={f.kind} onChange={e => kind(e.target.value)}>{kindsOf(f.grade).map(k => <option key={k}>{k}</option>)}</select></Field>
     <Field label="Тоқсан"><select value={f.quarter} onChange={e => setF({ ...f, quarter: +e.target.value })}>{[1, 2, 3, 4].map(q => <option key={q}>{q}</option>)}</select></Field>
     <Field label="Ең жоғары балл"><select value={f.points} onChange={e => setF({ ...f, points: +e.target.value })}>{Array.from({ length: l.max - l.min + 1 }, (_, i) => l.min + i).map(p => <option key={p}>{p}</option>)}</select></Field>
+    <Field label="Күрделілігі"><select value={f.hard || 'Орташадан жоғары'} onChange={e => setF({ ...f, hard: e.target.value })}><option>Орташадан жоғары</option><option>Күрделі</option></select></Field>
     <Field label="Құжат тілі"><select value={f.lang} onChange={e => setF({ ...f, lang: e.target.value })}><option value="kk">Қазақша</option><option value="ru">Орысша</option><option value="en">Ағылшынша</option></select></Field>
     <div className="full bookstep"><h3>1. Кітап беттері</h3><p>Бөлім атауы көрінетін бетті және әр тақырыптың ережесі мен жаттығуы бар бетін түсіріңіз.</p><BookPages photos={photos} set={setPhotos} max={5} side={1400} /></div>
     <div className="full bookstep"><h3>{photos.length ? '2. Атауларын жазбасаңыз да болады' : '2. Немесе атауларын кітаптағыдай жазыңыз'}</h3>
