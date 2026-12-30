@@ -11,3 +11,5 @@ export function does(goal) {
   if (/а$/.test(stem)) return head + stem + 'йды'; if (/е$/.test(stem)) return head + stem + 'йді';
   const v = [...stem].reverse().find(c => BACK.test(c) || FRONT.test(c)); return head + stem + (v && BACK.test(v) ? 'ады' : 'еді');
 }
+/** A sentence put inside another one: names and abbreviations keep their capital letter. */
+export const low = s => /^[А-ЯӘҒҚҢӨҰҮҺІA-Z]{2}/.test(s) || /^[A-Z]/.test(s) || /^(Қазақ|Абай|Ұлы|Ом |Пифагор|Ньютон|Архимед|Виет|Фалес|Ресей|Алтын Орда)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);

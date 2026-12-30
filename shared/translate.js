@@ -1,17 +1,19 @@
 // Turns the Kazakh text of the interface into another language with a dictionary.
 // «{0}» in a key stands for a value; «{урок|урока|уроков}» in a translation takes its form from the nearest number.
+import { does, low } from './qmj/does.js';
 const CYR = /[Ѐ-ӿ]/, LETTERS = /[Ѐ-ӿ]/g;
 const form = (n, [one, few, many]) => { if (n === undefined) return one; const a = Math.abs(n), d = a % 10, h = a % 100; return !Number.isInteger(a) ? few : d === 1 && h !== 11 ? one : d > 1 && d < 5 && (h < 12 || h > 14) ? few : many };
 const num = s => /^\d+([.,]\d+)?$/.test(String(s).trim()) ? Number(String(s).trim().replace(',', '.')) : undefined;
 
 export function translator(dict) {
-  const words = new Map(Object.entries(dict)), seen = new Map();
-  const rules = [...words].filter(([k]) => /\{\d+\}/.test(k)).map(([k, v]) => {
-    const parts = k.split(/\{\d+\}/), order = [...k.matchAll(/\{(\d+)\}/g)].map(m => m[1]), weight = parts.join('').match(LETTERS)?.length || 0;
+  const words = new Map(Object.entries(dict)), seen = new Map(), names = new Map();
+  const ruled = list => list.filter(([k]) => /\{\d+\}/.test(k)).map(([key, v]) => {
+    const sure = key[0] === '!', k = sure ? key.slice(1) : key, parts = k.split(/\{\d+\}/), order = [...k.matchAll(/\{(\d+)\}/g)].map(m => m[1]), weight = parts.join('').match(LETTERS)?.length || 0;
     return { v, order, weight, first: parts.reduce((a, b) => b.length > a.length ? b : a), re: new RegExp('^' + parts.map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([\\s\\S]*?)') + '$'),
-      // A short tail such as «… дейін» also ends ordinary sentences of a lesson, so there the value itself must be understood.
-      strict: weight < 10 && k.startsWith('{') };
+      // A short tail such as «… дейін» also ends ordinary sentences of a lesson, so there the value itself must be understood. «!» before a key asks for the same.
+      strict: sure || weight < 10 && k.startsWith('{') };
   }).sort((a, b) => b.weight - a.weight);
+  const rules = ruled([...words]);
   const fill = (v, caps, n) => { let last = n ?? caps.map(c => num(c)).find(x => x !== undefined); return v.replace(/\{([^{}]*)\}/g, (_, x) => { if (x.includes('|')) return form(last, x.split('|')); const c = caps[x] ?? '', k = num(c); if (k !== undefined) last = k; return core(c) }) };
   function core(s, n) {
     const lead = /^\s*/.exec(s)[0], text = s.trim(), tail = s.slice(lead.length + text.length);
@@ -19,9 +21,18 @@ export function translator(dict) {
     const out = find(text, n);
     return out === undefined ? s : (/^[.,:;)]/.test(out) ? '' : lead) + out + tail;
   }
+  /** Several known names in one line, «Күш; Масса». A name may itself hold a semicolon, so the longest match goes first. */
+  function joined(text) {
+    const a = text.split('; '), out = [];
+    for (let i = 0; i < a.length;) { let j = a.length, v; for (; j > i; j--) { const x = a.slice(i, j).join('; '); v = !CYR.test(x) ? x : i === 0 && j === a.length ? undefined : names.get(x) ?? words.get(x); if (v !== undefined) break } if (v === undefined) return undefined; out.push(v); i = j }
+    return out.join('; ');
+  }
   function find(text, n) {
+    const name = names.get(text); if (name !== undefined) return name;
     const known = words.get(text); if (known !== undefined) return known.includes('{') ? fill(known, [], n) : known;
-    if (text.length > 500) return undefined;
+    const held = /^«([^«»]+)»$/.exec(text); if (held) { const x = find(held[1]); return x === undefined ? undefined : `«${x}»` }
+    if (text.includes('; ')) { const x = joined(text); if (x !== undefined) return x }
+    if (text.length > 1500) return undefined;
     if (seen.has(text)) return seen.get(text);
     let out;
     for (const r of rules) {
@@ -31,11 +42,31 @@ export function translator(dict) {
       out = fill(r.v, caps); break;
     }
     // Lists such as «Алгебра, Физика» and dates such as «30 желтоқсан».
-    const day = /^(\d{1,2}) (\S+)$/.exec(text); if (out === undefined && day && words.has(day[2])) out = `${day[1]} ${words.get(day[2])}`;
+    const day = /^(\d{1,2}) (\S+)$/.exec(text); if (out === undefined && day && words.has(day[2])) out = `${day[1]} ${fill(words.get(day[2]), [], Number(day[1]))}`;
     if (out === undefined && text.includes(', ')) { const a = text.split(', '), b = a.map(x => CYR.test(x) ? find(x) : x); if (b.every(x => x !== undefined)) out = b.join(', ') }
     if (seen.size > 5000) seen.clear(); seen.set(text, out);
     return out;
   }
+  /** Whole sentences learnt later: topics of a grade, texts of a lesson. They are never patterns. */
+  core.add = more => {
+    // A goal is printed as «**7.1.1.1** text», so it is known without its code too.
+    // Inside a sentence it begins with a small letter, and «заңын қолдану» also stands as «заңын қолданады».
+    const put = (k, v) => { if (k && !names.has(k)) names.set(k, v) }, small = s => /^[А-ЯЁӘҒҚҢӨҰҮҺІA-Z]{2}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
+    for (const k in more) {
+      names.set(k.trim(), more[k]); const code = /^\d[\d.]* /.exec(k)?.[0]; if (!code || !more[k].startsWith(code)) continue;
+      const bare = k.slice(code.length).trim().replace(/[.;]+$/, ''), v = more[k].slice(code.length).trim(), done = does(bare); put(k.slice(code.length).trim(), v); put(bare, v); put(low(bare), small(v)); if (done) put(low(done), small(v));
+    }
+    seen.clear();
+  };
+  /** Text of a document: line by line, with **bold** parts. */
+  core.rich = s => {
+    if (!CYR.test(s)) return s;
+    if (s.includes('\n')) return s.split('\n').map(core.rich).join('\n');
+    const all = core(s); if (all !== s) return all;
+    const mark = /^(• |– |\d{1,2}[.)] )(?=\S)/.exec(s)?.[0]; if (mark) return mark + core.rich(s.slice(mark.length));
+    const a = s.split(/(\*\*[^*]+\*\*)/);
+    return a.length > 1 ? a.map(x => /^\*\*[^*]+\*\*$/.test(x) ? `**${core.rich(x.slice(2, -2))}**` : core.rich(x)).join('') : s;
+  };
   return core;
 }
 export { num };

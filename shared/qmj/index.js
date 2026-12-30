@@ -5,12 +5,11 @@
 import { sums } from './sums.js';
 import { wordsOf } from './words.js';
 import { HAND } from './hand.js';
-import { does } from './does.js';
+import { does, low } from './does.js';
 
 /** Material written by hand for the course of a lesson, or null. */
 export const handOf = async id => { const [g, s] = id.split('-'), f = HAND[`${g}-${s}`]; return f ? (await f())[id] || null : null };
 
-const low = s => /^[А-ЯӘҒҚҢӨҰҮҺІA-Z]{2}/.test(s) || /^[A-Z]/.test(s) || /^(Қазақ|Абай|Ұлы|Ом |Пифагор|Ньютон|Архимед|Виет|Фалес|Ресей|Алтын Орда)/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 export { does };
 const VERB = [['Білу', /атау|білу|білед|білім|тану/i], ['Түсіну', /түсін|сипатта|анықта|ажырат|понима|understand/i], ['Қолдану', /қолдан|орында|есепте|шығар|пайдалан|жаз|использ|use/i], ['Талдау', /талда|салыстыр|зертте|жікте|анализ|compare/i], ['Бағалау', /баға|негізде|дәлелде|оцен/i], ['Жинақтау', /құрастыр|құру|жаса|ұсын|создав|жоба/i]];
 /** What stands behind the numbers of a grade: the family decides methods and tasks. */

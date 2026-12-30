@@ -1,18 +1,29 @@
 // The language of the interface. The code keeps its Kazakh text; in Russian every element takes its words from ru.json while it is being created (see jsx-runtime.ts).
-// Lessons, topics and documents follow the programme of Kazakh schools and stay in Kazakh.
-import { translator } from '../../shared/translate.js';
+// Topics and goals of the programme come from ru/g1.json … g11.json, one file a grade, read when that grade is opened.
+import { translator, type Translator } from '../../shared/translate.js';
 
 export type Lang = 'kk' | 'ru';
 const read = (): Lang => { try { return localStorage.getItem('lang') === 'ru' ? 'ru' : 'kk' } catch { return 'kk' } };
 export const lang = read();
-export let t: ((s: string, n?: number) => string) | null = null;
+export let t: Translator | null = null;
+type Words = Record<string, string>;
+// Documents have words of their own («Есеп» is a page of the cabinet, but an exercise in a lesson), so they get a second translator.
+let ui: Words = {}, doc: Translator | null = null, opening: Promise<void> | null = null;
+const openDoc = () => opening ??= import('../ru/doc.json').then(x => { doc = translator({ ...ui, ...x.default as Words }) }, () => { opening = null });
+/** Text of a document, slide or file name in the chosen language. */
+export const say = (s: string) => (doc ?? t)?.rich(s) ?? s;
+const GRADES = import.meta.glob<Words>('../ru/g*.json', { import: 'default' }), names: Record<string, Promise<void>> = {};
+/** Russian names of the topics and goals of a grade. Without them the page still opens, in Kazakh. */
+export const loadGrade = (g: number | string): Promise<void> => !t ? Promise.resolve() : names[g] ??= Promise.all([GRADES[`../ru/g${g}.json`]?.() ?? {}, openDoc()]).then(([x]) => { t!.add(x); doc?.add(x) }, () => { delete names[g] });
+/** The same for every lesson id found in an answer of the server. */
+export const loadFor = (json: string) => !t ? undefined : Promise.all([...new Set([...json.matchAll(/"(\d{1,2})-\d{1,2}-[bt]?\d{1,3}"/g)].map(m => m[1]))].map(loadGrade));
 /** Must finish before the first render. A failed download leaves the site in Kazakh. */
 export async function loadLang() {
   if (lang !== 'ru') return;
-  try { t = translator((await import('../ru.json')).default as Record<string, string>) } catch { return }
-  const say = t, ask = window.confirm.bind(window), type = window.prompt.bind(window);
+  try { ui = (await import('../ru.json')).default as Words; t = translator(ui) } catch { return }
+  const word = t, ask = window.confirm.bind(window), type = window.prompt.bind(window);
   document.documentElement.lang = 'ru'; document.title = 'Sabaq-time: готовые КСП, КТП, СОР, СОЧ, 1–11 классы';
-  const line = document.querySelector('#intro .tagline'); if (line) line.textContent = say(line.textContent || '');
-  window.confirm = s => ask(say(String(s ?? ''))); window.prompt = (s, d) => type(say(String(s ?? '')), d);
+  const line = document.querySelector('#intro .tagline'); if (line) line.textContent = word(line.textContent || '');
+  window.confirm = s => ask(word(String(s ?? ''))); window.prompt = (s, d) => type(word(String(s ?? '')), d);
 }
 export function setLang(l: Lang) { try { localStorage.setItem('lang', l) } catch { /* private window */ } location.reload() }

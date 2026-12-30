@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Course } from '../shared/plan.js';
 import { SUBJECTS, call, useApp } from './api';
+import { loadGrade } from './lang';
 import type { Table } from '../shared/table.js';
 
 const PLANS = import.meta.glob<Course[]>('../shared/plan/g*.js', { import: 'default' });
@@ -8,7 +9,7 @@ const kept: Record<number, Course[]> = {};
 /** Topics of several grades at once; each grade is its own small file and is read only once. */
 export function usePlans(grades: number[]) {
   const key = [...new Set(grades)].sort((a, b) => a - b).join(), [, again] = useState(0), list = key ? key.split(',').map(Number) : [];
-  useEffect(() => { let on = true; for (const g of list) if (!kept[g]) PLANS[`../shared/plan/g${g}.js`]?.().then(x => { kept[g] = x; if (on) again(n => n + 1) }); return () => { on = false } }, [key]);
+  useEffect(() => { let on = true; for (const g of list) if (!kept[g]) Promise.all([PLANS[`../shared/plan/g${g}.js`]?.(), loadGrade(g)]).then(([x]) => { if (x) kept[g] = x; if (on) again(n => n + 1) }); return () => { on = false } }, [key]);
   return list.every(g => kept[g]) ? kept : null;
 }
 export const usePlan = (grade: number): Course[] | null => usePlans([grade])?.[grade] ?? null;

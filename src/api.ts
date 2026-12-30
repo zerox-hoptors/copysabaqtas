@@ -1,4 +1,5 @@
 import { SUBJECTS } from '../shared/plan.js';
+import { loadFor } from './lang';
 import { splitSubjects } from '../shared/subjects.js';
 import type { Tariff } from '../shared/price.js';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
@@ -36,10 +37,12 @@ export async function call<T = { ok: true }>(method: string, path: string, body?
   let r: Response;
   try { r = await fetch('/api/' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: limit ? AbortSignal.timeout(limit) : undefined }) }
   catch { throw Error('Интернет байланысы жоқ. Қосылымды тексеріңіз.') }
-  const d = await r.json().catch(() => null);
+  const text = await r.text().catch(() => ''), d = json(text);
   if (!r.ok) throw Error(d?.error || (r.status === 504 ? 'ЖИ жауабы тым ұзаққа созылды. Қайталап көріңіз.' : 'Сервер жауап бермеді. Қайталап көріңіз.'));
+  await loadFor(text);
   return d as T;
 }
+const json = (s: string) => { try { return JSON.parse(s) } catch { return null } };
 export { SUBJECTS };
 const MONTHS = ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 // Browsers often ship without Kazakh month names, so they are listed here.

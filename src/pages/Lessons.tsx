@@ -23,6 +23,7 @@ import { Left } from './After';
 import { ExamView } from './Exam';
 import { SheetView } from './Sheet';
 import { useDeck } from './deckof';
+import { say } from '../lang';
 
 const count = (c: Course) => c.sections.reduce((n, s) => n + s[2].length, 0);
 const FREE = import.meta.glob<Record<string, Core>>('../../shared/samples/g*.js', { import: 'default' });
@@ -33,7 +34,7 @@ export function LessonsPage({ g, s }: { g?: string; s?: string }) {
   const course = plan?.find(c => String(c.s) === s), ready = useMemo(() => new Set(data?.ready), [data]);
   useEffect(() => { localStorage.setItem('grade', String(grade)); let on = true; samplesOf(grade).then(x => { if (on) setFree(Object.keys(x)) }); return () => { on = false } }, [grade]);
   useEffect(() => setQ(''), [grade, s]);
-  const found = q.trim() && plan ? plan.flatMap(c => lessonsOf(grade, c).flatMap(x => x.lessons.filter(l => plain(l.topic).includes(plain(q))).map(l => ({ ...l, c })))) : null;
+  const found = q.trim() && plan ? plan.flatMap(c => lessonsOf(grade, c).flatMap(x => x.lessons.filter(l => plain(l.topic).includes(plain(q)) || plain(say(l.topic)).includes(plain(q))).map(l => ({ ...l, c })))) : null;
   const mark = (id: string) => free.includes(id) ? <em className="free">Үлгі</em> : ready.has(id) ? <em>Дайын</em> : null;
   return <><div className="head"><h1>Дайын сабақтар</h1><input type="search" placeholder="Тақырып іздеу" aria-label="Тақырып іздеу" value={q} onChange={e => setQ(e.target.value)} /></div>
     <nav className="gradebar" aria-label="Сынып">{GRADES.map(x => <a key={x} href={`#/lessons/${x}${s && !s.startsWith('x') ? '/' + s : ''}`} aria-label={`${x}-сынып`} aria-current={grade === x ? 'page' : undefined}>{x}</a>)}<span>сынып</span></nav>
@@ -57,8 +58,8 @@ function CourseView({ grade, course, mark }: { grade: number; course: Course; ma
 
 /** A document as it will be printed. */
 export function Paper({ md }: { md: string }) {
-  const blocks = useMemo(() => parseBlocks(md), [md]), text = (s: string) => runs(s).map((r, i) => r.b ? <b key={i}>{r.s}</b> : <span key={i}>{r.s}</span>);
-  return <div className="scroll sheetbox"><div className={'paper ready' + (isWide(blocks) ? ' wide' : '') + (isPlan(blocks) ? ' qmj' : '')}>{blocks.map((b, i) => b.t === 'h' ? b.level === 1 ? <h2 key={i} className="h1">{b.text}</h2> : <h3 key={i}>{b.text}</h3> : b.t === 'p' ? <p key={i}>{text(b.text)}</p> : b.t === 'page' ? <hr key={i} className="pagecut" /> : b.t === 'box' ? <div key={i} className="answerbox" style={{ height: b.n * 32 }} /> : b.t === 'lines' ? <div key={i} className="answerlines" style={{ height: b.n * 32 }} /> : b.t === 'table' ? <table key={i}><colgroup>{widths(b.rows[0].length, isPlan(blocks), b.rows[0].at(-1), isExam(blocks)).map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup><tbody>{b.rows.map((r, y) => <tr key={y}>{r.map((c, x) => { const T = (b.head ? y === 0 : x === 0) ? 'th' : 'td'; return <T key={x}>{text(c)}</T> })}</tr>)}</tbody></table> : null)}</div></div>;
+  const blocks = useMemo(() => parseBlocks(md), [md]), text = (s: string) => runs(say(s)).map((r, i) => r.b ? <b key={i}>{r.s}</b> : <span key={i}>{r.s}</span>);
+  return <div className="scroll sheetbox"><div className={'paper ready' + (isWide(blocks) ? ' wide' : '') + (isPlan(blocks) ? ' qmj' : '')}>{blocks.map((b, i) => b.t === 'h' ? b.level === 1 ? <h2 key={i} className="h1">{say(b.text)}</h2> : <h3 key={i}>{say(b.text)}</h3> : b.t === 'p' ? <p key={i}>{text(b.text)}</p> : b.t === 'page' ? <hr key={i} className="pagecut" /> : b.t === 'box' ? <div key={i} className="answerbox" style={{ height: b.n * 32 }} /> : b.t === 'lines' ? <div key={i} className="answerlines" style={{ height: b.n * 32 }} /> : b.t === 'table' ? <table key={i}><colgroup>{widths(b.rows[0].length, isPlan(blocks), b.rows[0].at(-1), isExam(blocks)).map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup><tbody>{b.rows.map((r, y) => <tr key={y}>{r.map((c, x) => { const T = (b.head ? y === 0 : x === 0) ? 'th' : 'td'; return <T key={x}>{text(c)}</T> })}</tr>)}</tbody></table> : null)}</div></div>;
 }
 /** Slides one by one with arrows, the way they will look on the board. */
 export function Deck({ slides, subject }: { slides: Slide[]; subject: string }) {

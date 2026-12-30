@@ -1,3 +1,4 @@
+import { say } from './lang';
 // Markdown → screen, Word (.docx) and print. One parser keeps them identical.
 export type Block =
   | { t: 'h'; level: number; text: string }
@@ -50,15 +51,15 @@ export function save(blob: Blob, name: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
-export async function saveDocx(md: string, title: string) { save(await docxBlob(md, title), fileName(title) + '.docx') }
+export async function saveDocx(md: string, title: string) { save(await docxBlob(md, say(title)), fileName(say(title)) + '.docx') }
 export async function docxBlob(md: string, title: string) {
   const d = await import('docx'), blocks = parseBlocks(md), wide = isWide(blocks), plan = isPlan(blocks), font = plan ? 'Calibri' : 'Times New Roman', headFont = plan ? 'Georgia' : font;
-  const text = (s: string, o: { size?: number; bold?: boolean } = {}) => runs(s).flatMap(r => r.s.split('\n').map((x, i) => new d.TextRun({ text: x, break: i ? 1 : undefined, bold: o.bold || r.b, font, size: o.size || (plan ? 22 : 24) })));
+  const text = (s: string, o: { size?: number; bold?: boolean } = {}) => runs(say(s)).flatMap(r => r.s.split('\n').map((x, i) => new d.TextRun({ text: x, break: i ? 1 : undefined, bold: o.bold || r.b, font, size: o.size || (plan ? 22 : 24) })));
   const line = { style: d.BorderStyle.SINGLE, size: 4, color: plan ? 'BFBFBF' : '000000' }, borders = { top: line, bottom: line, left: line, right: line }, total = wide ? 14570 : plan ? 9360 : 9638;
   const children: (InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>)[] = [];
   for (const [at, b] of blocks.entries()) {
-    if (b.t === 'h' && plan) children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2, pageBreakBefore: b.level === 1 && at > 0, keepNext: true, spacing: { before: 360, after: 120 }, children: [new d.TextRun({ text: b.text, font: headFont, color: '000000', bold: false, size: b.level === 1 ? 44 : 32 })] }));
-    else if (b.t === 'h') children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : b.level === 2 ? d.HeadingLevel.HEADING_2 : d.HeadingLevel.HEADING_3, alignment: b.level === 1 ? d.AlignmentType.CENTER : undefined, keepNext: true, spacing: { before: 200, after: 100 }, children: [new d.TextRun({ text: b.text, bold: true, font, color: '000000', size: b.level === 1 ? 28 : b.level === 2 ? 26 : 24 })] }));
+    if (b.t === 'h' && plan) children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2, pageBreakBefore: b.level === 1 && at > 0, keepNext: true, spacing: { before: 360, after: 120 }, children: [new d.TextRun({ text: say(b.text), font: headFont, color: '000000', bold: false, size: b.level === 1 ? 44 : 32 })] }));
+    else if (b.t === 'h') children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : b.level === 2 ? d.HeadingLevel.HEADING_2 : d.HeadingLevel.HEADING_3, alignment: b.level === 1 ? d.AlignmentType.CENTER : undefined, keepNext: true, spacing: { before: 200, after: 100 }, children: [new d.TextRun({ text: say(b.text), bold: true, font, color: '000000', size: b.level === 1 ? 28 : b.level === 2 ? 26 : 24 })] }));
     else if (b.t === 'p') children.push(new d.Paragraph({ keepNext: ['box', 'lines'].includes(blocks[at + 1]?.t), spacing: { after: 100 }, children: text(b.text) }));
     else if (b.t === 'page') children.push(new d.Paragraph({ children: [new d.PageBreak()] }));
     // One narrow table row for every ruled line keeps the lines at one distance in Word and in LibreOffice.
@@ -87,10 +88,10 @@ export function printDoc(md: string, title: string) {
   const win = window.open('', '_blank');
   if (!win) return false;
   const blocks = parseBlocks(md), doc = win.document, style = doc.createElement('style');
-  doc.title = title;
+  doc.title = say(title);
   style.textContent = `@page{size:A4 ${isWide(blocks) ? 'landscape' : 'portrait'};margin:15mm}h1{break-before:page}h1:first-child{break-before:auto}body{font:12pt/1.4 "Times New Roman",serif;color:#000;margin:24px}h1{font-size:15pt;text-align:center}h2{font-size:13pt;margin:16px 0 8px}h3{font-size:12pt;margin:12px 0 4px}h1,h2,h3{break-after:avoid}p{margin:5px 0;white-space:pre-wrap}figure{text-align:center;margin:12px 0}img{max-width:70%;max-height:90mm}table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:10.5pt;table-layout:fixed}td,th{border:1px solid #000;padding:5px 7px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#efefef}.page{break-after:page}.box{border:1px solid #000;margin:6px 0 14px;break-inside:avoid}p:has(+.box),p:has(+.lines){break-after:avoid}.lines{margin:0 0 12px}.lines i{display:block;height:8.5mm;border-bottom:1px solid #777;break-inside:avoid}@media print{body{margin:0}}`;
   doc.head.append(style);
-  const el = (tag: string, s = '') => { const x = doc.createElement(tag); for (const r of runs(s)) { const y = doc.createElement(r.b ? 'b' : 'span'); y.textContent = r.s; x.append(y) } return x };
+  const el = (tag: string, s = '') => { const x = doc.createElement(tag); for (const r of runs(say(s))) { const y = doc.createElement(r.b ? 'b' : 'span'); y.textContent = r.s; x.append(y) } return x };
   for (const b of blocks) {
     if (b.t === 'h') doc.body.append(el('h' + Math.min(3, b.level), b.text));
     else if (b.t === 'p') doc.body.append(el('p', b.text));
