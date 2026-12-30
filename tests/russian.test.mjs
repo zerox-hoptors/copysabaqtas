@@ -37,6 +37,14 @@ test('slides, plan, sheet and tests come out whole in Russian and are paid for o
   }
   db.close();
 });
+test('laboratories, game questions and trial tests are translated too, paid ones only for those who may open them', async t => {
+  const db = await openDb('file::memory:'); fake(t); const now = Date.now();
+  await db.run("INSERT INTO ubt(id,content,created) VALUES('math-1-0',?,?)", JSON.stringify({ texts: [], questions: [{ q: 'Теңдеуді шеш: 2x = 6', options: ['3', '4', 'шешімі жоқ', '5'], answers: [0], left: [], why: '' }] }), now);
+  for (const [id, kind] of [['Алгебра', 'bank'], ['Қазақ тілі', 'bank'], ['ohm', 'lab'], ['free-kt', 'ubt'], ['free-rl', 'ubt']]) { let r, n = 0; do r = (await post(db, { id, kind })).body; while (r.left && ++n < 6); assert.equal(r.left, 0, id); assert.ok(Object.keys(r.words).length > 10, id) }
+  const teacher = { id: 'u', role: 'teacher' }, admin = { id: 'a', role: 'admin' };
+  for (const [id, kind] of [['heart', 'lab'], ['math-1-0', 'ubt'], ['constructor', 'bank'], ['free-constructor', 'ubt'], ['nope', 'lab']]) { assert.equal((await post(db, { id, kind })).status, 404); assert.equal((await post(db, { id, kind }, { user: teacher })).status, 404) }
+  assert.equal(Object.keys((await post(db, { id: 'math-1-0', kind: 'ubt' }, { user: admin })).body.words).length, 2); db.close();
+});
 test('a wrong answer is asked for again, and what stays wrong is not kept', async t => {
   const db = await openDb('file::memory:'), seen = fake(t, out => ({ ...out, 1: '' })), r = (await post(db, { id: '8-13-31', kind: 'deck' })).body;
   assert.ok(r.left >= 1); assert.ok(Object.keys(r.words).length > 5); assert.equal((await db.first('SELECT COUNT(*) n FROM russian')).n, Object.keys(r.words).length); assert.ok(seen.length >= 2); db.close();

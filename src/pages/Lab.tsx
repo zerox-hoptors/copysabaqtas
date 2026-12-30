@@ -4,7 +4,10 @@ import { CALC, type Read, type Vals } from '../../shared/lab/calc.js';
 import { LABS, type Lab } from '../../shared/lab/list.js';
 import { GRADES } from '../../shared/price.js';
 import { shuffle } from '../bank';
+import { labBack, labText } from '../../shared/words.js';
 import { useApp, useLoad } from '../api';
+import { lang, say } from '../lang';
+import { Turned, useWhole } from '../lang/lesson';
 import { saveDocx } from '../export';
 import { filmOfLab } from '../media/lesson';
 import type { Bench } from '../three/lab';
@@ -33,9 +36,10 @@ export function LabsPage({ first }: { first?: string }) {
 }
 export function LabPage({ id }: { id: string }) {
   const { user } = useApp(), { data, error } = useLoad<{ lab: Lab; full?: Full; locked?: boolean }>('lab?id=' + encodeURIComponent(id));
+  const raw = useMemo(() => data?.full ? labText(data.full) : null, [data]), { d, r } = useWhole('lab', id, raw), full = useMemo(() => data?.full && d ? labBack(data.full, d) : null, [data, d]);
   if (error) return <Note bad>{error}</Note>; if (!data) return <Spin />; const l = data.lab;
   return <><a className="back" href="#/labs">Барлық тәжірибе</a><h1>{l.name}</h1><p className="sub">{l.ask}</p>
-    {data.full ? <Work key={l.id} lab={l} f={data.full} /> : <div className="locked"><img className="labpic" src={PICS[`../assets/lab/${l.id}.webp`]} alt="" /><h2>Бұл тәжірибе {l.grade}-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={l.grade} />, жылына <Cost p="year" g={l.grade} />. «Ом заңы» мен «Күн мен түн» тәжірибесі тегін.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href="#/lab/ohm">Тегін тәжірибені көру</a></div></div>}</>;
+    {data.full ? full ? <><Turned r={r} /><Work key={l.id} lab={l} f={full} /></> : <Turned r={r} /> : <div className="locked"><img className="labpic" src={PICS[`../assets/lab/${l.id}.webp`]} alt="" /><h2>Бұл тәжірибе {l.grade}-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={l.grade} />, жылына <Cost p="year" g={l.grade} />. «Ом заңы» мен «Күн мен түн» тәжірибесі тегін.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href="#/lab/ohm">Тегін тәжірибені көру</a></div></div>}</>;
 }
 const TABS = [['goals', 'Тапсырма'], ['table', 'Өлшеу кестесі'], ['quiz', 'Тест'], ['film', 'Бейнетүсіндірме']] as const;
 function Work({ lab, f }: { lab: Lab; f: Full }) {
@@ -47,7 +51,7 @@ function Work({ lab, f }: { lab: Lab; f: Full }) {
   // A task counts when the slider rests at the answer, not when it flies past.
   useEffect(() => { if (next < 0 || !met(f.goals[next][1], all)) return; const t = setTimeout(() => { setDone(d => [...d, next]); toast('Тапсырма орындалды!') }, 650); return () => clearTimeout(t) }, [v, next]);
   const head = [...f.slide.map(s => s[1] + (isPick(s) || !s[6] ? '' : ', ' + s[6])), ...f.read.map(x => x[1] + (x[2] ? ', ' + x[2] : ''))], sliderText = (s: Slider) => isPick(s) ? s[2][v[s[0]]] : show(v[s[0]], (String(s[4]).split('.')[1] || '').length);
-  const write = () => { setRows(x => [...x, [...f.slide.map(sliderText), ...f.read.map(k => show(r[k[0]], k[3]))]]); setTab('table'); toast('Өлшем кестеге жазылды') };
+  const write = () => { setRows(x => [...x, [...f.slide.map(sliderText), ...f.read.map(k => say(show(r[k[0]], k[3])))]]); setTab('table'); toast('Өлшем кестеге жазылды') };
   const report = () => saveDocx(['# Зертханалық жұмыстың есебі', '', `**${lab.name}**`, '', `${lab.subject}, ${lab.grade}-сынып`, '', 'Аты-жөні: ______________________  Күні: __________', '', '## Мақсаты', '', lab.ask, '', '## Өлшеу нәтижесі', '', `| № | ${head.join(' | ')} |`, `|${' --- |'.repeat(head.length + 1)}`, ...(rows.length ? rows : [head.map(() => ' ')]).map((x, i) => `| ${i + 1} | ${x.join(' | ')} |`), '', '## Тапсырмалар', '', ...f.goals.flatMap((g, i) => [`${i + 1}. ${g[0]}${done.includes(i) ? ' (орындалды)' : ''}`, '']), '## Бақылау сұрақтары', '', ...quiz.flatMap((q, i) => [`${i + 1}. ${q.q}`, '', '________________________________________________', '']), '## Қорытынды', '', '________________________________________________', '', '________________________________________________'].join('\n'), 'Зертханалық жұмыс. ' + lab.name).catch(e => toast(e.message, true));
   return <><div className="bench" ref={box}><div className="lview"><canvas ref={canvas} aria-label={`${lab.name}: 3D көрініс, айналдыруға болады`} />{bad && <Note bad>Бұл құрылғы 3D графиканы ашпады. Басқа браузерден кіріп көріңіз.</Note>}<div className="lbtn"><button className="icon" aria-label="Толық экран" onClick={() => document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.().catch(() => {})}><Maximize size={20} /></button><button className="icon" aria-label="Бастапқы қалпы" onClick={() => setV(start)}><RotateCcw size={20} /></button></div>{next >= 0 ? <p className="ltask"><b>{next + 1}-тапсырма</b>{f.goals[next][0]}</p> : <p className="ltask ok"><Check size={18} />Барлық тапсырма орындалды</p>}</div>
     <div className="lside">{f.slide.map(s => isPick(s) ? <fieldset key={s[0]}><legend>{s[1]}</legend><div className="lpick">{s[2].map((n, i) => <button key={n} type="button" aria-pressed={v[s[0]] === i} onClick={() => setV({ ...v, [s[0]]: i })}>{n}</button>)}</div></fieldset> : <label key={s[0]}><span>{s[1]}<b>{sliderText(s)}{s[6] && ' ' + s[6]}</b></span><input type="range" min={s[2]} max={s[3]} step={s[4]} value={v[s[0]]} onChange={e => setV({ ...v, [s[0]]: +e.target.value })} /></label>)}
@@ -57,6 +61,6 @@ function Work({ lab, f }: { lab: Lab; f: Full }) {
     {tab === 'table' && <>{rows.length ? <div className="scroll"><table className="ltable"><thead><tr><th>№</th>{head.map(h => <th key={h}>{h}</th>)}<th /></tr></thead><tbody>{rows.map((x, i) => <tr key={i}><td>{i + 1}</td>{x.map((c, k) => <td key={k}>{c}</td>)}<td><button className="icon" aria-label={`${i + 1}-жолды өшіру`} onClick={() => setRows(rows.filter((_, k) => k !== i))}><Trash2 size={17} /></button></td></tr>)}</tbody></table></div> : <p className="empty">Кесте бос. Сырғытпаны қойып, «Өлшемді жазу» түймесін басыңыз.</p>}
       <div className="row tools"><button className="btn" onClick={report}><FileText size={18} />Есепті Word-қа жүктеу</button><button className="btn plain" disabled={!rows.length} onClick={() => saveTables(lab.name, [['Өлшемдер', head.map(() => 22), [head, ...rows]]]).catch((e: Error) => toast(e.message, true))}><Download size={18} />Excel</button></div></>}
     {tab === 'quiz' && <ol className="lquiz">{quiz.map((q, i) => <li key={q.q}><b>{q.q}</b><div>{q.options.map(o => <button key={o} disabled={picked[i] !== undefined} className={picked[i] === undefined ? '' : o === q.right ? 'good' : o === picked[i] ? 'bad' : ''} onClick={() => setPicked({ ...picked, [i]: o })}>{o}{picked[i] !== undefined && (o === q.right ? <Check size={18} /> : o === picked[i] ? <X size={18} /> : null)}</button>)}</div></li>)}</ol>}
-    {tab === 'film' && <FilmBox d={film} voice={Boolean(user)} />}</>;
+    {tab === 'film' && lang === 'ru' && <Note>Бейнесабақ әзірге қазақ тілінде ғана.</Note>}{tab === 'film' && <FilmBox d={film} voice={Boolean(user)} />}</>;
 }
 export const LabStrip = () => <ul className="labs strip">{LABS.filter(l => ['ohm', 'heart', 'seasons', 'dna'].includes(l.id)).map(l => <li key={l.id}><a href={'#/lab/' + l.id}><img src={PICS[`../assets/lab/${l.id}.webp`]} alt="" width="640" height="400" loading="lazy" /><b>{l.name}</b><span>{l.ask}</span><small>{l.grade}-сынып, {l.subject}{l.free && <em>Тегін</em>}</small></a></li>)}</ul>;

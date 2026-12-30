@@ -11,7 +11,7 @@ export let t: Translator | null = null;
 type Words = Record<string, string>;
 // Documents have words of their own («Есеп» is a page of the cabinet, but an exercise in a lesson), so they get a second translator.
 let ui: Words = {}, doc: Translator | null = null, opening: Promise<void> | null = null;
-const openDoc = () => opening ??= import('../ru/doc.json').then(x => { const own = x.default as Words; doc = translator({ ...ui, ...own }, k => k in own) }, () => { opening = null });
+export const openDoc = () => opening ??= import('../ru/doc.json').then(x => { const own = x.default as Words; doc = translator({ ...ui, ...own }, k => k in own) }, () => { opening = null });
 /** Text of a document, slide or file name in the chosen language. */
 export const say = (s: string) => (doc ?? t)?.rich(s) ?? s;
 /** Adds the texts of one lesson. */

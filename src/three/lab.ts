@@ -1,4 +1,5 @@
 // Scenes of the 3D laboratory. Each one draws the state that shared/lab/calc.js has counted; nothing is computed twice.
+import { t } from '../lang';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CALC, FLUID, G, MOLS, shells, strand, type Read, type Vals } from '../../shared/lab/calc.js';
@@ -29,7 +30,7 @@ function kit(scene: THREE.Scene) {
   const label = (size = .42, color = '#ffffff', back = '#141d4a') => {
     const c = document.createElement('canvas'), x = c.getContext('2d')!, map = new THREE.CanvasTexture(c), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, transparent: true })); map.colorSpace = THREE.SRGBColorSpace; s.renderOrder = 9; scene.add(s); let now = '';
     return Object.assign(s, { say(text: string, at?: V) {
-      if (at) s.position.set(...at); s.visible = Boolean(text); if (text === now || !text) return s; now = text;
+      if (at) s.position.set(...at); if (t) text = text === 'Күн' ? 'Солнце' : t(text); s.visible = Boolean(text); if (text === now || !text) return s; now = text;
       const font = '650 46px "Golos Text Variable",Arial,sans-serif'; x.font = font; c.width = Math.ceil(x.measureText(text).width) + 40; c.height = 76; x.font = font; x.fillStyle = back; x.beginPath(); x.roundRect(0, 0, c.width, 76, 18); x.fill(); x.fillStyle = color; x.textBaseline = 'middle'; x.fillText(text, 20, 40);
       map.dispose(); map.needsUpdate = true; s.scale.set(size * c.width / 76, size, 1); return s } });
   };

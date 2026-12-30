@@ -8,7 +8,14 @@ import { find, SUBJECTS } from '../shared/plan.js';
 import { BOOK } from '../shared/plan/index.js';
 import { SAMPLES } from '../shared/samples/index.js';
 import { translator } from '../shared/translate.js';
-import { KINDS, textsOf } from '../shared/words.js';
+import { BANK } from '../shared/bank.js';
+import { FULL } from '../shared/lab/full.js';
+import { labOf } from '../shared/lab/list.js';
+import { olympSet } from '../shared/olymp.js';
+import { FREE_UBT, setOf, UBT } from '../shared/ubt.js';
+import { ubtOpen } from './extra.js';
+import { mayOpen } from './pay.js';
+import { KINDS, labText, stringsOf, textsOf, WHOLE } from '../shared/words.js';
 
 const read = f => JSON.parse(readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')), ready = new Map();
 let base;
@@ -21,7 +28,7 @@ const KAZ = /[әғқңөұүһі]/i, PART = 2400, ITEMS = 45, AT_ONCE = 4, SPAN 
 const signs = s => [...s.matchAll(/\d+|[=<>≤≥≈√∑∠Δα-ωΑ-Ω₀-₉⁰¹²³⁴-⁹→]/g)].map(m => m[0]).sort().join(' ');
 /** Is this a translation of the text? Numbers and formulas must be the same, and Russian must have come out. */
 export function sound(kk, ru, own, strict = true) {
-  if (typeof ru !== 'string' || !ru.trim() || /[\n|]/.test(ru) || ru.length > kk.length * 3 + 40 || signs(kk) !== signs(ru)) return false;
+  if (typeof ru !== 'string' || !ru.trim() || /[\n|]/.test(ru.replace(/\n/g, kk.includes('\n') ? '' : '\n')) || ru.length > kk.length * 3 + 40 || signs(kk) !== signs(ru)) return false;
   // Words and sentences studied at the lessons of Kazakh may stay as they are.
   if (own || !strict) return true;
   const words = ru.replace(/«[^»]*»/g, '').split(/\s+/).filter(w => /\p{L}{2}/u.test(w)); return words.length < 3 || words.filter(w => KAZ.test(w)).length <= words.length * .4;
@@ -53,15 +60,30 @@ export async function leftIn(l, kind, more) {
   const s = SUBJECTS.indexOf(l.subject), list = wordsOf(l.grade).missing(await textsOf(l.id, kind, more));
   return s === 2 || s === 3 ? list.filter(x => KAZ.test(x) || (s === 3 && /[а-яё]{3}/i.test(x))) : list;
 }
-const key = (l, s) => createHash('sha256').update(SUBJECTS.indexOf(l.subject) + '|' + s).digest('base64url').slice(0, 27);
+/** A laboratory, the questions of the games or a trial test. The texts of a paid part go only to those who may open it. */
+async function wholeOf(db, user, kind, id) {
+  const of = (subject, grade, topic, x) => ({ l: { subject, course: subject, grade, topic, section: '' }, need: stringsOf(x).filter(s => subject !== 'Орыс тілі' || KAZ.test(s)) });
+  if (kind === 'bank') return Object.hasOwn(BANK, id) ? of(id, '5–9', 'Вопросы для игр', BANK[id]) : null;
+  if (kind === 'lab') { const lab = labOf(id); return lab && (lab.free || user && await mayOpen(db, user, lab.grade)) ? of(lab.subject, lab.grade, lab.name, labText(FULL[id])) : null }
+  if (id.startsWith('free-')) { const s = id.slice(5); return Object.hasOwn(FREE_UBT, s) ? of(UBT[s], 11, 'ҰБТ', FREE_UBT[s]) : null }
+  const o = olympSet(id), x = o || setOf(id); if (!x || !user || !(o ? await mayOpen(db, user, o.grade) : await ubtOpen(db, user))) return null;
+  const r = await db.first('SELECT content FROM ubt WHERE id=?', x.id); return r && of(x.name, o ? o.grade : 11, o ? 'Олимпиада' : 'ҰБТ', JSON.parse(r.content));
+}
+const key = (l, s) => createHash('sha256').update((SUBJECTS.includes(l.subject) ? SUBJECTS.indexOf(l.subject) : l.subject) + '|' + s).digest('base64url').slice(0, 27);
 
 /** POST /api/ru {id, kind, points}: the words of this file that the dictionaries lack, and how many are still to come. */
 export async function russian({ env, db, method, path, body, user, allow, ip }) {
   if (method !== 'POST' || path !== '/api/ru') return null;
-  const l = find(BOOK, String(body.id || '')), kind = body.kind; if (!l || !KINDS.includes(kind)) return fail('Мұндай сабақ жоқ.', 404);
+  const id = String(body.id || '').slice(0, 60), kind = body.kind;
+  if (WHOLE.includes(kind)) { const w = await wholeOf(db, user, kind, id); return w ? turn({ env, db, user, allow, ip }, w.l, w.need) : fail('Мұндай сабақ жоқ.', 404) }
+  const l = find(BOOK, id); if (!l || !KINDS.includes(kind)) return fail('Мұндай сабақ жоқ.', 404);
   const sample = SAMPLES[l.id] || null; let core = sample;
   if (!core && user && !l.kind) { const r = await db.first('SELECT content,topic FROM lessons WHERE id=?', l.id); if (r?.topic === l.topic) core = JSON.parse(r.content) }
-  const need = await leftIn(l, kind, { core, sample, points: Number(body.points) || undefined }), ids = new Map(need.map(s => [key(l, s), s])), all = [...ids.keys()], words = {};
+  return turn({ env, db, user, allow, ip }, l, await leftIn(l, kind, { core, sample, points: Number(body.points) || undefined }));
+}
+/** Known translations first, then the AI for the rest. */
+async function turn({ env, db, user, allow, ip }, l, need) {
+  const ids = new Map(need.map(s => [key(l, s), s])), all = [...ids.keys()], words = {};
   for (let i = 0; i < all.length; i += 400) { const some = all.slice(i, i + 400); for (const r of await db.all(`SELECT id,text FROM russian WHERE id IN (${some.map(() => '?').join()})`, ...some)) words[ids.get(r.id)] = r.text }
   const rest = need.filter(s => !(s in words)); let why = '';
   if (rest.length && !aiReady(env)) why = 'ai';

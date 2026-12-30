@@ -4,6 +4,8 @@ import { olympId, olympOf, SETS } from '../../shared/olymp.js';
 import { GRADES } from '../../shared/price.js';
 import { examSets, FREE_UBT, mark, MINUTES, PAIRS, partsOf, setId, UBT, VARIANTS, worth, type Paper, type Q } from '../../shared/ubt.js';
 import { call, date, useApp, useLoad } from '../api';
+import { t } from '../lang';
+import { Turned, whole } from '../lang/lesson';
 import { steady } from '../media/steady';
 import { Field, Note, Spin } from '../ui';
 import { LiveButton } from './Games';
@@ -18,15 +20,15 @@ type Exam = { title: string; pair: string; variant: number; name: string; parts:
 const KEEP = 'ubt-exam', L = 'ABCDEFGH', load = (): Exam | null => { try { const x = JSON.parse(localStorage.getItem(KEEP) || 'null') as Exam | null; return x?.parts?.length ? x : null } catch { return null } };
 const points = (p: Part, k: number, a: Exam['answers']) => p.paper.questions.reduce((n, q, i) => n + mark(q, a[k + '-' + i]), 0), full = (p: Part) => p.paper.questions.reduce((n, q) => n + worth(q), 0);
 const join = (list: Paper[]): Paper => { const out: Paper = { texts: [], questions: [] }; for (const p of list) { const from = out.texts.length; out.texts.push(...p.texts); out.questions.push(...p.questions.map(q => ({ ...q, text: q.text ? q.text + from : 0 }))) } return out };
-const FREE: Part[] = Object.entries(FREE_UBT).map(([s, paper]) => ({ name: UBT[s], paper }));
+const free = () => Promise.all(Object.entries(FREE_UBT).map(async ([s, paper]) => ({ name: word(UBT[s]), paper: (await whole('ubt', 'free-' + s, paper)).x }))), word = (s: string) => t ? t(s) : s;
 
 export function UbtPage() {
-  const { user } = useApp(), [exam, setExam] = useState<Exam | null>(load);
+  const { user } = useApp(), [exam, setExam] = useState<Exam | null>(load), [busy, setBusy] = useState(false);
   const put = (x: Exam | null) => { setExam(x); try { if (x) localStorage.setItem(KEEP, JSON.stringify(x)); else localStorage.removeItem(KEEP) } catch { /* a full storage only loses the copy */ } };
   if (exam) return <Run exam={exam} put={put} />;
-  const free = () => { put({ title: 'Тегін сынақ', pair: 'Тегін сынақ', variant: 0, name: user?.name || '', parts: FREE, answers: {}, until: Date.now() + 40 * 60_000 }); scrollTo(0, 0) };
+  const begin = async () => { setBusy(true); const parts = await free(); setBusy(false); put({ title: word('Тегін сынақ'), pair: word('Тегін сынақ'), variant: 0, name: user?.name || '', parts, answers: {}, until: Date.now() + 40 * 60_000 }); scrollTo(0, 0) };
   return <><h1>ҰБТ-ға дайындық</h1><p className="sub">Нағыз сынақтың үлгісі: 120 тапсырма, {MINUTES} минут, 140 балл. Соңында әр пәннің балы мен әр қатенің түсіндірмесі шығады.</p>
-    <div className="ufree"><div><h2>Тегін сынақ</h2><p>Тарих, математикалық және оқу сауаттылығы: 25 тапсырма, 40 минут. Аккаунтсыз да болады.</p></div><button className="btn gold" onClick={free}>Бастау</button></div>
+    <div className="ufree"><div><h2>Тегін сынақ</h2><p>Тарих, математикалық және оқу сауаттылығы: 25 тапсырма, 40 минут. Аккаунтсыз да болады.</p></div><button className="btn gold" disabled={busy} onClick={begin}>{busy && <Loader2 className="turn" size={18} />}Бастау</button></div>{busy && <Turned r={{ v: 0, wait: true, busy: true, left: 0, why: '' }} />}
     {user ? <Paid put={put} /> : <Shut />}<Shape /></>;
 }
 const Shut = () => { const { user } = useApp(); return <div className="locked"><LockKeyhole size={30} /><h2>Толық сынақ 10 не 11-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={11} />, жылына <Cost p="year" g={11} />: {PAIRS.length} бейін, әрқайсысында {VARIANTS} нұсқа, пән бойынша жаттығу және нәтижелер тарихы.</p><a className="btn gold" href={user ? '#/price/11' : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a></div> };
@@ -36,7 +38,7 @@ const Shape = () => <details className="goals"><summary>Балл қалай ес
 function useParts(reload: () => void) {
   const [busy, setBusy] = useState<{ n: number; all: number } | null>(null), [wait, setWait] = useState(''), [bad, setBad] = useState(''), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, []);
-  const get = async (ids: string[]) => { const out: Record<string, Paper> = {}; let i = 0, n = 0; setBusy({ n, all: ids.length }); setBad(''); const work = async () => { for (let k = i++; k < ids.length && alive.current; k = i++) { out[ids[k]] = (await steady(() => call<{ paper: Paper }>('POST', 'ubt', { id: ids[k] }), setWait, () => alive.current)).paper; if (alive.current) setBusy({ n: ++n, all: ids.length }) } }; await Promise.all([work(), work()]); return out };
+  const get = async (ids: string[]) => { const out: Record<string, Paper> = {}; let i = 0, n = 0; setBusy({ n, all: ids.length }); setBad(''); const work = async () => { for (let k = i++; k < ids.length && alive.current; k = i++) { out[ids[k]] = (await whole('ubt', ids[k], (await steady(() => call<{ paper: Paper }>('POST', 'ubt', { id: ids[k] }), setWait, () => alive.current)).paper)).x; if (alive.current) setBusy({ n: ++n, all: ids.length }) } }; await Promise.all([work(), work()]); return out };
   const run = async (f: () => Promise<void>) => { try { await f(); if (alive.current) scrollTo(0, 0) } catch (e) { if (alive.current) { setBad((e as Error).message + ' Дайын болған бөліктер сақталды, қайта бассаңыз, жалғасады.'); reload() } } if (alive.current) { setBusy(null); setWait('') } };
   return { busy, wait, bad, alive, get, run };
 }
@@ -51,7 +53,7 @@ export function OlympPage({ first }: { first?: string }) {
 function Olymp({ grade, put }: { grade: number; put: (x: Exam) => void }) {
   const { user, status } = useApp(), { data, error, reload } = useLoad<Data>('ubt'), { busy, wait, bad, alive, get, run } = useParts(() => reload());
   if (error) return <Note bad>{error}</Note>; if (!data) return <Spin />;
-  const start = (s: string, name: string, v: number) => run(async () => { const id = olympId(grade, s, v), p = (await get([id]))[id], title = `Олимпиада, ${grade}-сынып`; if (alive.current) put({ title: `${title}, ${v}-жинақ`, pair: name, variant: v, name: user!.name, parts: [{ name, paper: p }], answers: {}, until: Date.now() + 40 * 60_000 }) });
+  const start = (s: string, name: string, v: number) => run(async () => { const id = olympId(grade, s, v), p = (await get([id]))[id], title = `Олимпиада, ${grade}-сынып`; if (alive.current) put({ title: word(`${title}, ${v}-жинақ`), pair: word(name), variant: v, name: user!.name, parts: [{ name: word(name), paper: p }], answers: {}, until: Date.now() + 40 * 60_000 }) });
   return <>{busy && <Note>Жинақ дайындалып жатыр. Бірінші ашқанда ЖИ жазады, келесіде бірден ашылады.</Note>}{wait && <Note>{wait}</Note>}{bad && <Note bad>{bad}</Note>}
     <ul className="olymp">{Object.entries(olympOf(grade)).map(([s, name]) => <li key={s}><h2>{name}</h2><div className="utrain">{Array.from({ length: SETS }, (_, i) => { const ready = data.ready.includes(olympId(grade, s, i + 1)); return <button key={i} aria-label={`${name}, ${i + 1}-жинақ`} className={ready ? 'ready' : ''} disabled={Boolean(busy) || !ready && !status.ai} onClick={() => start(s, name, i + 1)}>{i + 1}</button> })}</div></li>)}</ul><p className="sub">Тапсырмаларды ЖИ жазған, қателесуі мүмкін. Оқушыға бермес бұрын мұғалім қарап шыққаны дұрыс.</p></>;
 }

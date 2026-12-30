@@ -28,7 +28,7 @@ ${x.grade}-сынып оқушысына мектепішілік және ау�
 {"texts":[],"questions":[{"text":0,"type":"one","q":"сұрақ","options":["нұсқа"],"answers":[0],"left":[],"why":"шешу жолы"}]}
 answers — дұрыс нұсқаның индексі (0-ден бастап), орны әртүрлі болсын. «|» таңбасын және Markdown қолданба.`;
 const normal = part => raw => checkPart(normalizeTest(raw, 12), part);
-const ubtOpen = async (db, user) => user.role === 'admin' || (await Promise.all(GRADES_UBT.map(g => mayOpen(db, user, g)))).some(Boolean);
+export const ubtOpen = async (db, user) => user.role === 'admin' || (await Promise.all(GRADES_UBT.map(g => mayOpen(db, user, g)))).some(Boolean);
 
 /** Visitors may do the free experiments; the rest needs the grade. */
 export async function extraOpen({ db, method, path, q, user }) {
