@@ -53,7 +53,7 @@ export function Writing({ busy }: { busy: boolean }) {
   return <div className="writing full" ref={top}><p role="status"><Loader2 className="turn" size={18} />{lines.length ? 'ЖИ жазып жатыр' : 'ЖИ жазуға кірісті'}</p><div ref={box} aria-hidden="true">{lines.slice(-60).map((l, i, a) => <span key={lines.length - a.length + i}>{l}</span>)}</div></div>;
 }
 /** The page around the open sections for someone without an account. */
-const LINKS = [['lessons', 'Сабақтар'], ['year', 'ҚТЖ'], ['books', 'Оқулықтар'], ['labs', 'Зертхана'], ['arena', 'Ойындар'], ['ubt', 'ҰБТ'], ['olymp', 'Олимпиада']] as const;
+const LINKS = [['lessons', 'Сабақтар'], ['year', 'ҚТЖ'], ['books', 'Оқулықтар'], ['awards', 'Грамота'], ['labs', 'Зертхана'], ['arena', 'Ойындар'], ['ubt', 'ҰБТ'], ['olymp', 'Олимпиада']] as const;
 /** The same black bar on every page that is open to all. */
 export function TopBar() {
   const { user } = useApp(), [page] = useRoute(), here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page;

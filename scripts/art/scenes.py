@@ -407,7 +407,20 @@ def safe():
     b=grp((2.05,-.35,0),(0,0,-10));cyl((0,0,.2),.72,.4,W,.08,par=b);cyl((0,0,.5),.5,.3,R,.1,par=b)
     t=grp((-2.0,-1.55,.27),(0,90,28));cyl((0,0,0),.2,1.1,T,.04,par=t);cyl((0,0,.7),.3,.4,T,.04,r2=.2,par=t);cyl((0,0,.92),.26,.05,mat('#fff2b8',.2,emit=2.5),.01,par=t)
     shoot('safe','#3a9aa0',at=(0,0,1.35),cam=(0,-9.2,3.5),rim='#dffcff')
-A=dict(kaz_til=kaz_til,kaz_ade=kaz_ade,rus=rus,eng=eng,mathe=mathe,alg=alg,geo=geo,info=info,kz_hist=kz_hist,world=world,globe=globe,bio=bio,chem=chem,phys=phys,nature=nature,art=art,plan=plan,test=test,exam=exam,pres=pres,robot=robot,books=books,dun=dun,muz=muz,law=law,biz=biz,cons=cons,order=order,graph=graph,pe=pe,paint=paint,mil=mil,safe=safe)
+def award():
+    # A framed certificate, a medal on a ribbon and a cup
+    g=grp((-.75,.25,1.62),(-9,0,9));box((0,0,0),(3.5,.16,2.55),'gold',.07,par=g);box((0,-.07,0),(3.16,.08,2.21),T,.02,par=g);box((0,-.1,0),(2.86,.06,1.91),W,.01,par=g)
+    box((0,-.14,.56),(1.7,.03,.2),R,.02,par=g);box((0,-.14,.16),(2.1,.03,.12),INK,.02,par=g);box((0,-.14,-.12),(1.5,.03,.07),'#a9b4c0',.01,par=g);box((0,-.14,-.3),(1.7,.03,.07),'#a9b4c0',.01,par=g);box((-.75,-.14,-.68),(.8,.03,.05),INK,.01,par=g)
+    for x in(-1,1):
+        for z in(-1,1):box((x*1.5,-.13,z*1.03),(.2,.05,.2),Y,.02,(0,45,0),par=g)
+    m=grp((.55,-.75,.72),(-6,0,4))
+    for k in(-1,1):poly([(-.17,0),(.17,0),(.17,-1.0),(0,-.82),(-.17,-1.0)],.06,R,(k*.18,0,0),(90,0,k*13),.01,par=m)
+    cyl((0,-.1,.1),.5,.12,'gold',.04,(90,0,0),n=24,par=m);cyl((0,-.18,.1),.38,.05,mat('#ffdc6b',.25,1),.02,(90,0,0),par=m)
+    poly([((.27 if k%2==0 else .12)*sin(pi*k/5),(.27 if k%2==0 else .12)*cos(pi*k/5)) for k in range(10)],.07,W,(0,-.2,.1),(90,0,0),.01,par=m)
+    c=grp((2.05,-.35,0));cyl((0,0,.2),.55,.4,INK,.05,par=c);box((0,-.55,.2),(.5,.04,.18),Y,.01,par=c);lathe((0,0,.4),[(.001,0),(.36,0),(.3,.1),(.1,.22),(.09,.5),(.2,.62),(.5,.85),(.66,1.2),(.72,1.75),(.66,1.75),(.6,1.25),(.44,.93),(.001,.78)],'gold',par=c)
+    for k in(-1,1):curve([(k*.66,0,1.95),(k*1.02,0,1.98),(k*1.0,0,1.55),(k*.55,0,1.3)],.06,'gold',par=c)
+    shoot('award','#f6b13a',at=(.1,0,1.4),cam=(0,-9.2,3.2))
+A=dict(award=award,kaz_til=kaz_til,kaz_ade=kaz_ade,rus=rus,eng=eng,mathe=mathe,alg=alg,geo=geo,info=info,kz_hist=kz_hist,world=world,globe=globe,bio=bio,chem=chem,phys=phys,nature=nature,art=art,plan=plan,test=test,exam=exam,pres=pres,robot=robot,books=books,dun=dun,muz=muz,law=law,biz=biz,cons=cons,order=order,graph=graph,pe=pe,paint=paint,mil=mil,safe=safe)
 if __name__=='__main__':
     a=sys.argv[1:];dr=a[:1]==['draft'];import lib;s0=lib.shoot
     if dr:
