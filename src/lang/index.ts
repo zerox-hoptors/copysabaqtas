@@ -5,6 +5,8 @@ import { translator, type Translator } from '../../shared/translate.js';
 export type Lang = 'kk' | 'ru';
 const read = (): Lang => { try { return localStorage.getItem('lang') === 'ru' ? 'ru' : 'kk' } catch { return 'kk' } };
 export const lang = read();
+/** The address of a legal page in the chosen language. */
+export const legal = (page: string) => `${lang === 'ru' ? '/ru' : ''}/${page}.html`;
 export let t: Translator | null = null;
 type Words = Record<string, string>;
 // Documents have words of their own («Есеп» is a page of the cabinet, but an exercise in a lesson), so they get a second translator.

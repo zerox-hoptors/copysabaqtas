@@ -9,6 +9,7 @@ import { GRADES } from '../../shared/price.js';
 import { deckOf } from '../slides';
 import { find } from '../../shared/plan.js';
 import { usePlan } from '../plans';
+import { lang, legal } from '../lang';
 import { Clock, dayName, DAYS, termLine, WeekBoard } from '../board';
 import { isoOf, weekday } from '../../shared/table.js';
 import { Deck, samplesOf } from './Lessons';
@@ -40,7 +41,7 @@ export function Landing() {
       <Picker action={grades => <button className="btn gold" disabled={!grades.length} onClick={() => { const to = 'price' + (grades.length === 1 ? '/' + grades[0] : ''); if (user) return go(to); sessionStorage.setItem('want', to); go('register') }}>Жазылу</button>} /></div></section>
     <Faq />
     {!user && <section id="apply" className="apply"><div className="band"><div><h2>Аккаунт ашыңыз, тегін</h2><p>Бір минут кетеді. ҚМЖ-ға аты-жөніңіз бен мектебіңіз өзі жазылады, кестеңіз сақталады, ЖИ көмекшісі ашылады.</p><img src={art('books')} alt="" loading="lazy" width="800" height="600" /></div><SignUp /></div></section>}
-    <footer><div className="band"><Logo /><p>ЖИ дайындаған мазмұнды сабаққа қолданар алдында тексеріп шығыңыз.</p><span className="legal"><a href="/sabaq/">Барлық сынып пен пән</a> <a href="/privacy.html">Құпиялылық</a> <a href="/terms.html">Пайдалану шарты</a> <a href="/refund.html">Ақша қайтару</a></span><a href="#/login">Кіру</a><small className="copy">© {new Date().getFullYear()} Sabaq-time</small></div></footer></div>;
+    <footer><div className="band"><Logo /><p>ЖИ дайындаған мазмұнды сабаққа қолданар алдында тексеріп шығыңыз.</p><span className="legal"><a href={lang === 'ru' ? '#/lessons' : '/sabaq/'}>Барлық сынып пен пән</a> <a href={legal('privacy')}>Құпиялылық</a> <a href={legal('terms')}>Пайдалану шарты</a> <a href={legal('refund')}>Ақша қайтару</a></span><a href="#/login">Кіру</a><small className="copy">© {new Date().getFullYear()} Sabaq-time</small></div></footer></div>;
 }
 const PAPERS = [['ҚМЖ', 'Әр тақырыпқа дайын, тегін. Барысы, саралауы, үй тапсырмасы мен қосымшалары толтырылған.', 'lessons', 'plan'], ['ҚТЖ', 'Бүкіл жылға, күндерімен. Аккаунтсыз да жасап, Word қылып аласыз.', 'year', 'globe'], ['БЖБ мен ТЖБ', 'Тапсырма, дескриптор, балл кестесі және жауап кілті.', 'lesson/8-13-b31', 'exam'], ['Оқулықтар', '2026 жылғы жаңа кітаптармен бірге министрлік бекіткен тізім.', 'books', 'books']] as const;
 const Papers = () => <section className="band papers"><h2>Мұғалімнің қағаз жұмысы</h2><ul>{PAPERS.map(([n, text, to, pic]) => <li key={n}><a href={'#/' + to}><img src={art(pic)} alt="" loading="lazy" width="800" height="600" /><div><h3>{n}</h3><p>{text}</p></div></a></li>)}</ul></section>;
@@ -86,7 +87,7 @@ function SignUp() {
     <Field label="Аты-жөніңіз"><input required maxLength={100} autoComplete="name" value={f.name} onChange={on('name')} /></Field><Field label="Email"><input required type="email" maxLength={150} autoComplete="username" value={f.email} onChange={on('email')} /></Field>
     <Field label="Құпиясөз" hint="Кемінде 8 таңба."><input required type="password" minLength={8} maxLength={200} autoComplete="new-password" value={f.password} onChange={on('password')} /></Field>
     <SubjectsPick label="Пәндеріңіз (міндетті емес)" value={f.subject} set={subject => setF({ ...f, subject })} /><Field label="Мектеп (міндетті емес)"><input maxLength={150} value={f.school} onChange={on('school')} /></Field>
-    {error && <Note bad>{error}</Note>}<p className="agree">Аккаунт ашсаңыз, <a href="/terms.html" target="_blank" rel="noopener">пайдалану шарты</a> мен <a href="/privacy.html" target="_blank" rel="noopener">құпиялылық саясатына</a> келісесіз.</p><button className="btn" disabled={busy}>{busy ? 'Күте тұрыңыз…' : 'Аккаунт ашу'}</button></form>;
+    {error && <Note bad>{error}</Note>}<p className="agree">Аккаунт ашсаңыз, <a href={legal('terms')} target="_blank" rel="noopener">пайдалану шарты</a> мен <a href={legal('privacy')} target="_blank" rel="noopener">құпиялылық саясатына</a> келісесіз.</p><button className="btn" disabled={busy}>{busy ? 'Күте тұрыңыз…' : 'Аккаунт ашу'}</button></form>;
 }
 const Wall = () => <div className="wall"><div className="walltop"><a href="#/"><Logo /></a><LangSwitch /></div><Clock /><p>{DAYS[weekday(isoOf(new Date()))]}, {dayName(isoOf(new Date()))}</p></div>;
 /** A colleague's link carries their code; it is kept until the account is opened. */
