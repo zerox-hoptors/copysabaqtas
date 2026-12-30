@@ -14,55 +14,34 @@
 <meta property="og:description" content="1–11-сынып, 27 пән: дайын ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация, 3D зертхана, ойын және ҰБТ сынағы. Ұстаздарға қазақ тілінде.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg?v=3" type="image/svg+xml">
-<script>
-  // Decide before the body paints, so the splash never flashes: show it on the
-  // first entry of a session, and skip it for anyone who turned motion off.
-  try {
-    var seen = sessionStorage.getItem('intro');
-    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!seen && !still) { document.documentElement.className += ' intro-on'; sessionStorage.setItem('intro', '1'); }
-  } catch (e) {}
-</script>
 <style id="intro-css">
-  #intro { display:none }
-  html.intro-on #intro {
+  /* The page's CSP blocks inline scripts, so the whole intro is CSS only: it
+     plays on every full load and fades itself out, leaving the site beneath. */
+  #intro {
     display:grid; place-items:center; align-content:center; gap:22px; text-align:center;
-    position:fixed; inset:0; z-index:2147483000; background:#ffd21f; cursor:pointer;
-    font-family:"Golos Text Variable",system-ui,Arial,sans-serif; -webkit-user-select:none; user-select:none;
+    position:fixed; inset:0; z-index:2147483000; background:#ffd21f;
+    font-family:"Golos Text Variable",system-ui,Arial,sans-serif;
+    animation:i-done 2.9s ease forwards;
   }
   #intro .halo { position:absolute; top:50%; left:50%; width:170px; height:170px; margin:-85px 0 0 -85px;
     border-radius:50%; background:radial-gradient(circle,#ffffffaa 0%,#ffffff00 70%); opacity:0;
-    transform:translateY(-44px) scale(.4) }
+    transform:translateY(-44px) scale(.4); animation:i-halo 1.4s ease-out .2s forwards }
   #intro svg { width:150px; height:150px; display:block; filter:drop-shadow(0 8px 16px #15151d22) }
-  #intro .word { font-weight:800; font-size:34px; color:#15151d; letter-spacing:.2px; opacity:0; transform:translateY(14px) }
-  #intro .tagline { font-size:15px; color:#15151dcc; opacity:0; transform:translateY(10px); margin-top:-12px }
-  #intro .skip { position:absolute; bottom:max(26px,env(safe-area-inset-bottom)); left:0; right:0; font-size:13px; color:#15151d99; opacity:0 }
+  #intro .word { font-weight:800; font-size:34px; color:#15151d; letter-spacing:.2px; opacity:0; transform:translateY(14px); animation:i-rise .55s ease 1.35s forwards }
+  #intro .tagline { font-size:15px; color:#15151dcc; opacity:0; transform:translateY(10px); margin-top:-12px; animation:i-rise .55s ease 1.5s forwards }
   #intro .stroke { stroke-dasharray:160; stroke-dashoffset:160 }
-  html.intro-on #intro .halo { animation:i-halo 1.4s ease-out .2s forwards }
-  html.intro-on #intro .face { animation:i-draw .9s ease .15s forwards }
-  html.intro-on #intro .tick { animation:i-draw .5s ease .7s forwards }
-  html.intro-on #intro .hand { animation:i-draw .7s ease .95s forwards }
-  html.intro-on #intro .red  { animation:i-draw .6s ease 1.25s forwards }
-  html.intro-on #intro .dot  { opacity:0; animation:i-pop .4s cubic-bezier(.2,1.6,.4,1) 1.45s forwards }
-  html.intro-on #intro .word { animation:i-rise .55s ease 1.35s forwards }
-  html.intro-on #intro .tagline { animation:i-rise .55s ease 1.5s forwards }
-  html.intro-on #intro .skip { animation:i-fade .5s ease 1.7s forwards }
-  #intro.i-bye { animation:i-bye .5s ease forwards }
+  #intro .face { animation:i-draw .9s ease .15s forwards }
+  #intro .tick { animation:i-draw .5s ease .7s forwards }
+  #intro .hand { animation:i-draw .7s ease .95s forwards }
+  #intro .red  { animation:i-draw .6s ease 1.25s forwards }
+  #intro .dot  { opacity:0; animation:i-pop .4s cubic-bezier(.2,1.6,.4,1) 1.45s forwards }
   @keyframes i-draw { to { stroke-dashoffset:0 } }
   @keyframes i-pop  { from { opacity:0; transform:scale(0) } to { opacity:1; transform:scale(1) } }
   @keyframes i-rise { to { opacity:1; transform:translateY(0) } }
-  @keyframes i-fade { to { opacity:1 } }
   @keyframes i-halo { 0% { opacity:0; transform:translateY(-44px) scale(.4) } 45% { opacity:1 } 100% { opacity:0; transform:translateY(-44px) scale(1.7) } }
-  @keyframes i-bye  { to { opacity:0; transform:scale(1.03) } }
+  @keyframes i-done { 0% { opacity:1 } 79% { opacity:1 } 100% { opacity:0; visibility:hidden } }
+  @media (prefers-reduced-motion: reduce) { #intro, #intro * { animation:none !important } #intro { opacity:0; visibility:hidden } }
 </style>
 </head>
-<body><div id="intro" aria-hidden="true"><span class="halo"></span><svg viewBox="0 0 64 64"><circle class="face stroke" cx="32" cy="32" r="23" fill="none" stroke="#15151d" stroke-width="4" pathLength="160"/><path class="tick stroke" fill="none" stroke="#15151d" stroke-width="3.5" d="M32 13v5M32 46v5M13 32h5M46 32h5" pathLength="160"/><path class="hand stroke" fill="none" stroke="#15151d" stroke-width="5" stroke-linecap="round" d="M32 32V21M32 32l9 5" pathLength="160"/><path class="red stroke" fill="none" stroke="#e5352b" stroke-width="2.5" stroke-linecap="round" d="M27 40l13-20" pathLength="160"/><circle class="dot" cx="32" cy="32" r="3" fill="#e5352b"/></svg><div class="word">Sabaq-time</div><div class="tagline">Ұстаздың дайын сабақтары</div><p class="skip">Өткізу үшін басыңыз</p></div><script>
-  (function () {
-    var i = document.getElementById('intro');
-    if (!i || !document.documentElement.classList.contains('intro-on')) { if (i) i.remove(); return; }
-    var gone = false, go = function () { if (gone) return; gone = true; i.style.pointerEvents = 'none'; i.classList.add('i-bye'); setTimeout(function () { i.remove() }, 500) };
-    i.addEventListener('click', go);
-    setTimeout(go, 2200);
-  })();
-</script><div id="root"></div><noscript><h1>Sabaq-time: дайын ҚМЖ, ҚТЖ, БЖБ, ТЖБ, 1–11-сынып</h1><p>1–11-сынып, 27 пән: дайын ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация, 3D зертхана, ойын және ҰБТ сынағы. Ұстаздарға қазақ тілінде.</p><p>Сайт ашылуы үшін браузерде JavaScript қосулы болуы керек.</p></noscript><script type="module" src="/src/main.tsx"></script></body>
+<body><div id="intro" aria-hidden="true"><span class="halo"></span><svg viewBox="0 0 64 64"><circle class="face stroke" cx="32" cy="32" r="23" fill="none" stroke="#15151d" stroke-width="4" pathLength="160"/><path class="tick stroke" fill="none" stroke="#15151d" stroke-width="3.5" d="M32 13v5M32 46v5M13 32h5M46 32h5" pathLength="160"/><path class="hand stroke" fill="none" stroke="#15151d" stroke-width="5" stroke-linecap="round" d="M32 32V21M32 32l9 5" pathLength="160"/><path class="red stroke" fill="none" stroke="#e5352b" stroke-width="2.5" stroke-linecap="round" d="M27 40l13-20" pathLength="160"/><circle class="dot" cx="32" cy="32" r="3" fill="#e5352b"/></svg><div class="word">Sabaq-time</div><div class="tagline">Ұстаздың дайын сабақтары</div></div><div id="root"></div><noscript><h1>Sabaq-time: дайын ҚМЖ, ҚТЖ, БЖБ, ТЖБ, 1–11-сынып</h1><p>1–11-сынып, 27 пән: дайын ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация, 3D зертхана, ойын және ҰБТ сынағы. Ұстаздарға қазақ тілінде.</p><p>Сайт ашылуы үшін браузерде JavaScript қосулы болуы керек.</p></noscript><script type="module" src="/src/main.tsx"></script></body>
 </html>
