@@ -81,4 +81,15 @@ function Root() {
   }
   return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}{view}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
 }
+/** Older Android WebViews report no status-bar inset even when the app draws under it; reserve a usual bar's height there. */
+function clearStatusBar() {
+  const cap = (window as { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+  if (cap?.getPlatform?.() !== 'android') return;
+  const root = document.documentElement, probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)';
+  document.body.append(probe);
+  const fit = () => { const under = !probe.offsetHeight && innerHeight >= screen.height - 1; if (under) root.style.setProperty('--sat', '36px'); else root.style.removeProperty('--sat') };
+  fit(); addEventListener('resize', fit);
+}
+clearStatusBar();
 createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);

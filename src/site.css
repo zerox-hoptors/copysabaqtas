@@ -85,3 +85,12 @@ select{appearance:none;padding-right:38px;background-image:url("data:image/svg+x
 form>.wide{grid-column:1/-1;margin:0}.tgbox span+span{display:block;margin-top:4px}
 
 .note+.setup1,.note+.day{margin-top:16px}.sub+.empty,.sub+.jclasses{margin-top:16px}
+
+/* Edge-to-edge phones (the app on Android 15+, a notch): the page starts under the status bar.
+   Keep a dark strip there and start everything, full-screen views included, below it. */
+:root{--sat:env(safe-area-inset-top,0px)}
+body{padding:var(--sat) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);z-index:100;background:var(--deep)}
+.topbar,.rail{top:var(--sat)}
+.player,.live,.teach,.deckview.zoomed,.screen.zoomed{top:var(--sat)}
+@media(max-width:820px){.rail{top:auto;max-height:calc(100dvh - var(--sat))}}
