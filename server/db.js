@@ -27,6 +27,7 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS visits (user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, day TEXT NOT NULL, ai INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(user_id, day))',
   'CREATE INDEX IF NOT EXISTS visits_day_idx ON visits(day)',
+  'CREATE TABLE IF NOT EXISTS counts (day TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day, what))',
   'CREATE TABLE IF NOT EXISTS letters (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, mine INTEGER NOT NULL, text TEXT NOT NULL, seen INTEGER NOT NULL, created INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS letters_user_idx ON letters(user_id, created)',
   'CREATE TABLE IF NOT EXISTS blocks (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, why TEXT NOT NULL, created INTEGER NOT NULL)',
@@ -59,7 +60,7 @@ export async function openDb(url, authToken) {
   // A whole class asks at once; the default of 20 parallel queries made pupils queue.
   const client = createClient({ url, authToken, concurrency: 100 });
   // Every new server instance starts here, so a ready database costs one short question.
-  try { await client.execute('SELECT auto,next,(SELECT tries FROM resets LIMIT 1),(SELECT tries FROM joins LIMIT 1),(SELECT done FROM quest_tasks LIMIT 1),(SELECT until FROM access LIMIT 1),(SELECT step FROM boards LIMIT 1),(SELECT id FROM ubt LIMIT 1),(SELECT score FROM ubt_results LIMIT 1),(SELECT user_id FROM timetables LIMIT 1),(SELECT off FROM orders LIMIT 1),(SELECT code FROM promos LIMIT 1),(SELECT source FROM marks LIMIT 1),(SELECT state FROM invites LIMIT 1),(SELECT chat FROM telegram LIMIT 1),(SELECT value FROM settings LIMIT 1),(SELECT ai FROM visits LIMIT 1),(SELECT seen FROM letters LIMIT 1),(SELECT why FROM blocks LIMIT 1),(SELECT id FROM russian LIMIT 1) FROM live LIMIT 0') } catch {
+  try { await client.execute('SELECT auto,next,(SELECT tries FROM resets LIMIT 1),(SELECT tries FROM joins LIMIT 1),(SELECT done FROM quest_tasks LIMIT 1),(SELECT until FROM access LIMIT 1),(SELECT step FROM boards LIMIT 1),(SELECT id FROM ubt LIMIT 1),(SELECT score FROM ubt_results LIMIT 1),(SELECT user_id FROM timetables LIMIT 1),(SELECT off FROM orders LIMIT 1),(SELECT code FROM promos LIMIT 1),(SELECT source FROM marks LIMIT 1),(SELECT state FROM invites LIMIT 1),(SELECT chat FROM telegram LIMIT 1),(SELECT value FROM settings LIMIT 1),(SELECT ai FROM visits LIMIT 1),(SELECT n FROM counts LIMIT 1),(SELECT seen FROM letters LIMIT 1),(SELECT why FROM blocks LIMIT 1),(SELECT id FROM russian LIMIT 1) FROM live LIMIT 0') } catch {
     await client.batch(SCHEMA, 'write');
     // Databases made before these columns existed.
     for (const c of ['live ADD COLUMN auto INTEGER NOT NULL DEFAULT 0', 'live ADD COLUMN next INTEGER NOT NULL DEFAULT 0', "orders ADD COLUMN promo TEXT NOT NULL DEFAULT ''", 'orders ADD COLUMN off INTEGER NOT NULL DEFAULT 0']) try { await client.execute('ALTER TABLE ' + c) } catch (e) { if (!/duplicate column/i.test(e?.message || '')) throw e }

@@ -7,20 +7,32 @@ import { tenge } from './Price';
 import { Promos } from './Promos';
 import { BackupBox } from './BackupBox';
 import { MailBox } from './MailBox';
+import { PLACES } from '../../shared/seen.js';
 import { TelegramBox } from './TelegramBox';
 
-type Report = { root: string; joined: number; came: number; back: number; ai: number; aiUsers: number; paid: number; money: number; promo: number; games: number; payments: number; letters: number; teachers: number; open: number; first: string | null; ai_keys: Record<string, boolean> };
+type Report = { root: string; joined: number; came: number; back: number; ai: number; aiUsers: number; paid: number; money: number; promo: number; games: number; payments: number; letters: number; teachers: number; open: number; first: string | null; counts: Record<string, number>; counted: string | null; ai_keys: Record<string, boolean> };
 export type Letter = { id: string; mine: number; text: string; created: number };
 const TERMS = [[1, 'Бүгін'], [7, '7 күн'], [30, '30 күн'], [0, 'Барлығы']] as const, KEYS = [['gemini', 'Gemini', 'GEMINI_API_KEY'], ['groq', 'Groq', 'GROQ_API_KEY'], ['openrouter', 'OpenRouter', 'OPENROUTE_API_KEY'], ['openai', 'OpenAI', 'OPENAI_API_KEY']];
 const time = (t: number) => new Date(t).toLocaleString('kk-KZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+/** The way of a newcomer from the first visit to the payment, and where newcomers come from. Sums only, nobody is followed. */
+function Guests({ r }: { r: Report }) {
+  const c = (k: string) => r.counts[k] || 0, first = c('new'), rows = [['Алғаш рет кірді', first], ['Сабақ ашты', c('lesson')], ['Файл жүктеді', c('file')], ['Тіркелу бетін ашты', c('form')], ['Тіркелді', r.joined], ['Төледі', r.paid]] as const, top = Math.max(1, ...rows.map(x => x[1]));
+  const from = Object.entries(PLACES).map(([k, [n]]) => [n, c('from:' + k)] as const).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  return <section className="report"><h2>Сайтқа келушілер</h2>{!r.counted ? <p className="sub">Есеп жаңа қосылды. Алғашқы адам кіргенде сандар осында шығады.</p> : <>
+    <ul className="funnel">{rows.map(([n, v]) => <li key={n}><span>{n}</span><i><em style={{ width: 100 * v / top + '%' }} /></i><b>{v}</b></li>)}</ul>
+    {from.length > 0 && <><h3>Қайдан келді</h3><ul className="funnel">{from.map(([n, v]) => <li key={n}><span>{n}</span><i><em style={{ width: 100 * v / from[0][1] + '%' }} /></i><b>{v}</b></li>)}</ul></>}
+    <p className="sub">{`Есеп ${r.counted.split('-').reverse().join('.')} күнінен бері жүреді. Күнделікті кірулер қосындысы: ${c('day')}.`} Әр браузер бір адам болып саналады. Әкімші мен жарысқа кірген оқушылар саналмайды.</p></>}</section>;
+}
 /** What waits for a decision and how the site is doing. */
 export function Overview({ open }: { open: (tab: 'pay' | 'mail') => void }) {
   const { user } = useApp(), [days, setDays] = useState<number>(7), { data: r, error } = useLoad<Report>('desk/report?days=' + days);
   if (error) return <Note bad>{error}</Note>; if (!r) return <Spin />;
   const rows = [['Жаңа тіркелген', r.joined], ['Сайтқа кірген', r.came], ['Кемінде екі күн кірген', r.back], ['ЖИ қолданған', r.aiUsers], ['Жазылым төлеген', r.paid]] as const, top = Math.max(1, ...rows.map(x => x[1]));
   return <><section className="todo"><h2>Шешім күтіп тұр</h2>{r.payments + r.letters ? <div className="row">{r.payments > 0 && <button className="btn" onClick={() => open('pay')}><CreditCard size={18} />{r.payments} төлемді тексеру</button>}{r.letters > 0 && <button className="btn" onClick={() => open('mail')}><Mail size={18} />{r.letters} жаңа хат</button>}</div> : <p>Бәрі реттелген, күтіп тұрған іс жоқ.</p>}</section>
-    <section className="report"><div className="head"><h2>Есеп</h2><div className="chips" role="group" aria-label="Кезең">{TERMS.map(([d, n]) => <button key={d} className="chip" aria-pressed={days === d} onClick={() => setDays(d)}>{n}</button>)}</div></div>
+    <div className="head period"><h2>Есеп</h2><div className="chips" role="group" aria-label="Кезең">{TERMS.map(([d, n]) => <button key={d} className="chip" aria-pressed={days === d} onClick={() => setDays(d)}>{n}</button>)}</div></div>
+    <Guests r={r} />
+    <section className="report"><h2>Тіркелген мұғалімдер мен төлем</h2>
       <p className="money"><b>{tenge(r.money)}</b><span>осы кезеңде расталған төлем{r.promo > 0 && `, ${r.promo} рет промокодпен`}</span></p>
       <ul className="funnel">{rows.map(([n, v]) => <li key={n}><span>{n}</span><i><em style={{ width: 100 * v / top + '%' }} /></i><b>{v}</b></li>)}</ul>
       <p className="sub">Барлығы {r.teachers} мұғалім тіркелген, {r.open} мұғалімнің жазылымы ашық. ЖИ {r.ai} рет қолданылды, тірі жарыс {r.games} рет өтті.{r.first && ` Кіру есебі ${r.first.split('-').reverse().join('.')} күнінен бері жүргізіледі.`}</p></section>

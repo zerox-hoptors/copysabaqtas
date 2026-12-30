@@ -2,6 +2,7 @@
 import { cut, fail, ok } from './live.js';
 import { GRADES, PERIODS, PRICES, ROWS, tariffOf } from '../shared/price.js';
 import { keysOf } from './ai.js';
+import { known } from '../shared/seen.js';
 import { tellAdmins } from './telegram.js';
 
 const DAY = 86_400_000;
@@ -16,6 +17,16 @@ export const pricesOf = async db => (await settings(db)).tariff;
 /** One row for a teacher and a day; the report is counted from these. */
 export const visited = (db, id) => db.run('INSERT INTO visits(user_id,day) VALUES(?,?) ON CONFLICT DO NOTHING', id, dayOf(Date.now()));
 export const usedAi = (db, id) => db.run('INSERT INTO visits(user_id,day,ai) VALUES(?,?,1) ON CONFLICT(user_id,day) DO UPDATE SET ai=ai+1', id, dayOf(Date.now()));
+
+/** Adds to the sums of the day. Programs that read the site are not people. */
+export async function counted({ db, req, body, allow, ip }) {
+  const what = [...new Set(Array.isArray(body.what) ? body.what.slice(0, 8) : [])].filter(known);
+  if (!what.length) return fail('Сұраныс пішімі қате.');
+  if (/bot|crawl|spider|headless|lighthouse|preview/i.test(req.headers.get('user-agent') || 'bot')) return ok({ ok: true });
+  if (!await allow('seen:' + ip, 300, 3_600_000)) return fail('Тым көп сұраныс.', 429);
+  await db.batch(what.map(w => ['INSERT INTO counts(day,what,n) VALUES(?,?,1) ON CONFLICT(day,what) DO UPDATE SET n=n+1', dayOf(Date.now()), w]));
+  return ok({ ok: true });
+}
 
 /** Letters of one teacher to the administrator. */
 export async function letters({ env, db, method, path, body, user, allow }) {
@@ -40,13 +51,14 @@ export async function desk({ env, db, method, path, body, q, user, root }) {
   const at = (m, p) => method === m && path === '/api/desk/' + p, n = v => Math.round(Number(v)) || 0;
   if (at('GET', 'report')) {
     const days = [1, 7, 30].includes(n(q('days'))) ? n(q('days')) : 0, since = days ? Date.parse(dayOf(Date.now() - (days - 1) * DAY) + 'T00:00:00+05:00') : 0, day = dayOf(since), people = "user_id IN (SELECT id FROM users WHERE role<>'admin')";
-    const [[a], [b], [c], [w]] = await db.read([
+    const [[a], [b], [c], [w], sums, [start]] = await db.read([
       ["SELECT COUNT(*) joined FROM users WHERE role<>'admin' AND created>=?", since],
       [`SELECT COUNT(*) came,COALESCE(SUM(d>1),0) back,COALESCE(SUM(ai),0) ai,COALESCE(SUM(ai>0),0) aiUsers FROM (SELECT COUNT(*) d,SUM(ai) ai FROM visits WHERE day>=? AND ${people} GROUP BY user_id)`, day],
       ["SELECT COUNT(DISTINCT CASE WHEN amount>0 THEN user_id END) paid,COALESCE(SUM(amount),0) money,COUNT(CASE WHEN promo<>'' THEN 1 END) promo FROM orders WHERE status='paid' AND decided>=?", since],
       ["SELECT (SELECT COUNT(*) FROM live WHERE created>=?) games,(SELECT COUNT(*) FROM orders WHERE status='sent') payments,(SELECT COUNT(*) FROM letters WHERE mine=1 AND seen=0) letters,(SELECT COUNT(*) FROM users WHERE role<>'admin') teachers,(SELECT COUNT(DISTINCT user_id) FROM access WHERE until>?) open,(SELECT MIN(day) FROM visits) first", since, Date.now()],
+      ['SELECT what,SUM(n) n FROM counts WHERE day>=? GROUP BY what', day], ['SELECT MIN(day) day FROM counts'],
     ]);
-    return ok({ root, ...a, ...b, ...c, ...w, ai_keys: Object.fromEntries(Object.entries(keysOf(env)).map(([k, v]) => [k, Boolean(v)])) });
+    return ok({ root, ...a, ...b, ...c, ...w, counts: Object.fromEntries(sums.map(x => [x.what, x.n])), counted: start.day, ai_keys: Object.fromEntries(Object.entries(keysOf(env)).map(([k, v]) => [k, Boolean(v)])) });
   }
   if (at('GET', 'settings')) return ok(await settings(db));
   if (at('POST', 'prices')) {

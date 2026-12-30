@@ -7,7 +7,7 @@ import { questPupil, questTeacher } from './quest.js';
 import { cleanTable } from '../shared/table.js';
 import { joinSubjects } from '../shared/subjects.js';
 import { decide, openGrades, payAdmin, payTeacher } from './pay.js';
-import { desk, letters, settings, visited } from './desk.js';
+import { counted, desk, letters, settings, visited } from './desk.js';
 import { journal } from './journal.js';
 import { cameFrom, invites } from './invite.js';
 import { backup } from './backup.js';
@@ -80,6 +80,7 @@ export async function api(req, env, db) {
     const row = await db.first('INSERT INTO attempts(key,count,until) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN until<=? THEN 1 ELSE count+1 END, until=CASE WHEN until<=? THEN excluded.until ELSE until END RETURNING count', await digest(key), now + ms, now, now);
     return row.count <= max;
   };
+  if (at('POST', 'seen')) { const r = await counted({ db, req, body, allow, ip }); return json(r.body, r.status) }
   const token = (req.headers.get('cookie') || '').split(';').map(x => x.trim()).find(x => x.startsWith(COOKIE + '='))?.slice(COOKIE.length + 1);
   const user = token ? await db.first("SELECT u.id,u.email,u.name,u.role,COALESCE(p.school,'') school,COALESCE(p.subject,'') subject,COALESCE(p.photo,'') photo FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN profiles p ON p.user_id=u.id WHERE s.token=? AND s.expires>? AND NOT EXISTS(SELECT 1 FROM blocks b WHERE b.user_id=u.id)", await digest(token), Date.now()) : null;
 

@@ -1,3 +1,4 @@
+import { placeOf } from '../shared/seen.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -79,4 +80,18 @@ test('the report counts teachers, days and money, not the administrator', async 
   const pick = r => [r.joined, r.came, r.back, r.ai, r.aiUsers, r.paid, r.money, r.teachers, r.open];
   assert.deepEqual(pick(await call('GET', 'desk/report?days=7', null, admin)), [2, 1, 1, 3, 1, 1, PRICES.year, 2, 1]); assert.deepEqual(pick(await call('GET', 'desk/report?days=1', null, admin)), [2, 1, 0, 0, 0, 1, PRICES.year, 2, 1]);
   const u = (await call('GET', 'users', null, admin)).users.find(x => x.id === id); assert.deepEqual([u.seen, u.open], [day(0), '5']);
+});
+
+test('visitors are counted as sums of the day: no names, no programs, no invented words', async () => {
+  const { join, admin, db, call: ask } = await setup(), a = await join('a@x.kz');
+  const seen = (what, ua = 'Mozilla/5.0 (Linux; Android 14)', ip = '1.1.1.1') => api(new Request('http://localhost/api/seen', { method: 'POST', headers: { 'user-agent': ua, 'x-real-ip': ip }, body: JSON.stringify({ what }) }), env, db).then(r => r.status);
+  assert.equal(await seen(['new', 'day', 'from:tiktok', 'new', 'hello', 'from:evil']), 200); assert.equal(await seen(['new', 'lesson'], undefined, '2.2.2.2'), 200);
+  assert.equal(await seen(['hello']), 400); assert.equal(await seen('new'), 400); await seen(['new'], 'Googlebot/2.1');
+  const r = await ask('GET', 'desk/report?days=1', null, admin); assert.deepEqual(r.counts, { new: 2, day: 1, 'from:tiktok': 1, lesson: 1 }); assert.equal(r.counted, day(0));
+  assert.equal((await ask('GET', 'desk/report?days=1', null, a)).status, 403); assert.deepEqual(Object.keys(await db.first('SELECT * FROM counts')), ['day', 'what', 'n']);
+  await db.run("UPDATE counts SET day=?", day(-9)); assert.deepEqual((await ask('GET', 'desk/report?days=7', null, admin)).counts, {}); assert.equal((await ask('GET', 'desk/report?days=30', null, admin)).counts.new, 2);
+  let last = 0; for (let i = 0; i < 301; i++) last = await seen(['day'], undefined, '3.3.3.3'); assert.equal(last, 429);
+});
+test('the place a visitor came from', () => {
+  for (const [from, ref, want] of [['tiktok', 'https://www.google.com/', 'tiktok'], ['evil', 'https://www.google.kz/search', 'google'], ['', '', 'direct'], ['', 'https://gemini.google.com/', 'ai'], ['', 'https://chatgpt.com/', 'ai'], ['', 'https://me.test/sabaq/', 'list'], ['', 'https://l.instagram.com/', 'instagram'], ['', 'android-app://org.telegram.messenger/', 'telegram'], ['', 'https://nottiktok.com/', 'other'], ['constructor', 'x', 'direct']]) assert.equal(placeOf(from, ref, 'me.test'), want, from + ref);
 });

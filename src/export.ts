@@ -1,3 +1,4 @@
+import { saw } from './seen';
 import { say } from './lang';
 // Markdown → screen, Word (.docx) and print. One parser keeps them identical.
 export type Block =
@@ -48,7 +49,7 @@ export function save(blob: Blob, name: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = name;
-  a.click();
+  a.click(); saw('file');
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
 export async function saveDocx(md: string, title: string) { save(await docxBlob(md, say(title)), fileName(say(title)) + '.docx') }
@@ -87,6 +88,7 @@ export async function docxBlob(md: string, title: string) {
 export function printDoc(md: string, title: string) {
   const win = window.open('', '_blank');
   if (!win) return false;
+  saw('file');
   const blocks = parseBlocks(md), doc = win.document, style = doc.createElement('style');
   doc.title = say(title);
   style.textContent = `@page{size:A4 ${isWide(blocks) ? 'landscape' : 'portrait'};margin:15mm}h1{break-before:page}h1:first-child{break-before:auto}body{font:12pt/1.4 "Times New Roman",serif;color:#000;margin:24px}h1{font-size:15pt;text-align:center}h2{font-size:13pt;margin:16px 0 8px}h3{font-size:12pt;margin:12px 0 4px}h1,h2,h3{break-after:avoid}p{margin:5px 0;white-space:pre-wrap}figure{text-align:center;margin:12px 0}img{max-width:70%;max-height:90mm}table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:10.5pt;table-layout:fixed}td,th{border:1px solid #000;padding:5px 7px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}th{background:#efefef}.page{break-after:page}.box{border:1px solid #000;margin:6px 0 14px;break-inside:avoid}p:has(+.box),p:has(+.lines){break-after:avoid}.lines{margin:0 0 12px}.lines i{display:block;height:8.5mm;border-bottom:1px solid #777;break-inside:avoid}@media print{body{margin:0}}`;

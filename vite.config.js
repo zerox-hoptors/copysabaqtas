@@ -1,5 +1,6 @@
 // Search engines and messengers need full addresses. Vercel tells the site's own address during the build; SITE_URL overrides it.
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 import { defineConfig } from 'vite';
 import { llms, opening, pages, russianHome } from './scripts/pages.mjs';
 
@@ -24,6 +25,9 @@ export default defineConfig({
     async generateBundle() {
       const list = [await russianHome(site), ...await pages(site), ...await pages(site, 'ru')];
       for (const [fileName, source] of list) this.emitFile({ type: 'asset', fileName, source });
+      // The plain pages have no other script; this one adds a visit to the sums of the day.
+      const seen = await build({ stdin: { contents: "import { counting } from './src/seen'; counting(true)", resolveDir: fileURLToPath(new URL('.', import.meta.url)) }, bundle: true, minify: true, format: 'esm', write: false });
+      this.emitFile({ type: 'asset', fileName: 'seen.js', source: seen.outputFiles[0].text });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `# Іздеу жүйелері мен ЖИ боттарының бәріне ашық. ЖИ-ға арналған нұсқаулық: /llms.txt\nUser-agent: *\nAllow: /api/mcp\nDisallow: /api/\n\n${site ? `Sitemap: ${site}/sitemap.xml\n` : ''}` });
       if (site) this.emitFile({ type: 'asset', fileName: 'llms.txt', source: await llms(site) });
       if (site) this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...PAGES, ...list.map(([u]) => u.replace(/index\.html$/, ''))].map(p => `<url><loc>${site}/${p}</loc></url>`).join('\n')}\n</urlset>\n` });

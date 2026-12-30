@@ -80,6 +80,7 @@ ${site ? `<link rel="canonical" href="${full}">\n<link rel="alternate" hreflang=
 <meta property="og:description" content="${esc(about)}">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 ${site ? head : ''}<style>${CSS}</style>
+<script type="module" src="/seen.js"></script>
 </head>
 <body>
 <header><div><a href="/"><img src="/icon.svg" alt="" width="36" height="36">Sabaq-time</a><a class="btn" href="${go}lessons">${W.lessons}</a></div></header>

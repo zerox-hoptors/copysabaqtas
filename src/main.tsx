@@ -14,6 +14,7 @@ import { Award, BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskCon
 import { App, call, go, next, useRoute, type Status, type User } from './api';
 import { loadLang } from './lang';
 import { Avatar, LangSwitch, Logo, Note, Spin, Open } from './ui';
+import { counting, saw } from './seen';
 import { Forgot, Landing, Login, Register } from './pages/Landing';
 import './media/media.css';
 import './lessons.css';
@@ -72,6 +73,10 @@ function Root() {
   useEffect(() => setOpen(false), [page, id, sub]);
   const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards'].includes(page);
   useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page, open2]);
+
+  const pupil = ['join', 'q', 'pult'].includes(page);
+  useEffect(() => { if (user !== undefined) counting(!pupil && user?.role !== 'admin') }, [user, pupil]);
+  useEffect(() => { if (page === 'lesson' || page === 'board') saw('lesson'); if (page === 'register') saw('form') }, [page]);
 
   let view;
   if (page === 'join') view = <Join key={id} code={id || ''} />;
