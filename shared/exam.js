@@ -104,7 +104,7 @@ export function pool({ l, s, course, list, names, m, all }, variant = 1, loose =
   const own = calc ? tasks.filter(t => t.asked) : [];
   // Drills made by a rule are too easy for a test and only near the topic: they stay out wherever enough written questions exist.
   // Marks go by the task, not the subject: a chemistry problem is worked out, a physics "why" is explained.
-  if (l.grade > 4) for (const t of tasks) if (s === 13) t.calc = !!t.calc && /\d/.test(t.answer); else if ([10, 11, 12, 14].includes(s) && !t.d && !t.named) t.calc = /\d[^;]*[=≈%]|[=≈:]\s*\d|\d\s*(г|л|кг|моль|м³|дара)(?!\p{L})/u.test(t.answer) && /табыңыз|есепте|қанша|неше|массасы|көлемі/iu.test(t.text) && !/неге|түсіндір|салыстырыңыз/iu.test(t.text);
+  if (l.grade > 4) for (const t of tasks) if (s === 13) t.calc = !!t.calc && /\d/.test(t.answer); else if ([7, 10, 11, 12, 14].includes(s) && !t.d && !t.named) t.calc = /\d[^;]*[=≈%]|[=≈:]\s*\d|\d\s*(г|л|кг|моль|м³|дара)(?!\p{L})/u.test(t.answer) && /табыңыз|есепте|қанша|неше|массасы|көлемі/iu.test(t.text) && !/неге|түсіндір|салыстырыңыз/iu.test(t.text);
   return { tasks: own.length < 5 ? tasks : own, pairs, bank, w, lang, calc };
 }
 const BASE = { kk: ['Әдебиет теориясы', 'Тіл нормасы'], ru: ['', 'Нормы языка'], en: ['', 'Grammar'] };
