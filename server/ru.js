@@ -87,7 +87,7 @@ async function turn({ env, db, user, allow, ip }, l, need) {
   for (let i = 0; i < all.length; i += 400) { const some = all.slice(i, i + 400); for (const r of await db.all(`SELECT id,text FROM russian WHERE id IN (${some.map(() => '?').join()})`, ...some)) words[ids.get(r.id)] = r.text }
   const rest = need.filter(s => !(s in words)); let why = '';
   if (rest.length && !aiReady(env)) why = 'ai';
-  else if (rest.length && !(user ? await allow('ru:' + user.id, 400, 3_600_000) : await allow('ru:' + ip, 40, 3_600_000) && await allow('ru:guests', 1500, 86_400_000))) why = 'limit';
+  else if (rest.length && !(user ? await allow('ru:' + user.id, 400, 3_600_000) : await allow('ru:' + ip, 120, 3_600_000) && await allow('ru:guests', 3000, 86_400_000))) why = 'limit';
   else if (rest.length) {
     const deadline = Date.now() + SPAN, done = await Promise.allSettled(parts(rest).slice(0, AT_ONCE).map(p => ask(env, l, p, deadline))), fresh = Object.assign({}, ...done.map(d => d.value || {}));
     for (const d of done) if (d.status === 'rejected') { why = 'ai'; if (!(d.reason instanceof AIError)) console.error('Translation failed:', d.reason) }
