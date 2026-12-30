@@ -1,5 +1,5 @@
 import { aiReady, chat, listen, writeQuest, AIError } from './ai.js';
-import { analyse, checkWork, readAnalysis, readCheck } from './check.js';
+import { analyse, checkWork, readAnalysis, readBook, readCheck, writeBook } from './check.js';
 import { quota } from './quota.js';
 import { speech } from './speech.js';
 import { livePupil, liveTeacher } from './live.js';
@@ -276,6 +276,7 @@ function aiJob({ env, path, body, user, ru }) {
     return topic ? { run: () => writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: ru ? 'ru' : 'kk' }) } : { error: 'Тақырыпты жазыңыз.' };
   }
   if (path === '/api/check') { const x = readCheck(body); return x.error ? x : { run: () => checkWork(env, { ...x, ru }) } }
+  if (path === '/api/book-quiz') { const x = readBook(body); return x.error ? x : { run: () => writeBook(env, { ...x, ru }) } }
   if (path === '/api/analysis') { const x = readAnalysis(body); return x.error ? x : { run: () => analyse(env, { ...x, ru }) } }
   return null;
 }

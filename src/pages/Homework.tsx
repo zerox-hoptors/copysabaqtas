@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { ArrowLeft, ArrowRight, Check, Copy, Download, Loader2, NotebookPen, QrCode, Send, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Camera, Check, Copy, Download, Loader2, NotebookPen, QrCode, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { isoOf } from '../../shared/table.js';
-import { call, go, ownSubjects, SUBJECTS, useApp, useLoad } from '../api';
-import { bankSet, shuffle, type GameSet } from '../bank';
+import { GRADES } from '../../shared/price.js';
+import { call, go, ownSubjects, shrink, SUBJECTS, useApp, useLoad } from '../api';
+import { shuffle, type GameSet, type Question } from '../bank';
 import { dayName } from '../board';
 import { store } from '../games/list';
 import { lang, t } from '../lang';
-import { Turned, useWhole } from '../lang/lesson';
 import { Field, LangSwitch, Logo, Modal, More, Note, Spin, Subjects } from '../ui';
+import { Left } from './After';
 import { guess, ToJournal, tone } from './Journal';
 import { Gone, pupil, saveTables } from './Live';
 import '../homework.css';
@@ -29,16 +30,16 @@ const pct = (n: number, all: number) => Math.round(100 * n / Math.max(1, all));
 function EndsField({ value, set }: { value: number; set: (n: number) => void }) {
   return <Field label="Қашанға дейін"><input type="datetime-local" required value={value ? field(value) : ''} onChange={e => set(new Date(e.target.value).getTime() || 0)} /><span className="chips hwchips" role="group" aria-label="Жылдам таңдау">{([[1, 'Ертең'], [3, '3 күн'], [7, '1 апта']] as const).map(([n, name]) => <button type="button" key={n} className="chip" aria-pressed={value === evening(n)} onClick={() => set(evening(n))}>{name}</button>)}</span></Field>;
 }
-export function HomeworkButton({ set, className = 'btn', text = 'Үйге беру' }: { set: () => GameSet; className?: string; text?: string }) {
+export function HomeworkButton({ set, className = 'btn', text = 'Үйге беру', done }: { set: () => GameSet; className?: string; text?: string; done?: () => void }) {
   const [s, setS] = useState<GameSet | null>(null);
-  return <><button className={className} onClick={() => setS(set())}><NotebookPen size={18} />{text}</button>{s && <Give set={s} close={() => setS(null)} />}</>;
+  return <><button className={className} onClick={() => setS(set())}><NotebookPen size={18} />{text}</button>{s && <Give set={s} close={() => setS(null)} done={done} />}</>;
 }
-function Give({ set, close }: { set: GameSet; close: () => void }) {
+function Give({ set, close, done }: { set: GameSet; close: () => void; done?: () => void }) {
   const { user } = useApp(), all = set.questions.length, [f, setF] = useState({ title: set.title, ends: evening(1), tries: 1, reveal: false, n: Math.min(all, 40) }), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const send = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setError('');
     const some = f.n < all ? shuffle(set.questions).slice(0, f.n) : set.questions;
-    try { go('homework/' + (await call<{ id: string }>('POST', 'homework', { ...f, subject: set.subject, questions: some })).id) } catch (x) { setError((x as Error).message); setBusy(false) }
+    try { const { id } = await call<{ id: string }>('POST', 'homework', { ...f, subject: set.subject, questions: some }); done?.(); go('homework/' + id) } catch (x) { setError((x as Error).message); setBusy(false) }
   };
   return <Modal title="Үйге тест беру" close={close}>{!user ? <><p>Үй жұмысын мұғалім өз аккаунтынан береді, ол тегін.</p><a className="btn" href="#/login">Кіру</a></>
     : all < 2 ? <p>Бұл жинақта сұрақ аз. Кемінде 2 толық сұрақ қосыңыз.</p>
@@ -49,13 +50,38 @@ function Give({ set, close }: { set: GameSet; close: () => void }) {
         {error && <Note bad>{error}</Note>}<div className="row"><button className="btn gold" disabled={busy}>{busy ? <Loader2 className="turn" size={18} /> : <Send size={18} />}Сілтеме алу</button></div></form>}</Modal>;
 }
 export function HomeworkPage({ id }: { id?: string }) { return id ? <Results key={id} id={id} /> : <Works /> }
+/** Questions from the textbook: a photo of the page or the topic as the book names it. */
 function Works() {
-  const { user } = useApp(), { data, error } = useLoad<{ works: Work[] }>('homeworks'), [subject, setSubject] = useState(ownSubjects(user)[0] || SUBJECTS[0]);
-  const own = useMemo(() => { const { questions, pairs } = bankSet(subject); return { questions, terms: pairs } }, [subject]), { d, r } = useWhole('bank', subject, own);
-  return <><h1>Үй жұмысы</h1><p className="sub">Тестті сілтемемен жібересіз. Оқушы телефоннан, аккаунтсыз орындайды, балы осында өзі түседі.</p>
-    <div className="hwstart"><section><h2>Сабақ тақырыбынан</h2><p>Сабақты ашып, «Тест пен ойын» бөлімінен «Үйге беру» батырмасын басыңыз.</p><a className="btn gold" href="#/lessons">Сабақты таңдау</a></section>
-      <section><h2>Пәннің жалпы сұрақтарынан</h2><Field label="Пән"><Subjects value={subject} set={setSubject} /></Field>{r.wait ? <Turned r={r} /> : <HomeworkButton className="btn" set={() => ({ title: t ? t(subject) : subject, subject, questions: (d || own).questions, pairs: [] })} />}</section></div>
+  const { data, error } = useLoad<{ works: Work[] }>('homeworks');
+  return <><h1>Үй жұмысы</h1><p className="sub">Кітаптағы тақырыптан тест шығады, оны сілтемемен жібересіз. Оқушы телефоннан, аккаунтсыз орындайды, балы осында өзі түседі.</p>
+    <FromBook />
     {error ? <Note bad>{error}</Note> : !data ? <Spin /> : data.works.length > 0 && <><div className="head"><h2>Берілген жұмыстар</h2></div><More list={data.works} n={12}>{part => <ul className="rows">{part.map(h => { const over = Date.now() > h.ends; return <li key={h.id}><a href={'#/homework/' + h.id}><b className={'tag ' + (over ? '' : 'g')}>{over ? 'Аяқталды' : 'Ашық'}</b><span className="t">{h.title}</span><small><span className="nb">{`${h.done} оқушы тапсырды`}</span> <When at={h.ends} /></small></a></li> })}</ul>}</More></>}</>;
+}
+const DRAFT = 'hw-draft';
+function FromBook() {
+  const { user, status, toast } = useApp(), [set, setSet] = useState<GameSet | null>(() => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || 'null') } catch { return null } }), kept = Number(store.get('grade'));
+  const [f, setF] = useState({ subject: ownSubjects(user)[0] || SUBJECTS[0], grade: GRADES.includes(kept) ? kept : 5, topic: '', count: 10 }), [photos, setPhotos] = useState<string[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0);
+  // The questions cost one use of the AI, so they stay until the teacher starts again.
+  const keep = (s: GameSet | null) => { setSet(s); try { sessionStorage.setItem(DRAFT, JSON.stringify(s)) } catch { /* no room */ } };
+  const add = async (list: FileList | null) => { if (!list) return; const out = [...photos]; for (const x of [...list].slice(0, 3 - photos.length)) try { out.push(await shrink(x, 1500, .78)) } catch (e) { toast((e as Error).message, true) } setPhotos(out) };
+  const make = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(''); try { const r = await call<{ topic: string; questions: Question[] }>('POST', 'book-quiz', { ...f, photos }); keep({ title: r.topic || f.subject, subject: f.subject, questions: r.questions, pairs: [] }); setPhotos([]) } catch (x) { setError((x as Error).message) } setBusy(false); setN(x => x + 1) };
+  if (set) return <Draft set={set} keep={keep} />;
+  return <form className="form hwbook" onSubmit={make}><h2>Кітаптағы тақырыптан</h2>
+    <div className="shotsin">{photos.map((p, i) => <figure key={p.slice(-40)}><img src={p} alt={`${i + 1}-бет`} /><button type="button" className="icon" aria-label={`${i + 1}-суретті алып тастау`} onClick={() => setPhotos(photos.filter((_, k) => k !== i))}><X size={18} /></button></figure>)}{photos.length < 3 && <label className="btn upload"><Camera size={20} />{photos.length ? 'Тағы бет қосу' : 'Кітап бетін түсіру'}<input type="file" accept="image/*" multiple onChange={e => { void add(e.target.files); e.target.value = '' }} /></label>}<p>3 бетке дейін. Сурет ЖИ қызметіне (Google) жіберіледі, біздің сайтта сақталмайды.</p></div>
+    <Field label={photos.length ? 'Тақырыбы (жазбасаңыз да болады)' : 'Немесе тақырыбын кітаптағыдай жазыңыз'}><input maxLength={300} placeholder="Мысалы: Ньютонның екінші заңы" value={f.topic} onChange={e => setF({ ...f, topic: e.target.value })} /></Field>
+    <div className="hwthree"><Field label="Пән"><Subjects value={f.subject} set={subject => setF({ ...f, subject })} /></Field><Field label="Сынып"><select value={f.grade} onChange={e => setF({ ...f, grade: +e.target.value })}>{GRADES.map(g => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="Сұрақ саны"><select value={f.count} onChange={e => setF({ ...f, count: +e.target.value })}>{[5, 10, 15].map(x => <option key={x} value={x}>{x}</option>)}</select></Field></div>
+    {!photos.length && f.topic.trim() !== '' && <p className="sub">Суретсіз сұрақтар тақырып атауы бойынша жазылады. Дәл кітаптағыдай болуы үшін бетін түсіріңіз.</p>}
+    {!status.ai && <Note>ЖИ кілті қосылмаған, сондықтан сұрақ жазыла алмайды.</Note>}{error && <Note bad>{error}</Note>}
+    <div className="row"><button className="btn gold" disabled={busy || !status.ai || (!photos.length && f.topic.trim().length < 3)}>{busy ? <Loader2 className="turn" size={19} /> : <Sparkles size={19} />}{busy ? 'Сұрақтар жазылуда…' : 'Сұрақтарды дайындау'}</button><Left n={n} /></div></form>;
+}
+/** The teacher reads the questions first: a wrong key would spoil the marks of the whole class. */
+function Draft({ set, keep }: { set: GameSet; keep: (s: GameSet | null) => void }) {
+  const put = (i: number, x: Partial<Question>) => keep({ ...set, questions: set.questions.map((q, k) => k === i ? { ...q, ...x } : q) }), full = set.questions.length > 1 && set.questions.every(q => q.q.trim() && q.options.every(o => o.trim()) && new Set(q.options.map(o => o.trim().toLowerCase())).size === 4);
+  return <section className="hwdraft"><h2>{set.title}</h2><p className="sub">Жіберер алдында бір қарап шығыңыз: дұрыс жауабы сары түспен белгіленген. Түзетуге, басқа жауапты белгілеуге, сұрақты өшіруге болады.</p>
+    <ol>{set.questions.map((q, i) => <li key={i}><div className="hwq"><b>{i + 1}</b><textarea rows={2} maxLength={400} aria-label={`${i + 1}-сұрақ`} value={q.q} onChange={e => put(i, { q: e.target.value })} /><button className="icon" aria-label={`${i + 1}-сұрақты өшіру`} onClick={() => keep({ ...set, questions: set.questions.filter((_, k) => k !== i) })}><Trash2 size={18} /></button></div>
+      <div className="hwkeys">{q.options.map((o, k) => <label key={k} className={k === q.answer ? 'on' : ''}><input type="radio" name={'key' + i} aria-label="Дұрыс жауап осы" checked={k === q.answer} onChange={() => put(i, { answer: k, why: '' })} /><input maxLength={200} aria-label={`${k + 1}-нұсқа`} value={o} onChange={e => put(i, { options: q.options.map((v, z) => z === k ? e.target.value : v) })} /></label>)}</div>{q.why && <small>{q.why}</small>}</li>)}</ol>
+    {!full && <Note bad>Кемінде 2 сұрақ қалсын, әрқайсысында 4 әртүрлі жауап болсын.</Note>}
+    <div className="row">{full && <HomeworkButton className="btn gold" text="Сілтемемен жіберу" set={() => set} done={() => keep(null)} />}<button className="btn plain" onClick={() => { if (confirm('Бұл сұрақтар өшіп, жаңадан басталады. Жалғастырасыз ба?')) keep(null) }}>Басқа тақырып</button></div></section>;
 }
 function Share({ work }: { work: Work }) {
   const { toast } = useApp(), url = linkOf(work.code), [qr, setQr] = useState(''), d = `${dayName(isoOf(new Date(work.ends)))}, ${hour(work.ends)}`;

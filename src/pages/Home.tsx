@@ -9,7 +9,7 @@ import { title, usePlans, useTable } from '../plans';
 import { Note, Spin } from '../ui';
 import { TermStrip } from './Term';
 
-const TOOLS = [['Дайын сабақтар', '1–11-сынып, ҚМЖ-сымен', 'lessons', art('plan')], ['ҚТЖ', 'Жылдық жоспар күндерімен', 'year', art('globe')], ['Оқулықтар', 'Министрлік бекіткен тізім', 'books', art('books')], ['Үй жұмысы', 'Сілтемемен жіберіледі, балы өзі шығады', 'homework', art('home')], ['Грамота', 'Есімін жазсаңыз, дайын болады', 'awards', art('award')], ['3D зертхана', 'Қолмен істелетін тәжірибе', 'labs', art('phys')], ['Ойындар', `${MODES.length} ойын, тірі жарыс, 3D квест`, 'games', ART3D.race], ['ҰБТ сынағы', 'Толық нұсқа және талдау', 'ubt', art('exam')], ['Олимпиада', 'Деңгейлік жинақтар', 'olymp', art('test')], ['ЖИ көмекші', 'Дәптер тексеру, БЖБ талдауы', 'chat', art('robot')]];
+const TOOLS = [['Дайын сабақтар', '1–11-сынып, ҚМЖ-сымен', 'lessons', art('plan')], ['ҚТЖ', 'Жылдық жоспар күндерімен', 'year', art('globe')], ['Оқулықтар', 'Министрлік бекіткен тізім', 'books', art('books')], ['Үй жұмысы', 'Кітап тақырыбынан тест, сілтемемен', 'homework', art('home')], ['Грамота', 'Есімін жазсаңыз, дайын болады', 'awards', art('award')], ['3D зертхана', 'Қолмен істелетін тәжірибе', 'labs', art('phys')], ['Ойындар', `${MODES.length} ойын, тірі жарыс, 3D квест`, 'games', ART3D.race], ['ҰБТ сынағы', 'Толық нұсқа және талдау', 'ubt', art('exam')], ['Олимпиада', 'Деңгейлік жинақтар', 'olymp', art('test')], ['ЖИ көмекші', 'Дәптер тексеру, БЖБ талдауы', 'chat', art('robot')]];
 
 /** One school day of this teacher, with topics from the year plan. */
 function Day({ table }: { table: Table }) {

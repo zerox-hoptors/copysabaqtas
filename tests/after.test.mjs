@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { api } from '../server/app.js';
 import { openDb } from '../server/db.js';
-import { normalizeCheck, readAnalysis } from '../server/check.js';
+import { normalizeBook, normalizeCheck, readAnalysis } from '../server/check.js';
 import { countMarks, readRows, reportOf } from '../shared/marks.js';
 
 async function setup() {
@@ -58,4 +58,17 @@ test('БЖБ results are counted by the site and names never reach the AI', asyn
   const { call, join } = await setup(), a = await join('a@x.kz'), words = { reasons: ['r'], plan: ['p', 'q'], tasks: ['t', 'u'] }, seen = fake(t, () => says(words));
   const r = await call('POST', 'analysis', { kind: 'БЖБ', subject: 'Физика', grade: 8, topic: 'Ток', tasks, rows: rows.map(x => x.points), names: ['Асан'] }, a); assert.deepEqual(r.plan, ['p', 'q']); assert.ok(!/Асан|Дана/.test(seen[0])); assert.ok(seen[0].includes('58%'));
   assert.ok(readAnalysis({ tasks: [], rows: [] }).error); assert.ok(readAnalysis({ tasks, rows: [] }).error);
+});
+test('homework from the textbook: the page goes to the AI, a doubtful key is refused, an unreadable page costs nothing', async t => {
+  const { call, join } = await setup(), a = await join('a@x.kz'), photo = 'data:image/jpeg;base64,AAAA', q = (i, x) => ({ q: `Сұрақ ${i}`, options: ['дұрыс', 'б', 'в', 'г'], answer: 0, why: 'себебі', ...x }), five = [1, 2, 3, 4, 5].map(i => q(i));
+  let reply = [{ questions: five.map(x => ({ ...x, answer: 7 })) }, { topic: 'Күш', questions: five }]; const seen = fake(t, () => says(reply.length > 1 ? reply.shift() : reply[0]));
+  const ask = b => call('POST', 'book-quiz', { subject: 'Физика', grade: 7, count: 5, ...b }, a), left = async () => (await call('GET', 'ai-left', null, a)).left;
+  for (const b of [{}, { topic: ' ' }, { photos: ['https://x.kz/a.png'], topic: 'Күш' }]) assert.equal((await ask(b)).status, 400);
+  assert.equal((await call('POST', 'book-quiz', { topic: 'Күш' })).status, 401); assert.equal(seen.length, 0);
+  const r = await ask({ photos: [photo] }); assert.equal(r.status, 200); assert.equal(seen.length, 2); assert.match(seen[0], /"data":"AAAA"/); assert.match(seen[0], /ТЕК осы беттегі/);
+  assert.equal(r.topic, 'Күш'); assert.equal(r.questions.length, 5); for (const x of r.questions) assert.equal(x.options[x.answer], 'дұрыс');
+  assert.equal((await call('POST', 'homework', { title: r.topic, subject: 'Физика', questions: r.questions, ends: Date.now() + 86_400_000, tries: 1, reveal: false }, a)).status, 200);
+  assert.equal(await left(), 9); reply = [{ readable: false }]; assert.equal((await ask({ photos: [photo] })).status, 422); assert.equal(await left(), 9);
+  reply = [{ topic: 'басқа', questions: five }]; seen.length = 0; const w = await ask({ topic: 'Ньютонның екінші заңы' }); assert.equal(w.topic, 'Ньютонның екінші заңы'); assert.match(seen[0], /Ньютонның екінші заңы/);
+  assert.throws(() => normalizeBook({ questions: [q(1), q(1), q(2, { options: ['а', 'А', 'б', 'в'] })] }, 5));
 });
