@@ -5,7 +5,6 @@ import './games.css';
 import './tex.css';
 import './tex';
 import './slide.css';
-import './examsheet.css';
 import './sheet.css';
 import './lab.css';
 import { Component, lazy, StrictMode, Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';

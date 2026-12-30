@@ -74,17 +74,18 @@ export async function docxBlob(md: string, title: string, own = false) {
       children.push(new d.Table({
         width: { size: total, type: d.WidthType.DXA }, columnWidths: w, layout: d.TableLayoutType.FIXED,
         rows: b.rows.map((r, i) => new d.TableRow({
-          tableHeader: b.head && i === 0, cantSplit: plan && b.rows[0].length < 5,
+          tableHeader: b.head && i === 0, cantSplit: plan ? b.rows[0].length < 5 : isExam(blocks),
           children: r.map((c, j) => new d.TableCell({
             borders, width: { size: w[j], type: d.WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 },
             shading: b.head && i === 0 ? { fill: plan ? 'F2F2F2' : 'EFEFEF', type: d.ShadingType.CLEAR, color: 'auto' } : undefined,
-            children: [new d.Paragraph({ children: text(c, { size: wide || plan ? 20 : 22, bold: b.head ? i === 0 && !plan : j === 0 }) })],
+            children: [new d.Paragraph({ keepNext: r.length === 3 && isExam(blocks) && i < b.rows.length - 1, children: text(c, { size: wide || plan ? 20 : 22, bold: b.head ? i === 0 && !plan : j === 0 }) })],
           })),
         })),
-      }), new d.Paragraph({ children: [] }));
+      // A full-height line after the last table could open an empty page.
+      }), new d.Paragraph({ children: [], ...(at === blocks.length - 1 ? { spacing: { before: 0, after: 0, line: 20, lineRule: d.LineRuleType.EXACT } } : {}) }));
     }
   }
-  const doc = new d.Document({ creator: 'Sabaq-time', title, sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: wide ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: plan ? { top: 1440, bottom: 1440, left: 1273, right: 1273 } : { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, ...(plan ? { footers: { default: new d.Footer({ children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [new d.TextRun({ font, size: 16, color: '808080', children: [d.PageNumber.CURRENT, ' / ', d.PageNumber.TOTAL_PAGES] })] })] }) } } : {}), children }] });
+  const doc = new d.Document({ creator: 'Sabaq-time', title, sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: wide ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: plan ? { top: 1440, bottom: 1440, left: 1273, right: 1273 } : isExam(blocks) ? { top: 880, bottom: 680, left: 1134, right: 1134 } : { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, ...(plan ? { footers: { default: new d.Footer({ children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [new d.TextRun({ font, size: 16, color: '808080', children: [d.PageNumber.CURRENT, ' / ', d.PageNumber.TOTAL_PAGES] })] })] }) } } : {}), children }] });
   return d.Packer.toBlob(doc);
 }
 

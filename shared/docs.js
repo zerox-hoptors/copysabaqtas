@@ -85,6 +85,11 @@ export function renderAssessment(p,o){
  if(o.kind!=='Аралық бағалау')out.push('','## '+t.scale,'',table([t.range,t.pct,t.mark],gradeScale(max).map(g=>[g.from+'–'+g.to,g.pct,g.grade])));
  return out.join('\n');
 }
+/** A ready test of the programme in the same form: the topic of every task stands in the table, and the head lists exactly the topics that are tested. */
+export function examPaper(e,o={}){
+ const l=e.l,section=String(l.section||'').split('; ').join('\n'),tasks=e.tasks.map(t=>({...t,topic:/^\*\*[^*:]+: ([^*]+?)\.\*\*/.exec(t.text)?.[1]||String(l.section||l.course)})),at=x=>{const i=String(l.topic||'').indexOf(x);return i<0?1e6:i};
+ return renderAssessment({...e,tasks},{kind:e.kind,subject:l.course,grade:l.grade,topic:[...new Set(tasks.map(t=>t.topic))].sort((a,b)=>at(a)-at(b)),section,quarter:String(l.term),objective:e.objectives.join('\n'),lang:e.lang,points:e.max,variant:o.variant,pupil:o.pupil});
+}
 export function normalizeGame(raw){
  const s=(v,n=200)=>str(v,n);
  const questions=(Array.isArray(raw?.questions)?raw.questions:[]).map(q=>({q:s(q?.q,300),options:(Array.isArray(q?.options)?q.options:[]).map(x=>s(x,120)).filter(Boolean),answer:Number(q?.answer),why:s(q?.why,400)})).filter(q=>q.q&&q.options.length===4&&new Set(q.options).size===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4).slice(0,40);

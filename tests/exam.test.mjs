@@ -17,6 +17,8 @@ test('every test of the programme is built, adds up to its marks and has room fo
       assert.equal(new Set(e.tasks.map(t => t.text)).size, e.tasks.length, id);
       assert.ok((d.md.match(/\[\[(жол|орын):|: _{20}/g) || []).length >= e.tasks.length, id);
       assert.ok(!/дескриптор|жауап кілті/i.test(d.md), id);
+      const full = (await examDoc(id, { points })).md, spec = full.slice(full.search(/^## (Тапсырмалар сипаттамасы|Характеристика заданий|Task specification)/m)).split('\n').slice(4, 4 + e.tasks.length);
+      for (const row of spec) { const c = row.slice(2, -2).split(' | '); assert.equal(c.length, 6, id); assert.ok(c[1].length > 1 && full.slice(0, 6000).includes(c[1]), id + row) }
     }
   }
 });

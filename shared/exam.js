@@ -7,7 +7,7 @@ import { sums } from './qmj/sums.js';
 import { does } from './qmj/does.js';
 import { LIT, UNFIT } from './qmj/unfit.js';
 import { FULL as WRITTEN } from './qmj/full.js';
-import { LIMITS, maxPoints, renderAssessment } from './docs.js';
+import { examPaper, LIMITS, maxPoints } from './docs.js';
 import { READ } from './read/index.js';
 import { ASKED, BANK } from './read/bank.js';
 
@@ -159,6 +159,6 @@ export const MARKS = { 'БЖБ': [7, 15], 'ТЖБ': [20, 30], 'Аралық ба
 /** The finished document. */
 export async function examDoc(id, o = {}) {
   const e = await examOf(id, o); if (!e) return null;
-  const md = renderAssessment(e, { kind: e.kind, subject: e.l.course, grade: e.l.grade, topic: e.l.topic, section: e.l.section, quarter: String(e.l.term), objective: e.objectives.join('\n'), lang: e.lang, points: e.max, variant: o.variant, pupil: o.pupil });
+  const md = examPaper(e, o);
   return { md, kind: e.kind, max: e.max, l: e.l };
 }
