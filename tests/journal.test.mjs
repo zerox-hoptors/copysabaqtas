@@ -78,3 +78,24 @@ test('Groq and OpenRouter answer when the one before them cannot', async t => {
   net(t, () => sse({ choices: [{ delta: { content: 'жарты' } }] }, { error: { code: 502 }, choices: [{ delta: { content: '' }, finish_reason: 'error' }] })); await assert.rejects(ask({ OPENROUTE_API_KEY: 'r' }), e => e.status === 503, 'half an answer is not an answer');
   net(t, () => Response.json({ error: { code: 402 } }, { status: 402 })); await assert.rejects(ask({ OPENROUTE_API_KEY: 'r' }), e => e.status === 429 && !/OpenAI/.test(e.message));
 });
+
+test('Telegram: one press under the message opens the grades, once, and only for the administrator', async t => {
+  let hook = '', word = '';
+  const seen = net(t, ({ url, body }) => { const n = url.split('/').pop(); if (n === 'setWebhook') { hook = body.url; word = body.secret_token } return Response.json({ ok: true, result: n === 'getMe' ? { username: 'my_bot' } : n === 'getWebhookInfo' ? { url: hook } : {} }) });
+  const { db, join, admin } = await setup(), a = await join('a@x.kz');
+  const call = async (method, route, body, cookie, word = '') => { const r = await api(new Request('https://site.test/api/' + route, { method, headers: { ...(cookie && { cookie }), 'x-telegram-bot-api-secret-token': word }, body: body && JSON.stringify(body) }), env, db); return { status: r.status, ...(await r.json()) } };
+  const press = (data, id = 77, w = word) => call('POST', 'telegram/hook', { callback_query: { id: '1', data, from: { id }, message: { message_id: 5, text: 'Төлем', chat: { id, type: 'private' } } } }, '', w), open = async () => Object.keys((await call('GET', 'plan', null, a)).access);
+  const { link } = await call('POST', 'telegram', { step: 'start' }, admin); assert.equal(hook, 'https://site.test/api/telegram/hook'); assert.ok(word.length > 40 && !word.includes('secret'));
+  assert.equal((await call('POST', 'telegram', { step: 'check' }, admin)).status, 404);
+  const start = { message: { text: '/start ' + link.split('=')[1], chat: { id: 77, type: 'private' } } }; assert.equal((await call('POST', 'telegram/hook', start, '', 'wrong')).status, 403); assert.equal((await call('POST', 'telegram/hook', start, '')).status, 403);
+  await call('POST', 'telegram/hook', start, '', word); assert.equal((await call('POST', 'telegram', { step: 'check' }, admin)).on, true);
+  await call('POST', 'telegram', { step: 'test' }, admin); assert.equal(seen.at(-1).body.reply_markup.inline_keyboard[0][0].callback_data, 'test'); await press('test'); assert.match(seen.at(-1).url, /answerCallbackQuery$/);
+  const { order } = await call('POST', 'plan', { grades: [5, 6], period: 'month' }, a); assert.equal((await press('open:' + order.id)).status, 200); assert.deepEqual(await open(), [], 'an order nobody has paid for stays shut');
+  await call('POST', 'paid', { id: order.id, payer: 'Айгүл С.' }, a); const data = seen.at(-1).body.reply_markup.inline_keyboard[0][0].callback_data; assert.equal(data, 'open:' + order.id); assert.ok(data.length <= 64);
+  assert.equal((await press(data, 77, 'x'.repeat(64))).status, 403); await press(data, 78); assert.deepEqual(await open(), []);
+  await Promise.all([press(data), press(data)]); await press(data); const { access } = await call('GET', 'plan', null, a); assert.deepEqual(Object.keys(access), ['5', '6']); assert.ok(access[5] < Date.now() + 32 * 86_400_000);
+  assert.ok(seen.some(x => /editMessageText$/.test(x.url) && x.body.text.includes('✅') && !x.body.reply_markup));
+  // A bot that serves another place keeps it; the message still comes, only without a button.
+  hook = 'https://other.test/x'; assert.equal((await call('POST', 'telegram', { step: 'test' }, admin)).status, 502); const next = await call('POST', 'plan', { grades: [7], period: 'month' }, a); await call('POST', 'paid', { id: next.order.id, payer: 'Б. Б.' }, a);
+  assert.equal(hook, 'https://other.test/x'); assert.match(seen.at(-1).url, /sendMessage$/); assert.ok(!seen.at(-1).body.reply_markup);
+});

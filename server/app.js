@@ -6,7 +6,7 @@ import { livePupil, liveTeacher } from './live.js';
 import { questPupil, questTeacher } from './quest.js';
 import { cleanTable } from '../shared/table.js';
 import { joinSubjects } from '../shared/subjects.js';
-import { openGrades, payAdmin, payTeacher } from './pay.js';
+import { decide, openGrades, payAdmin, payTeacher } from './pay.js';
 import { desk, letters, settings, visited } from './desk.js';
 import { journal } from './journal.js';
 import { cameFrom, invites } from './invite.js';
@@ -14,7 +14,7 @@ import { backup } from './backup.js';
 import { checkMail } from './join.js';
 import { forgot } from './forgot.js';
 import { mailReady, send } from './mail.js';
-import { telegramAdmin } from './telegram.js';
+import { siteOf, telegramAdmin, telegramHook } from './telegram.js';
 import { extraOpen, extraUser } from './extra.js';
 import { russian } from './ru.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
@@ -72,6 +72,7 @@ export async function api(req, env, db) {
     try { body = JSON.parse(raw || '{}') } catch { return err('Сұраныс пішімі қате.') }
     if (!body || typeof body !== 'object') return err('Сұраныс пішімі қате.');
   }
+  if (at('POST', 'telegram/hook')) { const r = await telegramHook({ env, db, req, body, open: id => decide(db, id, true) }); return json(r.body, r.status) }
   const ip = req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || 'local').split(',')[0].trim();
   // Counts and checks in one statement, so parallel requests cannot slip past the limit.
   const allow = async (key, max, ms) => {
@@ -159,7 +160,7 @@ export async function api(req, env, db) {
   if (extra) return json(extra.body, extra.status);
   const lesson = await lessonsTeacher({ env, db, method, path, body, q, user, allow, ai });
   if (lesson) return json(lesson.body, lesson.status);
-  const paid = await payTeacher({ env, db, method, path, body, q, user, allow }) || await journal({ db, method, path, body, q, user }) || await invites({ db, method, path, body, user }) || await letters({ env, db, method, path, body, user, allow });
+  const paid = await payTeacher({ env, db, method, path, body, q, user, allow, site: siteOf(env, url) }) || await journal({ db, method, path, body, q, user }) || await invites({ db, method, path, body, user }) || await letters({ env, db, method, path, body, user, allow });
   if (paid) return json(paid.body, paid.status);
 
   // ---- account ----
@@ -192,7 +193,7 @@ export async function api(req, env, db) {
   // ---- administrator only ----
   if (['/api/users', '/api/requests', '/api/stats', '/api/orders', '/api/promos', '/api/telegram', '/api/mail', '/api/access', '/api/role'].includes(path) || path.startsWith('/api/desk/')) {
     if (!admin) return err('Бұл бөлім тек әкімшіге ашық.', 403);
-    const done = path === '/api/telegram' ? await telegramAdmin({ env, db, method, body, user }) : await payAdmin({ db, method, path, body, q });
+    const done = path === '/api/telegram' ? await telegramAdmin({ env, db, method, body, user, site: siteOf(env, url) }) : await payAdmin({ db, method, path, body, q });
     if (done) return json(done.body, done.status);
     if (at('POST', 'mail')) {
       if (!mailReady(env)) return err('Алдымен Vercel-ге GMAIL_USER мен GMAIL_APP_PASSWORD қосыңыз.', 503);

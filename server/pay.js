@@ -24,7 +24,7 @@ export const extend = (from, args, grade, period) => {
 };
 
 /** What a signed-in teacher does: choose grades, pay, tell about it. */
-export async function payTeacher({ env, db, method, path, body, q, user, allow }) {
+export async function payTeacher({ env, db, method, path, body, q, user, allow, site }) {
   const at = (m, p) => method === m && path === '/api/' + p;
   if (at('GET', 'plan')) {
     const orders = (await db.all(`SELECT ${SHOWN} FROM orders WHERE user_id=? ORDER BY created DESC LIMIT 20`, user.id)).map(tidy);
@@ -59,7 +59,7 @@ export async function payTeacher({ env, db, method, path, body, q, user, allow }
     const r = await db.run("UPDATE orders SET status='sent',payer=?,receipt=?,sent=? WHERE id=? AND user_id=? AND status='open'", payer, receipt, Date.now(), cut(body.id, 60), user.id);
     if (!r.rowsAffected) return fail('Бұл тапсырыс жабылған. Бетті жаңартыңыз.', 409);
     const o = tidy(await db.first(`SELECT ${SHOWN} FROM orders WHERE id=?`, cut(body.id, 60)));
-    await tellAdmins(env, db, `Sabaq-time: жаңа төлем\n${o.amount} ₸, код ${o.code}\nЖіберуші: ${o.payer}\nСынып: ${o.grades.join(', ')} (${PERIODS[o.period]})${o.promo ? `\nПромокод: ${o.promo}, −${o.off} %` : ''}\nКаспиден тексеріп, «Әкімші» бөлімінде растаңыз.`);
+    await tellAdmins(env, db, `Sabaq-time: жаңа төлем\n${o.amount} ₸, код ${o.code}\nЖіберуші: ${o.payer}\nСынып: ${o.grades.join(', ')} (${PERIODS[o.period]})${o.promo ? `\nПромокод: ${o.promo}, −${o.off} %` : ''}\n${o.receipt ? 'Чегі сайтта тұр. ' : ''}Алдымен Каспиден ақшаның түскенін тексеріңіз.`, { order: o.id, site });
     return ok({ ok: true });
   }
   if (at('DELETE', 'plan')) {
@@ -73,6 +73,15 @@ export async function payTeacher({ env, db, method, path, body, q, user, allow }
   return null;
 }
 
+/** Opens the grades of a waiting order or refuses it. The site and the button in Telegram both come here. */
+export async function decide(db, id, approve, note = '') {
+  const o = await db.first('SELECT * FROM orders WHERE id=?', id);
+  if (!o || o.status !== 'sent') return { error: 'Бұл төлем бұрын қаралған. Бетті жаңартыңыз.' };
+  const now = Date.now(), close = s => ["UPDATE orders SET status=?,note=?,decided=? WHERE id=? AND status='sent'", s, cut(note, 300), now, o.id];
+  // Everything happens in one step and only while the order still waits, so a second press adds nothing.
+  const r = await db.batch(approve ? [...JSON.parse(o.grades).map(g => extend('user_id', { table: 'orders', where: "id=? AND status='sent'", values: [o.id] }, g, o.period)), ...reward(o, await pricesOf(db)), close('paid')] : [close('rejected')]);
+  return r.at(-1).rowsAffected ? { ok: true } : { error: 'Бұл төлем бұрын қаралған. Бетті жаңартыңыз.' };
+}
 /** What the administrator does: check the transfer in Kaspi, then open or refuse. */
 export async function payAdmin({ db, method, path, body, q }) {
   const at = (m, p) => method === m && path === '/api/' + p;
@@ -82,12 +91,8 @@ export async function payAdmin({ db, method, path, body, q }) {
     return ok({ orders: list.map(tidy) });
   }
   if (at('POST', 'orders')) {
-    const o = await db.first('SELECT * FROM orders WHERE id=?', cut(body.id, 60));
-    if (!o || o.status !== 'sent') return fail('Бұл төлем бұрын қаралған. Бетті жаңартыңыз.', 409);
-    const now = Date.now(), close = s => ["UPDATE orders SET status=?,note=?,decided=? WHERE id=? AND status='sent'", s, cut(body.note, 300), now, o.id];
-    // Everything happens in one step and only while the order still waits, so a second press adds nothing.
-    const r = await db.batch(body.approve ? [...JSON.parse(o.grades).map(g => extend('user_id', { table: 'orders', where: "id=? AND status='sent'", values: [o.id] }, g, o.period)), ...reward(o, await pricesOf(db)), close('paid')] : [close('rejected')]);
-    return r.at(-1).rowsAffected ? ok({ ok: true }) : fail('Бұл төлем бұрын қаралған. Бетті жаңартыңыз.', 409);
+    const r = await decide(db, cut(body.id, 60), body.approve, body.note);
+    return r.ok ? ok(r) : fail(r.error, 409);
   }
   if (at('GET', 'access')) return ok({ access: await openGrades(db, q('user')) });
   if (at('POST', 'access')) {
