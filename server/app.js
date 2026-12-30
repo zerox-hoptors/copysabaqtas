@@ -55,7 +55,7 @@ const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export async function api(req, env, db) {
   const url = new URL(req.url), path = url.pathname, method = req.method, q = k => url.searchParams.get(k) || '';
-  const at = (m, p) => method === m && path === '/api/' + p;
+  const inRu = req.headers.get('x-lang') === 'ru', at = (m, p) => method === m && path === '/api/' + p;
   const origin = req.headers.get('origin');
   if (method !== 'GET' && origin && (!URL.canParse(origin) || new URL(origin).host !== url.host)) return err('Сұраныс басқа сайттан келді.', 403);
 
@@ -99,7 +99,7 @@ export async function api(req, env, db) {
     // The administrator's address is never given away, even before their first login.
     const taken = () => err('Бұл email тіркелген. «Кіру» бетінен кіріңіз.', 409);
     if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
-    const mail = await checkMail({ env, db, name, email, given: body.code, ip, allow, hash: hashPassword, digest });
+    const mail = await checkMail({ ru: inRu, env, db, name, email, given: body.code, ip, allow, hash: hashPassword, digest });
     if (mail) return mail.wait ? json({ wait: true }) : err(mail.error, mail.status);
     // A whole school may sit behind one address.
     if (!await allow('register:' + ip, 40, 3_600_000)) return err('Бұл желіден тым көп аккаунт ашылды. Бір сағаттан кейін қайталаңыз.', 429);
@@ -124,7 +124,7 @@ export async function api(req, env, db) {
     if (block) return err(`Аккаунтыңыз бұғатталған.${block.why ? ` Себебі: ${block.why}` : ''} Сұрақ болса, әкімшіге хабарласыңыз.`, 403);
     return enter(found.id, now, ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now]);
   }
-  const again = await forgot({ env, db, method, path, body, ip, allow, adminEmail, hash: hashPassword, digest });
+  const again = await forgot({ ru: inRu, env, db, method, path, body, ip, allow, adminEmail, hash: hashPassword, digest });
   if (again) return json(again.body, again.status);
   if (at('POST', 'requests')) {
     const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), phone = cut(body.phone, 30);
@@ -246,7 +246,7 @@ export async function api(req, env, db) {
   }
 
   // ---- AI ----
-  const job = method === 'POST' ? aiJob({ env, path, body, user }) : null;
+  const job = method === 'POST' ? aiJob({ env, path, body, user, ru: inRu }) : null;
   if (job) {
     if (job.error) return err(job.error);
     // A voice is one of about ten in a video, so voices have their own count.
@@ -260,7 +260,7 @@ export async function api(req, env, db) {
 }
 
 /** The request is looked through before it counts as a use of the AI. */
-function aiJob({ env, path, body, user }) {
+function aiJob({ env, path, body, user, ru }) {
   if (path === '/api/chat') {
     const messages = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: cut(m?.text, 4000) })).filter(m => m.text);
     return messages.at(-1)?.role === 'user' ? { run: () => chat(env, messages, user.subject) } : { error: 'Сұрағыңызды жазыңыз.' };
@@ -268,9 +268,9 @@ function aiJob({ env, path, body, user }) {
   if (path === '/api/speech') { const text = cut(body.text, 900); return text ? { run: () => speech(env, { text, voice: body.voice }) } : { error: 'Мәтін бос.' } }
   if (path === '/api/quest-story') {
     const topic = cut(body.topic, 500);
-    return topic ? { run: () => writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: 'kk' }) } : { error: 'Тақырыпты жазыңыз.' };
+    return topic ? { run: () => writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: ru ? 'ru' : 'kk' }) } : { error: 'Тақырыпты жазыңыз.' };
   }
-  if (path === '/api/check') { const x = readCheck(body); return x.error ? x : { run: () => checkWork(env, x) } }
-  if (path === '/api/analysis') { const x = readAnalysis(body); return x.error ? x : { run: () => analyse(env, x) } }
+  if (path === '/api/check') { const x = readCheck(body); return x.error ? x : { run: () => checkWork(env, { ...x, ru }) } }
+  if (path === '/api/analysis') { const x = readAnalysis(body); return x.error ? x : { run: () => analyse(env, { ...x, ru }) } }
   return null;
 }

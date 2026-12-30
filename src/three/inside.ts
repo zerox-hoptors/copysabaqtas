@@ -6,6 +6,8 @@ export type Thing = { n: string; t: string; lo: number[]; hi: number[] };
 export type Room = { title: string; /** Where one can walk: x0, z0, x1, z1. */ area: number[]; start: number[]; eye: number; items: Thing[] };
 const ROOMS = import.meta.glob<Room>('../assets/inside/*.json', { eager: true, import: 'default' });
 const FILES = import.meta.glob<string>('../assets/inside/*.{bin,webp}', { eager: true, import: 'default', query: '?url' });
+/** Puts the texts of the rooms into Russian: the title, then a name and a story for every thing. */
+export function rename(w: Record<string, string[]>) { for (const id in w) { const r = roomOf(id); if (!r) continue; r.title = w[id][0]; r.items.forEach((x, i) => { x.n = w[id][1 + i * 2]; x.t = w[id][2 + i * 2] }) } }
 export const roomOf = (id: string): Room | undefined => ROOMS[`../assets/inside/${id}.json`];
 
 const canvasOf = (w: number, h: number, f: (x: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); return new THREE.CanvasTexture(c) };

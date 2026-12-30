@@ -17,3 +17,14 @@ test('every grade and subject has its own page, and every link on the pages lead
   }
   assert.equal(titles.size, list.length); assert.ok(seen.size > 6296);
 });
+
+test('every page has a Russian twin with working links and no Kazakh sentences', async () => {
+  const kk = await pages('https://example.test'), ru = await pages('https://example.test', 'ru'), urls = new Set(ru.map(([u]) => '/' + u));
+  assert.deepEqual(ru.map(([u]) => u), kk.map(([u]) => 'ru/' + u)); const left = new Set();
+  for (const [u, h] of ru) {
+    assert.match(h, /<html lang="ru">/); assert.ok(h.includes('hreflang="kk"'), u);
+    for (const [, x] of h.matchAll(/href="(\/ru\/sabaq\/[^"]*)"/g)) assert.ok(urls.has(x.endsWith('/') ? x + 'index.html' : x), u + ' ' + x);
+    for (const x of h.replace(/<style>[^]*?<\/style>/, '').split(/<[^>]+>/)) if (/[әғқңөұүһі]/.test(x) && x !== 'Қазақша') left.add(x.trim());
+  }
+  assert.ok(left.size < 60, [...left].slice(0, 20).join('\n'));
+});

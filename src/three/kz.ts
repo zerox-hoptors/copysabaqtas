@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GRID, LAKES, REGIONS, RELIEF, RIVERS } from '../kz/map';
 import { PLACES } from '../kz/info';
+import { t as ru } from '../lang';
 import { createEagle } from './animals';
 import { place } from './places';
 import type { MapOn, MapScene, Paint } from './mapscene';
@@ -112,7 +113,7 @@ export function kzScene(canvas: HTMLCanvasElement, on: MapOn): MapScene {
     y.fillStyle = SEA; y.fillRect(0, 0, 2048, 1280);
     y.fillStyle = '#2f7f9f'; y.strokeStyle = '#fff'; y.lineWidth = 5; y.lineJoin = 'round';
     for (const [n, r] of lakes) if (n === 'Каспий теңізі' || n === 'Ыстықкөл' || n.includes('Арал')) { y.beginPath(); for (const q of r) { q.forEach(([a, b], i) => i ? y.lineTo(U(a), V(b)) : y.moveTo(U(a), V(b))); y.closePath() } y.stroke(); y.fill() }
-    y.textAlign = 'center'; const t = (n: string, a: number, b: number, size: number, color: string) => { y.font = `700 ${size}px "Geologica Variable",Arial,sans-serif`; y.fillStyle = color; n.split(' ').forEach((w, i) => y.fillText(w, U(a), V(b) + i * size)) };
+    y.textAlign = 'center'; const t = (n: string, a: number, b: number, size: number, color: string) => { y.font = `700 ${size}px "Geologica Variable",Arial,sans-serif`; y.fillStyle = color; (ru ? ru(n) : n).split(' ').forEach((w, i) => y.fillText(w, U(a), V(b) + i * size)) };
     t('Ресей', -9, -10.5, 50, '#5f979f'); t('Ресей', 15, -13.4, 50, '#5f979f'); t('Қытай', 22, 5.8, 50, '#5f979f'); t('Қырғызстан', 10, 11.2, 36, '#5f979f'); t('Өзбекстан', -5.5, 11.6, 42, '#5f979f'); t('Түрікменстан', -12.5, 13.6, 40, '#5f979f'); t('Каспий теңізі', -23.1, 5.2, 30, '#fff');
     const m = new THREE.CanvasTexture(c); m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8;
     const plain = new THREE.Mesh(new THREE.PlaneGeometry(72, 45).rotateX(-Math.PI / 2), mat(0xffffff, { map: m, roughness: 1 })); plain.position.y = BASE; plain.receiveShadow = true; s.scene.add(plain) }

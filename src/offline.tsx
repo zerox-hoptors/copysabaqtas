@@ -7,6 +7,7 @@ import './tex';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { GameSet } from './bank';
+import { loadLang } from './lang';
 import { Modes } from './games/Modes';
 import { Player } from './games/Player';
 
@@ -15,5 +16,4 @@ function Offline() {
   const [mode, setMode] = useState(first);
   return mode ? <Player set={set} mode={mode} exit={() => setMode('')} /> : <main className="work solo"><h1>{set.title}</h1><p className="sub">{set.subject}. Ойынды таңдаңыз.</p><Modes pick={setMode} /></main>;
 }
-document.title = set.title;
-createRoot(document.getElementById('root')!).render(<Offline />);
+void loadLang().then(() => { document.title = set.title; createRoot(document.getElementById('root')!).render(<Offline />) });

@@ -1,5 +1,5 @@
 import { SUBJECTS } from '../shared/plan.js';
-import { loadFor } from './lang';
+import { lang, loadFor } from './lang';
 import { splitSubjects } from '../shared/subjects.js';
 import type { Tariff } from '../shared/price.js';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
@@ -24,18 +24,20 @@ async function follow(r: Response) {
     if (done) return { ok: false, status: 504, data: null };
   }
 }
+/** Letters and answers of the AI come in the language of the site. */
+const TONGUE: Record<string, string> = lang === 'ru' ? { 'X-Lang': 'ru' } : {};
 export async function call<T = { ok: true }>(method: string, path: string, body?: unknown, limit = 0): Promise<T> {
   if (method === 'POST' && LIVE.includes(path)) {
     write('');
     try {
-      const r = await fetch('/api/' + path, { method, headers: { 'Content-Type': 'application/json', Accept: LINES }, body: JSON.stringify(body) }).catch(() => { throw Error('Интернет байланысы жоқ. Қосылымды тексеріңіз.') });
+      const r = await fetch('/api/' + path, { method, headers: { ...TONGUE, 'Content-Type': 'application/json', Accept: LINES }, body: JSON.stringify(body) }).catch(() => { throw Error('Интернет байланысы жоқ. Қосылымды тексеріңіз.') });
       const a = r.headers.get('content-type')?.includes(LINES) ? await follow(r).catch(() => ({ ok: false, status: 504, data: null })) : { ok: r.ok, status: r.status, data: await r.json().catch(() => null) };
       if (!a.ok) throw Error(a.data?.error || (a.status === 504 ? 'ЖИ жауабы тым ұзаққа созылды. Қайталап көріңіз.' : 'Сервер жауап бермеді. Қайталап көріңіз.'));
       return a.data as T;
     } finally { write('') }
   }
   let r: Response;
-  try { r = await fetch('/api/' + path, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, signal: limit ? AbortSignal.timeout(limit) : undefined }) }
+  try { r = await fetch('/api/' + path, { method, headers: body ? { ...TONGUE, 'Content-Type': 'application/json' } : TONGUE, body: body ? JSON.stringify(body) : undefined, signal: limit ? AbortSignal.timeout(limit) : undefined }) }
   catch { throw Error('Интернет байланысы жоқ. Қосылымды тексеріңіз.') }
   const text = await r.text().catch(() => ''), d = json(text);
   if (!r.ok) throw Error(d?.error || (r.status === 504 ? 'ЖИ жауабы тым ұзаққа созылды. Қайталап көріңіз.' : 'Сервер жауап бермеді. Қайталап көріңіз.'));

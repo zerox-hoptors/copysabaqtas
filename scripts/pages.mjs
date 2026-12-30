@@ -1,4 +1,6 @@
 // A plain page for every grade and subject. The site itself lives behind «#», which search engines do not read, so these pages are what they can find.
+import { readFileSync } from 'node:fs';
+import { translator } from '../shared/translate.js';
 import { SUBJECTS, hasTerm, lessonsOf, testsOf } from '../shared/plan.js';
 
 const GRADES = Array.from({ length: 11 }, (_, i) => i + 1);
@@ -17,22 +19,44 @@ footer{max-width:980px;margin:auto;padding:0 20px 40px;display:flex;flex-wrap:wr
 const kinds = (g, c) => ['ҚМЖ', ...(testsOf(g, c).length ? ['БЖБ'] : []), ...(hasTerm(c.s) && g >= 2 ? [g >= 5 ? 'ТЖБ' : 'аралық бағалау'] : [])].join(', ');
 const count = (g, c) => lessonsOf(g, c).reduce((n, x) => n + x.lessons.length, 0);
 
+const read = f => JSON.parse(readFileSync(new URL('../src/' + f, import.meta.url)));
+const many = (n, a, b, c) => { const d = n % 10, h = n % 100; return `${n} ${d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c}` };
+/** Everything the pages say themselves, in both languages. */
+const WORDS = {
+  kk: {
+    all: 'Барлық сынып', lessons: 'Сабақтар', grade: g => `${g}-сынып`, term: t => `${t}-тоқсан`, legal: ['Құпиялылық саясаты', 'Пайдалану шарты', 'Ақша қайтару тәртібі'], grades: 'Сыныптар', topics: n => `${n} тақырып`,
+    home: n => ['Дайын ҚМЖ, БЖБ, ТЖБ: 1–11-сынып, барлық пән – Sabaq-time', `1–11-сыныптың ${n} тақырыбына дайын ҚМЖ тегін, Word форматында. Сыныбыңыз бен пәніңізді таңдаңыз.`, 'Дайын ҚМЖ, БЖБ мен ТЖБ, 1–11-сынып', `${n} тақырып ресми оқу бағдарламасы бойынша. Сабақ жоспарын тегін ашып, Word форматында жүктейсіз.`],
+    level: (g, k, n, names) => [`${g}-сынып: дайын ҚМЖ${g >= 5 ? ', БЖБ, ТЖБ' : ''} барлық пәннен – Sabaq-time`, `${g}-сыныптың ${k} пәнінен ${n} тақырыпқа дайын ҚМЖ, тегін. ${names} және басқа пәндер.`, `${g}-сынып: дайын ҚМЖ${g >= 5 ? ', БЖБ мен ТЖБ' : ''}`, `${k} пән, ${n} тақырып. Пәнді таңдаңыз.`],
+    course: (g, c, n, what, first) => [`${c}, ${g}-сынып: дайын ${what} – Sabaq-time`, `${g}-сынып, ${c}: ${n} тақырыпқа дайын ${what} тегін. ${first}.`, `${c}, ${g}-сынып: дайын ${what}`, `${n} тақырып пен оқу мақсаты ресми оқу бағдарламасынан алынған. Тақырыпты бассаңыз, сабақтың беті ашылады. Сабақ жоспарын Word форматында тегін жүктейсіз.`],
+    open: 'Осы пәнді сайтта ашу', others: 'Басқа сыныптар', same: c => `${c}, басқа сыныптар`, sameNav: 'Басқа сыныптар', rest: g => `${g}-сыныптың басқа пәндері`, restNav: 'Басқа пәндер',
+  },
+  ru: {
+    all: 'Все классы', lessons: 'Уроки', grade: g => `${g} класс`, term: t => `${t} четверть`, legal: ['Политика конфиденциальности', 'Условия использования', 'Порядок возврата денег'], grades: 'Классы', topics: n => many(n, 'тема', 'темы', 'тем'),
+    home: n => ['Готовые КСП, СОР, СОЧ: 1–11 классы, все предметы – Sabaq-time', `Готовые КСП для 1–11 классов (${many(n, 'тема', 'темы', 'тем')}) бесплатно, в формате Word. Выберите класс и предмет.`, 'Готовые КСП, СОР и СОЧ, 1–11 классы', `${many(n, 'тема', 'темы', 'тем')} по официальной учебной программе. План урока можно бесплатно открыть и скачать в формате Word.`],
+    level: (g, k, n, names) => [`${g} класс: готовые КСП${g >= 5 ? ', СОР, СОЧ' : ''} по всем предметам – Sabaq-time`, `${g} класс: ${many(k, 'предмет', 'предмета', 'предметов')}, ${many(n, 'тема', 'темы', 'тем')} с готовым КСП, бесплатно. ${names} и другие предметы.`, `${g} класс: готовые КСП${g >= 5 ? ', СОР и СОЧ' : ''}`, `${many(k, 'предмет', 'предмета', 'предметов')}, ${many(n, 'тема', 'темы', 'тем')}. Выберите предмет.`],
+    course: (g, c, n, what, first) => [`${c}, ${g} класс: готовые ${what} – Sabaq-time`, `${g} класс, ${c}: ${many(n, 'тема', 'темы', 'тем')}, готовые ${what} бесплатно. ${first}.`, `${c}, ${g} класс: готовые ${what}`, `${many(n, 'тема', 'темы', 'тем')} и цели обучения взяты из официальной учебной программы. Нажмите на тему, и откроется страница урока. План урока скачивается бесплатно в формате Word.`],
+    open: 'Открыть предмет на сайте', others: 'Другие классы', same: c => `${c}, другие классы`, sameNav: 'Другие классы', rest: g => `Другие предметы, ${g} класс`, restNav: 'Другие предметы',
+  },
+};
 /** Every page as [address, html]. `site` is the full address of the site, or an empty string when it is not known. */
-export async function pages(site) {
+export async function pages(site, lang = 'kk') {
+  const ru = lang === 'ru', W = WORDS[lang], at = ru ? 'ru/' : '', tr = ru && translator(read('ru.json')), say = s => ru ? tr(s) : s;
+  if (ru) for (const g of GRADES) tr.add(read(`ru/g${g}.json`));
+  const short = s => s.split(', ').map(say).join(', '), subject = c => say(name(c)), go = ru ? '/?lang=ru#/' : '/#/';
   const book = {}; for (const g of GRADES) book[g] = (await import(`../shared/plan/g${g}.js`)).default;
   const out = [], add = (url, title, about, path, body) => {
-    const crumbs = [['Sabaq-time', '/'], ...path], full = site + '/' + url.replace(/index\.html$/, '');
+    const crumbs = [['Sabaq-time', '/'], ...path], clean = u => site + '/' + u.replace(/index\.html$/, ''), kk = url; url = at + url; const full = clean(url);
     if (out.some(([u]) => u === url)) throw Error('Two pages have one address: ' + url);
     const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, ...(u ? { item: site + u } : {}) })) };
     out.push([url, `<!doctype html>
-<html lang="kk">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(about)}">
 <meta name="theme-color" content="#15151d">
-${site ? `<link rel="canonical" href="${full}">\n<meta property="og:url" content="${full}">\n<meta property="og:image" content="${site}/og.jpg">\n` : ''}<meta property="og:type" content="website">
+${site ? `<link rel="canonical" href="${full}">\n<link rel="alternate" hreflang="kk" href="${clean(kk)}">\n<link rel="alternate" hreflang="ru" href="${clean('ru/' + kk)}">\n<meta property="og:url" content="${full}">\n<meta property="og:image" content="${site}/og.jpg">\n` : ''}<meta property="og:type" content="website">
 <meta property="og:site_name" content="Sabaq-time">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(about)}">
@@ -40,33 +64,34 @@ ${site ? `<link rel="canonical" href="${full}">\n<meta property="og:url" content
 ${site ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` : ''}<style>${CSS}</style>
 </head>
 <body>
-<header><div><a href="/"><img src="/icon.svg" alt="" width="36" height="36">Sabaq-time</a><a class="btn" href="/#/lessons">Сабақтар</a></div></header>
+<header><div><a href="/"><img src="/icon.svg" alt="" width="36" height="36">Sabaq-time</a><a class="btn" href="${go}lessons">${W.lessons}</a></div></header>
 <main>
 <p class="path">${crumbs.map(([n, u]) => u ? `<a href="${u}">${esc(n)}</a>` : esc(n)).join(' / ')}</p>
 ${body}
 </main>
-<footer><a href="/sabaq/">Барлық сынып</a><a href="/privacy.html">Құпиялылық саясаты</a><a href="/terms.html">Пайдалану шарты</a><a href="/refund.html">Ақша қайтару тәртібі</a></footer>
+<footer><a href="/${at}sabaq/">${W.all}</a>${['privacy', 'terms', 'refund'].map((p, i) => `<a href="/${at}${p}.html">${W.legal[i]}</a>`).join('')}<a href="/${ru ? kk.replace(/index\.html$/, '') : 'ru/' + kk.replace(/index\.html$/, '')}" lang="${ru ? 'kk' : 'ru'}">${ru ? 'Қазақша' : 'На русском'}</a></footer>
 </body>
 </html>
 `]);
   };
-  const cards = g => `<ul class="cards">${book[g].map(c => `<li><a href="/${courseUrl(g, c)}">${esc(name(c))}<small>${count(g, c)} тақырып: ${kinds(g, c)}</small></a></li>`).join('')}</ul>`;
-  const total = GRADES.reduce((n, g) => n + book[g].reduce((m, c) => m + count(g, c), 0), 0);
-  add('sabaq/index.html', 'Дайын ҚМЖ, БЖБ, ТЖБ: 1–11-сынып, барлық пән – Sabaq-time', `1–11-сыныптың ${total} тақырыбына дайын ҚМЖ тегін, Word форматында. Сыныбыңыз бен пәніңізді таңдаңыз.`, [['Барлық сынып', '']],
-    `<h1>Дайын ҚМЖ, БЖБ мен ТЖБ, 1–11-сынып</h1><p>${total} тақырып ресми оқу бағдарламасы бойынша. Сабақ жоспарын тегін ашып, Word форматында жүктейсіз.</p>${GRADES.map(g => `<h2><a href="/${gradeUrl(g)}">${g}-сынып</a></h2>${cards(g)}`).join('\n')}`);
+  const cards = g => `<ul class="cards">${book[g].map(c => `<li><a href="/${at}${courseUrl(g, c)}">${esc(subject(c))}<small>${W.topics(count(g, c))}: ${short(kinds(g, c))}</small></a></li>`).join('')}</ul>`;
+  const nav = (title, label, list) => `<h2>${esc(title)}</h2><nav class="near" aria-label="${label}">${list}</nav>`;
+  const total = GRADES.reduce((n, g) => n + book[g].reduce((m, c) => m + count(g, c), 0), 0), [title, about, head, text] = W.home(total);
+  add('sabaq/index.html', title, about, [[W.all, '']], `<h1>${head}</h1><p>${text}</p>${GRADES.map(g => `<h2><a href="/${at}${gradeUrl(g)}">${W.grade(g)}</a></h2>${cards(g)}`).join('\n')}`);
   for (const g of GRADES) {
-    const n = book[g].reduce((m, c) => m + count(g, c), 0);
-    add(gradeUrl(g), `${g}-сынып: дайын ҚМЖ${g >= 5 ? ', БЖБ, ТЖБ' : ''} барлық пәннен – Sabaq-time`, `${g}-сыныптың ${book[g].length} пәнінен ${n} тақырыпқа дайын ҚМЖ, тегін. ${book[g].slice(0, 5).map(name).join(', ')} және басқа пәндер.`, [['Барлық сынып', '/sabaq/'], [`${g}-сынып`, '']],
-      `<h1>${g}-сынып: дайын ҚМЖ${g >= 5 ? ', БЖБ мен ТЖБ' : ''}</h1><p>${book[g].length} пән, ${n} тақырып. Пәнді таңдаңыз.</p>${cards(g)}<h2>Басқа сыныптар</h2><nav class="near" aria-label="Сыныптар">${GRADES.map(x => `<a href="/${gradeUrl(x)}"${x === g ? ' aria-current="page"' : ''}>${x}-сынып</a>`).join('')}</nav>`);
+    const n = book[g].reduce((m, c) => m + count(g, c), 0), [title, about, head, text] = W.level(g, book[g].length, n, book[g].slice(0, 5).map(subject).join(', '));
+    add(gradeUrl(g), title, about, [[W.all, `/${at}sabaq/`], [W.grade(g), '']],
+      `<h1>${head}</h1><p>${text}</p>${cards(g)}${nav(W.others, W.grades, GRADES.map(x => `<a href="/${at}${gradeUrl(x)}"${x === g ? ' aria-current="page"' : ''}>${W.grade(x)}</a>`).join(''))}`);
     for (const c of book[g]) {
-      const units = lessonsOf(g, c), tests = testsOf(g, c), what = kinds(g, c), same = GRADES.filter(x => x !== g).flatMap(x => book[x].filter(y => y.s === c.s).map(y => [x, y]));
-      const topics = units.flatMap(u => u.lessons).map(l => l.topic.replace(/ \(\d+-сабақ\)$/, '')), first = [...new Set(topics)].slice(0, 3).join('; ');
+      const units = lessonsOf(g, c), tests = testsOf(g, c), what = short(kinds(g, c)), same = GRADES.filter(x => x !== g).flatMap(x => book[x].filter(y => y.s === c.s).map(y => [x, y])), [bzhb, tzhb] = [say('БЖБ'), say(g >= 5 ? 'ТЖБ' : 'Аралық бағалау')];
+      const topics = units.flatMap(u => u.lessons).map(l => say(l.topic).replace(/ \((\d+-сабақ|[^()]*урок[^()]*)\)$/, '')), first = [...new Set(topics)].slice(0, 3).join('; ');
       const terms = [...new Set(units.map(u => u.term))];
-      const list = terms.map(t => `<h2>${t}-тоқсан</h2>${units.filter(u => u.term === t).map(u => `<h3>${esc(u.name)}</h3><ol class="box">${u.lessons.map(l => `<li><a href="/#/lesson/${l.id}">${esc(l.topic)}<small>${esc(l.goals.split('\n').join('; '))}</small></a></li>`).join('')}</ol>`).join('')}${tests.some(x => x.term === t) ? `<h3>БЖБ, ${t}-тоқсан</h3><ol class="box">${tests.filter(x => x.term === t).map(x => `<li><a href="/#/lesson/${x.id}">БЖБ ${x.no}. ${esc(x.name)}</a></li>`).join('')}</ol>` : ''}${hasTerm(c.s) && g >= 2 ? `<ol class="box" style="margin-top:10px"><li><a href="/#/lesson/${g}-${c.s}-t${t}">${g >= 5 ? 'ТЖБ' : 'Аралық бағалау'}, ${t}-тоқсан</a></li></ol>` : ''}`).join('\n');
-      add(courseUrl(g, c), `${name(c)}, ${g}-сынып: дайын ${what} – Sabaq-time`, `${g}-сынып, ${name(c)}: ${count(g, c)} тақырыпқа дайын ${what} тегін. ${first}.`.slice(0, 300), [['Барлық сынып', '/sabaq/'], [`${g}-сынып`, '/' + gradeUrl(g)], [name(c), '']],
-        `<h1>${esc(name(c))}, ${g}-сынып: дайын ${what}</h1><p>${count(g, c)} тақырып пен оқу мақсаты ресми оқу бағдарламасынан алынған. Тақырыпты бассаңыз, сабақтың беті ашылады. Сабақ жоспарын Word форматында тегін жүктейсіз.</p><p><a class="btn" href="/#/lessons/${g}/${c.s}">Осы пәнді сайтта ашу</a></p>
+      const list = terms.map(t => `<h2>${W.term(t)}</h2>${units.filter(u => u.term === t).map(u => `<h3>${esc(say(u.name))}</h3><ol class="box">${u.lessons.map(l => `<li><a href="${go}lesson/${l.id}">${esc(say(l.topic))}<small>${esc(l.goals.split('\n').map(say).join('; '))}</small></a></li>`).join('')}</ol>`).join('')}${tests.some(x => x.term === t) ? `<h3>${bzhb}, ${W.term(t)}</h3><ol class="box">${tests.filter(x => x.term === t).map(x => `<li><a href="${go}lesson/${x.id}">${bzhb} ${x.no}. ${esc(say(x.name))}</a></li>`).join('')}</ol>` : ''}${hasTerm(c.s) && g >= 2 ? `<ol class="box" style="margin-top:10px"><li><a href="${go}lesson/${g}-${c.s}-t${t}">${tzhb}, ${W.term(t)}</a></li></ol>` : ''}`).join('\n');
+      const [title, about, head, text] = W.course(g, subject(c), count(g, c), what, first);
+      add(courseUrl(g, c), title, about.slice(0, 300), [[W.all, `/${at}sabaq/`], [W.grade(g), `/${at}${gradeUrl(g)}`], [subject(c), '']],
+        `<h1>${esc(head)}</h1><p>${text}</p><p><a class="btn" href="${go}lessons/${g}/${c.s}">${W.open}</a></p>
 ${list}
-${same.length ? `<h2>${esc(SUBJECTS[c.s])}, басқа сыныптар</h2><nav class="near" aria-label="Басқа сыныптар">${same.map(([x, y]) => `<a href="/${courseUrl(x, y)}">${x}-сынып</a>`).join('')}</nav>` : ''}<h2>${g}-сыныптың басқа пәндері</h2><nav class="near" aria-label="Басқа пәндер">${book[g].filter(y => y !== c).map(y => `<a href="/${courseUrl(g, y)}">${esc(name(y))}</a>`).join('')}</nav>`);
+${same.length ? nav(W.same(say(SUBJECTS[c.s])), W.sameNav, same.map(([x, y]) => `<a href="/${at}${courseUrl(x, y)}">${W.grade(x)}</a>`).join('')) : ''}${nav(W.rest(g), W.restNav, book[g].filter(y => y !== c).map(y => `<a href="/${at}${courseUrl(g, y)}">${esc(subject(y))}</a>`).join(''))}`);
     }
   }
   return out;

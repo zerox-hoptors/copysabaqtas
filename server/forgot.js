@@ -7,7 +7,7 @@ const HOUR = 3_600_000, NAME = 'Sabaq-time';
 export const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
 export const sixDigits = () => { for (;;) { const n = crypto.getRandomValues(new Uint32Array(1))[0]; if (n < 4_294_000_000) return String(n % 1_000_000).padStart(6, '0') } };
 
-export async function forgot({ env, db, method, path, body, ip, allow, adminEmail, hash, digest }) {
+export async function forgot({ ru, env, db, method, path, body, ip, allow, adminEmail, hash, digest }) {
   if (method !== 'POST' || !['/api/forgot', '/api/forgot-code', '/api/reset'].includes(path)) return null;
   const email = cut(body.email, 150).toLowerCase(), now = Date.now();
   if (!await allow('forgot-ip:' + ip, 60, HOUR)) return fail('Тым көп әрекет жасалды. Бір сағаттан кейін қайталаңыз.', 429);
@@ -23,7 +23,7 @@ export async function forgot({ env, db, method, path, body, ip, allow, adminEmai
     if (!await allow('forgot-all', 400, 24 * HOUR)) return fail('Бүгінгі хат саны бітті. Әкімшіге хабарласыңыз.', 429);
     const code = sixDigits(), kept = await hash(code);
     await db.run('INSERT INTO resets(user_id,code,tries,until) VALUES(?,?,0,?) ON CONFLICT(user_id) DO UPDATE SET code=excluded.code,tries=0,until=excluded.until', u.id, kept, now + LIFE);
-    const wrong = await send(env, email, `${code} – ${NAME} коды`, `Сәлеметсіз бе, ${u.name}!\n\nҚұпиясөзді ауыстыру коды: ${code}\n\nКодты сайтқа жазып, жаңа құпиясөз қойыңыз. Код 15 минут жарамды.\nКодты ешкімге айтпаңыз. Оны сіз сұрамасаңыз, бұл хатты елемеңіз: құпиясөзіңіз өзгермейді.\n\n${NAME}`);
+    const wrong = await send(env, email, ...(ru ? [`${code} – код ${NAME}`, `Здравствуйте, ${u.name}!\n\nКод для смены пароля: ${code}\n\nВведите код на сайте и задайте новый пароль. Код действует 15 минут.\nНикому не сообщайте код. Если вы его не запрашивали, не обращайте внимания на это письмо: ваш пароль не изменится.\n\n${NAME}`] : [`${code} – ${NAME} коды`, `Сәлеметсіз бе, ${u.name}!\n\nҚұпиясөзді ауыстыру коды: ${code}\n\nКодты сайтқа жазып, жаңа құпиясөз қойыңыз. Код 15 минут жарамды.\nКодты ешкімге айтпаңыз. Оны сіз сұрамасаңыз, бұл хатты елемеңіз: құпиясөзіңіз өзгермейді.\n\n${NAME}`]));
     if (wrong) { await db.batch([['DELETE FROM resets WHERE user_id=? AND code=?', u.id, kept], ['DELETE FROM attempts WHERE key=?', await digest('forgot-min:' + email)]]); return fail(/GMAIL/.test(wrong) ? 'Хат жіберілмеді. Әкімшіге хабарласыңыз.' : wrong, 502) }
     return ok({ ok: true });
   }

@@ -5,10 +5,14 @@ import { type GameProps, Match, Memory, Quiz, Search, Teams, Truth, Word } from 
 import { Blitz, Escape, Hidden, Maze, Million, Snake, Whack } from './solo';
 import { Bomb, Ladders, Tug, Wheel, Xo } from './team';
 import { Bingo, Cards, Cross, Domino, Guess, Rain, Type } from './words';
+import { loadMaps } from '../lang';
 import { beep, MODES, sound, store, wordsOf } from './list';
 
 const Race = lazy(() => import('./deep').then(m => ({ default: m.Race }))), ArcadeGame = lazy(() => import('./deep').then(m => ({ default: m.ArcadeGame })));
-const Kz = lazy(() => import('./Kz')), World = lazy(() => import('./World'));
+/** Russian texts of the maps; the rooms inside the buildings get theirs at once. */
+const names = async () => { const w = await loadMaps(); if (w) (await import('../three/inside')).rename(w.rooms); return w };
+const Kz = lazy(async () => { const [m, info, w] = await Promise.all([import('./Kz'), import('../kz/info'), names()]); if (w) info.rename(w.kz); return m });
+const World = lazy(async () => { const [m, info, w] = await Promise.all([import('./World'), import('../world/info'), names()]); if (w) info.rename(w.world); return m });
 const FLAT: Record<string, ComponentType<GameProps>> = { match: Match, memory: Memory, quiz: Quiz, teams: Teams, truth: Truth, word: Word, search: Search, tug: Tug, xo: Xo, ladders: Ladders, wheel: Wheel, bomb: Bomb, million: Million, blitz: Blitz, hidden: Hidden, whack: Whack, snake: Snake, maze: Maze, escape: Escape, cards: Cards, domino: Domino, bingo: Bingo, rain: Rain, type: Type, guess: Guess, cross: Cross };
 type Result = { score: number; max: number; text?: string };
 export function Player({ set, mode, exit, save }: { set: GameSet; mode: string; exit: () => void; save?: (mode: string) => void }) {

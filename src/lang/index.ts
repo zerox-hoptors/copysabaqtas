@@ -3,7 +3,8 @@
 import { translator, type Translator } from '../../shared/translate.js';
 
 export type Lang = 'kk' | 'ru';
-const read = (): Lang => { try { return localStorage.getItem('lang') === 'ru' ? 'ru' : 'kk' } catch { return 'kk' } };
+/** A downloaded game carries its own language. */
+const read = (): Lang => { const g = (window as { GAME?: { lang?: Lang } }).GAME; if (g) return g.lang === 'ru' ? 'ru' : 'kk'; const asked = /[?&]lang=(ru|kk)\b/.exec(location.search)?.[1]; try { if (asked) { localStorage.setItem('lang', asked); history.replaceState(null, '', location.pathname + location.hash) } return localStorage.getItem('lang') === 'ru' ? 'ru' : 'kk' } catch { return 'kk' } };
 export const lang = read();
 /** The address of a legal page in the chosen language. */
 export const legal = (page: string) => `${lang === 'ru' ? '/ru' : ''}/${page}.html`;
@@ -16,6 +17,8 @@ export const openDoc = () => opening ??= import('../ru/doc.json').then(x => { co
 export const say = (s: string) => (doc ?? t)?.rich(s) ?? s;
 /** Adds the texts of one lesson. */
 export const learnWords = (w: Words) => doc?.add(w, true);
+/** The words of the two map games, or null in Kazakh. */
+export const loadMaps = () => !t ? Promise.resolve(null) : import('../ru/maps.json').then(x => x.default as unknown as { world: Record<string, string[]>; kz: Words; rooms: Record<string, string[]> }, () => null);
 const GRADES = import.meta.glob<Words>('../ru/g*.json', { import: 'default' }), names: Record<string, Promise<void>> = {};
 /** Russian names of the topics and goals of a grade. Without them the page still opens, in Kazakh. */
 export const loadGrade = (g: number | string): Promise<void> => !t ? Promise.resolve() : names[g] ??= Promise.all([GRADES[`../ru/g${g}.json`]?.() ?? {}, openDoc()]).then(([x]) => { t!.add(x); doc?.add(x) }, () => { delete names[g] });

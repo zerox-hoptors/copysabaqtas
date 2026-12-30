@@ -86,6 +86,8 @@ export const PLACES: Place[] = [
     ['Семей ядролық полигоны қай жылы жабылды?', '1991', '1949', '1986', '2000', 'Полигон 1991 жылғы 29 тамызда жабылды.'],
     ['Абай Құнанбайұлының қара сөздері нешеу?', '45', '30', '60', '100', 'Абай қырық бес қара сөз жазған.']]),
 ];
+/** Puts the texts of the regions into Russian, before the game is shown. */
+export function rename(w: Record<string, string>) { const f = (s: string) => w[s] ?? s; for (const x of PLACES) Object.assign(x, { name: f(x.name), short: f(x.short), centre: f(x.centre), sight: f(x.sight), facts: x.facts.map(f), q: x.q.map(r => r.map(f)) }) }
 export const place = (id: string) => PLACES.find(x => x.id === id)!;
 export function localQuestion(id: string, n: number): Question {
   const x = place(id), [q, right, a, b, c, why] = x.q[n % x.q.length], options = shuffle([right, a, b, c]);

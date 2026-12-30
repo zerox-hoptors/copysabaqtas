@@ -5,6 +5,8 @@ import { ROWS } from './data';
 export type Country = { id: string; part: string; name: string; capital: string; fact: string; money: string; tongue: string; near: string[]; km: number; people: number; flag: number };
 export const COUNTRIES: Country[] = ROWS.map(([id, part, name, capital, fact, money, tongue, near, km, people], flag) => ({ id, part, name, capital, fact, money, tongue, near: near ? near.split(' ') : [], km, people, flag }));
 const BY = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
+/** Puts the texts about the countries into Russian, before the game is shown. */
+export function rename(w: Record<string, string[]>) { for (const c of COUNTRIES) if (w[c.id]) { const [name, capital, fact, money, tongue] = w[c.id]; Object.assign(c, { name, capital, fact, money, tongue }) } }
 export const country = (id: string) => BY[id];
 export const PARTS: Record<string, string> = { eu: 'Еуропа', as: 'Азия', af: 'Африка', na: 'Солтүстік Америка', sa: 'Оңтүстік Америка', oc: 'Аустралия және Океания' };
 export const FLAGS = { src: flags, cols: 14, w: 112, h: 84 };
