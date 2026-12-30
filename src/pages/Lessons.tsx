@@ -26,6 +26,7 @@ import { SheetView } from './Sheet';
 import { useDeck } from './deckof';
 import { filmText, turned } from '../../shared/words.js';
 import { lang, say } from '../lang';
+const turnText = say;
 import { learn, Turned, useRu } from '../lang/lesson';
 
 const count = (c: Course) => c.sections.reduce((n, s) => n + s[2].length, 0);
@@ -66,9 +67,11 @@ function CourseView({ grade, course, mark, at }: { grade: number; course: Course
 }
 
 /** A document as it will be printed. */
-export function Paper({ md }: { md: string }) {
-  const blocks = useMemo(() => parseBlocks(md), [md]), text = (s: string) => runs(say(s)).map((r, i) => r.b ? <b key={i}>{r.s}</b> : <span key={i}>{r.s}</span>);
-  return <div className="scroll sheetbox"><div className={'paper ready' + (isWide(blocks) ? ' wide' : '') + (isPlan(blocks) ? ' qmj' : '')}>{blocks.map((b, i) => b.t === 'h' ? b.level === 1 ? <h2 key={i} className="h1">{say(b.text)}</h2> : <h3 key={i}>{say(b.text)}</h3> : b.t === 'p' ? <p key={i}>{text(b.text)}</p> : b.t === 'page' ? <hr key={i} className="pagecut" /> : b.t === 'box' ? <div key={i} className="answerbox" style={{ height: b.n * 32 }} /> : b.t === 'lines' ? <div key={i} className="answerlines" style={{ height: b.n * 32 }} /> : b.t === 'table' ? <table key={i}><colgroup>{widths(b.rows[0].length, isPlan(blocks), b.rows[0].at(-1), isExam(blocks)).map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup><tbody>{b.rows.map((r, y) => <tr key={y}>{r.map((c, x) => { const T = (b.head ? y === 0 : x === 0) ? 'th' : 'td'; return <T key={x}>{text(c)}</T> })}</tr>)}</tbody></table> : null)}</div></div>;
+/** `own` is a document that stays in the language it is written in. */
+export function Paper({ md, own }: { md: string; own?: boolean }) {
+  const say = own ? (s: string) => s : turnText;
+  const blocks = useMemo(() => parseBlocks(md), [md]), text = (s: string) => runs(say(s)).map((r, i) => r.b ? <b key={i} data-own={own}>{r.s}</b> : <span key={i} data-own={own}>{r.s}</span>);
+  return <div className="scroll sheetbox"><div className={'paper ready' + (isWide(blocks) ? ' wide' : '') + (isPlan(blocks) ? ' qmj' : '')}>{blocks.map((b, i) => b.t === 'h' ? b.level === 1 ? <h2 key={i} className="h1" data-own={own}>{say(b.text)}</h2> : <h3 key={i} data-own={own}>{say(b.text)}</h3> : b.t === 'p' ? <p key={i}>{text(b.text)}</p> : b.t === 'page' ? <hr key={i} className="pagecut" /> : b.t === 'box' ? <div key={i} className="answerbox" style={{ height: b.n * 32 }} /> : b.t === 'lines' ? <div key={i} className="answerlines" style={{ height: b.n * 32 }} /> : b.t === 'table' ? <table key={i}><colgroup>{widths(b.rows[0].length, isPlan(blocks), b.rows[0].at(-1), isExam(blocks)).map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup><tbody>{b.rows.map((r, y) => <tr key={y}>{r.map((c, x) => { const T = (b.head ? y === 0 : x === 0) ? 'th' : 'td'; return <T key={x}>{text(c)}</T> })}</tr>)}</tbody></table> : null)}</div></div>;
 }
 type Got = { lesson: Found; content: (Core & { md?: string }) | null; film?: boolean; free?: boolean };
 const TABS = [['deck', 'Презентация'], ['plan', 'ҚМЖ'], ['sheet', 'Жұмыс парағы'], ['game', 'Тест пен ойын'], ['film', 'Бейнесабақ']] as const;

@@ -1,5 +1,7 @@
 import { saw } from './seen';
-import { say } from './lang';
+import { say as turn } from './lang';
+/** `own` is a document that stays in the language it is written in. */
+const same = (s: string) => s;
 // Markdown → screen, Word (.docx) and print. One parser keeps them identical.
 export type Block =
   | { t: 'h'; level: number; text: string }
@@ -52,8 +54,9 @@ export function save(blob: Blob, name: string) {
   a.click(); saw('file');
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
-export async function saveDocx(md: string, title: string) { save(await docxBlob(md, say(title)), fileName(say(title)) + '.docx') }
-export async function docxBlob(md: string, title: string) {
+export async function saveDocx(md: string, title: string, own = false) { const say = own ? same : turn; save(await docxBlob(md, say(title), own), fileName(say(title)) + '.docx') }
+export async function docxBlob(md: string, title: string, own = false) {
+  const say = own ? same : turn;
   const d = await import('docx'), blocks = parseBlocks(md), wide = isWide(blocks), plan = isPlan(blocks), font = plan ? 'Calibri' : 'Times New Roman', headFont = plan ? 'Georgia' : font;
   const text = (s: string, o: { size?: number; bold?: boolean } = {}) => runs(say(s)).flatMap(r => r.s.split('\n').map((x, i) => new d.TextRun({ text: x, break: i ? 1 : undefined, bold: o.bold || r.b, font, size: o.size || (plan ? 22 : 24) })));
   const line = { style: d.BorderStyle.SINGLE, size: 4, color: plan ? 'BFBFBF' : '000000' }, borders = { top: line, bottom: line, left: line, right: line }, total = wide ? 14570 : plan ? 9360 : 9638;
@@ -85,7 +88,8 @@ export async function docxBlob(md: string, title: string) {
   return d.Packer.toBlob(doc);
 }
 
-export function printDoc(md: string, title: string) {
+export function printDoc(md: string, title: string, own = false) {
+  const say = own ? same : turn;
   const win = window.open('', '_blank');
   if (!win) return false;
   saw('file');

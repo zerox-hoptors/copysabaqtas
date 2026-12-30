@@ -52,7 +52,7 @@ test('the pages and the answers of the server have Russian words', async () => {
   const fs = await import('node:fs'), { translator } = await import('../shared/translate.js'), read = f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), t = translator(JSON.parse(read('src/ru.json'))), kazakh = /[әғқңөұүһі]/i, left = [];
   for (const f of ['src/pages/Homework.tsx', 'server/homework.js', 'src/pages/BookPages.tsx', 'src/pages/BookExam.tsx']) {
     const s = read(f).replace(/\/\*\*?[\s\S]*?\*\/|^\s*\/\/.*$/gm, '').replace(/const text = .*$/m, '').replace(/\$\{[^{}]*\}/g, '7');
-    for (const m of s.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|>([^<>{}\n]+)(?=[<{])/g)) { const x = m.slice(1).find(v => v !== undefined); if (kazakh.test(x) && !/=$/.test(x) && kazakh.test(t(x).replace(/Аружан С\./, ''))) left.push(x) }
+    for (const m of s.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|(?<!=)>([^<>{}\n]+)(?=[<{])/g)) { const x = m.slice(1).find(v => v !== undefined); if (kazakh.test(x) && !/=$/.test(x) && kazakh.test(t(x).replace(/Аружан С\./, ''))) left.push(x) }
   }
   assert.deepEqual(left, []);
 });

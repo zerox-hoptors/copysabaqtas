@@ -13,6 +13,7 @@ test('the unit and the topics of the book stay word for word, and every topic ha
   assert.equal(r.tasks.reduce((a, t) => a + t.points, 0), 12);
   assert.throws(() => normalizeBookExam({ tasks: [task(1), task(1), task(1)] }, x), /тапсырма жоқ: Кедергі/);
   for (const n of [0, 3, 1.5, 'x', undefined]) assert.throws(() => normalizeBookExam({ tasks: [task(1), task(2), task(n)] }, x), /topic/);
+  assert.equal(normalizeBookExam({ tasks: [task(1), task(2), task(2)] }, x).photos, false);
   assert.throws(() => normalizeBookExam({ tasks: [task(1), task(2)] }, x), /кемінде 3/);
 });
 test('names come from the page when the teacher wrote none; what is not on the page is left empty', () => {
@@ -26,7 +27,7 @@ test('a code of an objective is shown only when the teacher gave it', () => {
   assert.deepEqual(normalizeBookExam(raw, readBookExam({ ...typed, goals: '8.4.3.1 тізбек бөлігі үшін Ом заңын қолдану' })).tasks.map(t => t.objective), ['8.4.3.1 тізбек бөлігі үшін Ом заңын қолдану', '8.4.3.1 тізбек бөлігі үшін Ом заңын қолдану', 'ойдан']);
 });
 test('what is asked is looked through first', () => {
-  for (const b of [{ ...typed, topics: '' }, { ...typed, section: '' }, { ...typed, grade: 3 }, { ...typed, photos: ['https://x.kz/a.png'] }, { ...typed, topics: Array.from({ length: 9 }, (_, i) => 'т' + i).join('\n') }]) assert.ok(readBookExam(b).error);
+  for (const b of [{ ...typed, topics: '' }, { ...typed, section: '' }, { ...typed, subject: 'Дене шынықтыру' }, { ...typed, points: 7, topics: 'а\nб\nв\nг\nд\nе\nж\nз' }, { ...typed, grade: 3 }, { ...typed, photos: ['https://x.kz/a.png'] }, { ...typed, topics: Array.from({ length: 9 }, (_, i) => 'т' + i).join('\n') }]) assert.ok(readBookExam(b).error);
   assert.ok(!readBookExam({ kind: 'Аралық бағалау', grade: 3, photos: [photo] }).error); assert.equal(readBookExam({ ...typed, points: 99 }).points, 10);
 });
 test('a forgotten topic sends the AI back; the paper names the topic of every task', async t => {

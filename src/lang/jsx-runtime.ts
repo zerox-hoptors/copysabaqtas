@@ -11,6 +11,8 @@ const count = (x: unknown): number | undefined => typeof x === 'number' ? x : ty
 const words = (c: unknown, before?: unknown): unknown => typeof c === 'string' ? t!(c, count(before)) : Array.isArray(c) ? c.map((x, i) => words(x, i ? typeof c[i - 1] === 'string' && !c[i - 1].trim() ? c[i - 2] : c[i - 1] : undefined)) : c;
 function local(type: ElementType, p: Props): Props {
   if (!t || (typeof type !== 'string' && type !== React.Fragment)) return p;
+  // A document that keeps its own language, whatever the language of the site.
+  if (p['data-own']) return p;
   const q: Props = { ...p };
   // An option without a value sends its text, and the site must receive the Kazakh one.
   if (type === 'option' && q.value === undefined) q.value = Array.isArray(p.children) ? p.children.join('') : p.children;
