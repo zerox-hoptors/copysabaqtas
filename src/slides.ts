@@ -1,7 +1,9 @@
 // What the slides on the board and in PowerPoint have in common: colours of a subject and the size of letters. Lengths are in hundredths of the slide's width.
 import { SUBJECTS } from './api';
-import { slidesOf, type About, type Core } from '../shared/lesson.js';
+import { gameOf, slidesOf, type About, type Core } from '../shared/lesson.js';
 import { dress } from '../shared/scene/index.js';
+import { turned } from '../shared/words.js';
+import { lang, say } from './lang';
 
 export type Theme = { deep: string; main: string; pale: string; spark: string };
 const T = (deep: string, main: string, pale: string, spark = 'FFC83D'): Theme => ({ deep, main, pale, spark });
@@ -17,5 +19,7 @@ export function size(text: string, w: number, h: number, max: number, min = 1.35
   return Math.max(min, Math.round(f * 10) / 10);
 }
 /** The slides of a lesson with a drawing on each that has a place for one. */
-export const deckOf = (c: Core, o: About) => dress(slidesOf(c, o), SUBJECTS.indexOf(o.subject), themeOf(o.subject));
+export const deckOf = (c: Core, o: About) => { const s = slidesOf(c, o), n = SUBJECTS.indexOf(o.subject), t = themeOf(o.subject); return lang === 'ru' ? turned(dress(s, n, t, say), say) : dress(s, n, t) };
+/** The lesson itself for games and tests, in the language of the site. */
+export const gameIn = (c: Core, o: About) => { const g = gameOf(c, o); return lang === 'ru' ? { ...g, title: say(g.title), questions: turned(g.questions, say), pairs: turned({ terms: g.pairs }, say).terms } : g };
 export const FACES = ['Түсіндім', 'Сұрағым бар', 'Көмек керек'];

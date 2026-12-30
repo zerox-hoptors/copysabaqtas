@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Gamepad2, Maximize, Smartphone, X } from 'lucide-react';
-import { deckOf } from '../slides';
-import { gameOf, STAGES, type Core } from '../../shared/lesson.js';
+import { deckOf, gameIn } from '../slides';
+import { say } from '../lang';
+import { Turned, useRu } from '../lang/lesson';
+import { STAGES, type Core } from '../../shared/lesson.js';
 import type { Found } from '../../shared/plan.js';
 import { call, go, useApp, useLoad } from '../api';
 import { Player } from '../games/Player';
@@ -14,11 +16,12 @@ import { useDeck } from './deckof';
 
 const clock = (s: number) => `${s < 0 ? '+' : ''}${Math.floor(Math.abs(s) / 60)}:${String(Math.abs(s) % 60).padStart(2, '0')}`;
 export function Teach({ id }: { id: string }) {
-  const { data, error } = useLoad<{ lesson: Found; content: Core | null; locked?: boolean }>('lesson?id=' + id), deck = useDeck(id, data?.content || null, Boolean(data && !data.lesson.kind));
+  const { data, error } = useLoad<{ lesson: Found; content: Core | null; locked?: boolean }>('lesson?id=' + id), deck = useDeck(id, data?.content || null, Boolean(data && !data.lesson.kind)), r = useRu(id, 'deck', Boolean(deck));
   if (error) return <div className="teach wait"><Note bad>{error}</Note><a className="btn" href="#/lessons">Сабақтарға қайту</a></div>;
   if (!data) return <div className="teach wait"><Spin /></div>;
   if (data.lesson.kind) { go('lesson/' + id); return null }
   if (!deck) return <div className="teach wait"><Spin /></div>;
+  if (r.wait || r.busy) return <div className="teach wait"><Turned r={r} /></div>;
   return <Show lesson={data.lesson} core={deck.core} full={deck.full} />;
 }
 function Show({ lesson, core, full: games }: { lesson: Found; core: Core; full: boolean }) {
@@ -27,7 +30,7 @@ function Show({ lesson, core, full: games }: { lesson: Found; core: Core; full: 
   const box = useRef<HTMLDivElement>(null), s = slides[at], began = useRef<Record<number, number>>({}), hidden = Boolean(s.answer || s.q), now = useRef({ at, open }); now.current = { at, open };
   /** `own` is false when the phone has already told the server. */
   const move = useCallback((to: number, show = false, own = true) => { const n = Math.max(0, Math.min(slides.length - 1, to)); setAt(n); setOpen(show); if (own && pult) tell(pult.token, n, show, true) }, [slides, pult]);
-  const tell = (token: string, n: number, show: boolean, moved: boolean) => { const x = slides[n]; call('PATCH', 'board', { token, step: n, open: show, moved, title: x.title, next: slides[n + 1]?.title || 'Соңғы слайд', stage: STAGES[x.stage][0], note: x.q ? `${x.q.q}\nДұрыс жауап: ${'ABCD'[x.q.answer]}) ${x.q.options[x.q.answer]}\n${x.q.why}` : [x.text, x.ex && 'Мысал: ' + x.ex, x.answer && 'Жауабы: ' + x.answer].filter(Boolean).join('\n') }).catch(() => {}) };
+  const tell = (token: string, n: number, show: boolean, moved: boolean) => { const x = slides[n]; call('PATCH', 'board', { token, step: n, open: show, moved, title: x.title, next: slides[n + 1]?.title || say('Соңғы слайд'), stage: say(STAGES[x.stage][0]), note: x.q ? `${x.q.q}\n${say('Дұрыс жауап')}: ${'ABCD'[x.q.answer]}) ${x.q.options[x.q.answer]}\n${x.q.why}` : [x.text, x.ex && say('Мысал') + ': ' + x.ex, x.answer && say('Жауабы') + ': ' + x.answer].filter(Boolean).join('\n') }).catch(() => {}) };
   useEffect(() => sessionStorage.setItem(key, String(at)), [at]);
   useEffect(() => { began.current[s.stage] ??= Date.now(); const f = () => setLeft(STAGES[s.stage][1] * 60 - Math.floor((Date.now() - began.current[s.stage]) / 1000)); f(); const t = setInterval(f, 1000); return () => clearInterval(t) }, [s.stage]);
   useEffect(() => { if (play || menu || qr) return; const f = (e: KeyboardEvent) => { if (/INPUT|SELECT|TEXTAREA/.test((e.target as HTMLElement).tagName) || document.querySelector('dialog[open]')) return; if (['ArrowRight', 'PageDown'].includes(e.key)) move(at + 1); else if (['ArrowLeft', 'PageUp'].includes(e.key)) move(at - 1); else if (e.key === ' ' && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); if (hidden && !open) move(at, true); else move(at + 1) } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [at, open, hidden, play, menu, qr, move]);
@@ -38,7 +41,7 @@ function Show({ lesson, core, full: games }: { lesson: Found; core: Core; full: 
   const connect = async () => { if (pult) return setQr(true); try { const { token } = await call<{ token: string }>('POST', 'board', { step: at, total: slides.length }), url = `${location.origin}/#/pult/${token}`; tell(token, at, open, false); setPult({ token, url, src: await QRCode.toDataURL(url, { width: 520, margin: 2, color: { dark: '#17233b' } }) }); setQr(true) } catch (e) { toast((e as Error).message, true) } };
   const full = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => toast('Бұл құрылғыда толық экран ашылмайды.', true)) };
   useEffect(() => () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) }, []);
-  const set = gameOf(core, lesson);
+  const set = gameIn(core, lesson);
   if (play) return <Player set={set} mode={play} exit={() => setPlay('')} />;
   return <div className="teach" ref={box}><div className="tstage"><SlideView key={at} slide={s} subject={lesson.subject} open={open} /></div>
     <div className="tbar"><button className="btn tnav" disabled={!at} onClick={() => move(at - 1)} aria-label="Алдыңғы слайд"><ChevronLeft size={24} /></button>

@@ -11,9 +11,11 @@ export let t: Translator | null = null;
 type Words = Record<string, string>;
 // Documents have words of their own («Есеп» is a page of the cabinet, but an exercise in a lesson), so they get a second translator.
 let ui: Words = {}, doc: Translator | null = null, opening: Promise<void> | null = null;
-const openDoc = () => opening ??= import('../ru/doc.json').then(x => { doc = translator({ ...ui, ...x.default as Words }) }, () => { opening = null });
+const openDoc = () => opening ??= import('../ru/doc.json').then(x => { const own = x.default as Words; doc = translator({ ...ui, ...own }, k => k in own) }, () => { opening = null });
 /** Text of a document, slide or file name in the chosen language. */
 export const say = (s: string) => (doc ?? t)?.rich(s) ?? s;
+/** Adds the texts of one lesson. */
+export const learnWords = (w: Words) => doc?.add(w, true);
 const GRADES = import.meta.glob<Words>('../ru/g*.json', { import: 'default' }), names: Record<string, Promise<void>> = {};
 /** Russian names of the topics and goals of a grade. Without them the page still opens, in Kazakh. */
 export const loadGrade = (g: number | string): Promise<void> => !t ? Promise.resolve() : names[g] ??= Promise.all([GRADES[`../ru/g${g}.json`]?.() ?? {}, openDoc()]).then(([x]) => { t!.add(x); doc?.add(x) }, () => { delete names[g] });

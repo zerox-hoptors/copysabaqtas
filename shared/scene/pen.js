@@ -7,7 +7,11 @@ export const circ = (x, y, r, f, st = '', sw = 5) => `<circle cx="${x}" cy="${y}
 export const oval = (x, y, a, b, f, st = '', sw = 5, turn = 0) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"${st ? ' ' + line(st, sw) : ''}${turn ? ` transform="rotate(${turn} ${x} ${y})"` : ''}/>`;
 export const path = (d, f = 'none', st = '', sw = 6, dash = '') => `<path d="${d}" fill="${f}"${st ? ' ' + line(st, sw, dash ? ` stroke-dasharray="${dash}"` : '') : ''}/>`;
 export const seg = (a, b, c, d, st = K, sw = 6, dash = '') => path(`M${a} ${b}L${c} ${d}`, 'none', st, sw, dash);
-export const text = (x, y, s, z = 26, f = K, at = 'middle', w = 700) => `<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${at}">${safe(s)}</text>`;
+/** Turns the words of a drawing into the language of the slides. */
+export const words = { say: s => s };
+const ink = (x, y, s, z = 26, f = K, at = 'middle', w = 700) => `<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${f}" text-anchor="${at}">${safe(s)}</text>`;
+/** Longer words get smaller letters, so that they stay inside the drawing. */
+export const text = (x, y, s, z = 26, ...how) => { const t = words.say(String(s)); return ink(x, y, t, t.length > String(s).length ? Math.max(z * .6, Math.round(z * String(s).length / t.length)) : z, ...how) };
 export const turn = (deg, x, y, body) => `<g transform="rotate(${deg} ${x} ${y})">${body}</g>`;
 export const move = (x, y, k, body) => `<g transform="translate(${x} ${y}) scale(${k})">${body}</g>`;
 /** An arrow from one point to another, with a name beside its end. */
@@ -29,7 +33,8 @@ export const man = (x, y, c = B, k = 1) => move(x, y, k, circ(0, -96, 24, '#F2C3
 export function rows(s, n) { const out = ['']; for (const w of String(s).split(/\s+/)) { const last = out[out.length - 1]; if (last && (last + ' ' + w).length > n) out.push(w); else out[out.length - 1] = last ? last + ' ' + w : w } return out }
 /** A text inside a box: the letters grow until it is full. */
 export function block(s, x, y, w, h, max = 40, f = K, at = 'middle', weight = 700) {
+  s = words.say(String(s));
   let z = max, r; const long = Math.max(...String(s).split(/\s+/).map(q => q.length)); z = Math.min(z, w / (long * .62));
   for (; z > 11; z -= 1) { r = rows(s, Math.floor(w / (z * .57))); if (r.length * z * 1.25 <= h) break }
-  z = Math.round(z * 10) / 10; r ??= rows(s, Math.max(1, Math.floor(w / (z * .57)))); const top = y + h / 2 - r.length * z * .625 + z * .95; return r.map((q, i) => text(at === 'middle' ? x + w / 2 : x, Math.round(top + i * z * 1.25), q, z, f, at, weight)).join('');
+  z = Math.round(z * 10) / 10; r ??= rows(s, Math.max(1, Math.floor(w / (z * .57)))); const top = y + h / 2 - r.length * z * .625 + z * .95; return r.map((q, i) => ink(at === 'middle' ? x + w / 2 : x, Math.round(top + i * z * 1.25), q, z, f, at, weight)).join('');
 }

@@ -2,10 +2,15 @@
 import type { Sheet } from '../shared/sheet.js';
 import { subjectArt } from './art';
 import { fileName, save } from './export';
+import { T } from '../shared/sheet.js';
+import { turned } from '../shared/words.js';
+import { lang, say } from './lang';
 import css from './sheet.css?raw';
 
 const SITE = 'Sabaq-time', esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FACES = [['#1f9d57', 'M7 14q5 5 10 0'], ['#f0a300', 'M7 15.5h10'], ['#d8412f', 'M7 17q5-5 10 0']].map(([c, d]) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${c}"/><g fill="#fff"><circle cx="8.5" cy="9.5" r="1.5"/><circle cx="15.5" cy="9.5" r="1.5"/></g><path d="${d}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`);
+/** The sheet in the language of the site. Sheets of Russian and English keep their own language, the teacher's part is translated. */
+export const sheetIn = (d: Sheet): Sheet => lang === 'ru' ? { ...turned(d, say), lang: d.lang === 'kk' ? 'ru' : d.lang, w: { ...d.lang === 'kk' ? T.ru : d.w, key: say(d.w.key) } } : d;
 const headOf = (d: Sheet, p: Sheet['parts'][number]) => p.level ? d.w.level(p.level) : d.w.more, skillOf = (d: Sheet, i: number) => d.w.skill[Math.min(i, 2)];
 export const nameOf = (d: Sheet) => `${d.w.sheet}. ${d.topic}`;
 
@@ -14,12 +19,12 @@ export function sheetHtml(d: Sheet, key = true) {
   const parts = d.parts.map((p, i) => { const body = `<p class="ws-ask">${esc(p.text)}</p>${p.table ? `<table><colgroup><col><col></colgroup><tr><th>${w.left}</th><th>${w.right}</th></tr>${p.table.map(t => `<tr><td>${esc(t)}</td><td></td></tr>`).join('')}</table><p class="ws-bank">${w.bank}: ${p.bank!.map(b => `<em>${esc(b)}</em>`).join('')}</p>` : room(p)}`;
     return `<section class="ws-part l${p.i}"><header><b>${i + 1}</b><h3>${headOf(d, p)}</h3><i>${skillOf(d, p.i)}</i></header><div class="ws-body">${i ? body : `<div class="ws-flex"><div>${body}</div><img src="${new URL(subjectArt(d.subject), location.href).href}" alt="" width="800" height="600"></div>`}</div></section>` }).join('');
   const test = d.test.length ? `<section class="ws-part l3"><header><b>${d.parts.length + 1}</b><h3>${w.test}</h3><i>${w.skill[3]}</i></header><div class="ws-body"><p class="ws-hint">${w.circle}</p><ol class="ws-test">${d.test.map((q, i) => `<li><p>${i + 1}. ${esc(q.q)}</p>${q.options.map((o, k) => `<span><u>${'ABCD'[k]}</u>${esc(o)}</span>`).join('')}</li>`).join('')}</ol></div></section>` : '';
-  return `<article class="ws" lang="${d.lang}"><div class="ws-head"><b>${d.no}</b><div><small>${esc(`${w.sheet} · ${w.grade(d.grade)} · ${d.course}`)}</small><h2>${esc(d.topic)}</h2></div></div><p class="ws-who"><span>${w.name}:</span><span>${w.cls}:</span><span>${w.day}:</span></p>${parts}${test}<section class="ws-end"><h3>${w.reflect}</h3><div>${w.faces.map((f, i) => `<span>${FACES[i]}${f}</span>`).join('')}</div></section>${key ? `<section class="ws-key" lang="kk"><h2>${w.key}</h2><p class="ws-hint">${esc(`${d.course}, ${d.grade}-сынып. ${d.topic}`)}</p>${d.key.map(([k, t], i) => `<p><b>${i + 1} (${k}):</b> ${esc(t)}</p>`).join('')}</section>` : ''}</article>`;
+  return `<article class="ws" lang="${d.lang}"><div class="ws-head"><b>${d.no}</b><div><small>${esc(`${w.sheet} · ${w.grade(d.grade)} · ${d.course}`)}</small><h2>${esc(d.topic)}</h2></div></div><p class="ws-who"><span>${w.name}:</span><span>${w.cls}:</span><span>${w.day}:</span></p>${parts}${test}<section class="ws-end"><h3>${w.reflect}</h3><div>${w.faces.map((f, i) => `<span>${FACES[i]}${f}</span>`).join('')}</div></section>${key ? `<section class="ws-key" lang="${lang}"><h2>${w.key}</h2><p class="ws-hint">${esc(`${d.course}, ${say(d.grade + '-сынып')}. ${d.topic}`)}</p>${d.key.map(([k, t], i) => `<p><b>${i + 1} (${k}):</b> ${esc(t)}</p>`).join('')}</section>` : ''}</article>`;
 }
 /** Opens the print window, where the sheet can also be kept as PDF. */
 export function printSheet(d: Sheet, key = true) {
   const win = window.open('', '_blank'); if (!win) return false;
-  win.document.write(`<!doctype html><html lang="${d.lang}"><meta charset="utf-8"><title>${esc(fileName(nameOf(d)))}</title><style>@page{size:A4;margin:12mm 12mm 14mm;@bottom-left{content:"${SITE} · ${esc(d.course)} · ${d.grade}-сынып";font:8pt Arial;color:#666}@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial;color:#666}}body{margin:0}${css}.ws-key{border:0;margin:0;padding:0}</style><body>${sheetHtml(d, key)}</body></html>`);
+  win.document.write(`<!doctype html><html lang="${d.lang}"><meta charset="utf-8"><title>${esc(fileName(nameOf(d)))}</title><style>@page{size:A4;margin:12mm 12mm 14mm;@bottom-left{content:"${SITE} · ${esc(d.course)} · ${say(d.grade + '-сынып')}";font:8pt Arial;color:#666}@bottom-right{content:counter(page) " / " counter(pages);font:8pt Arial;color:#666}}body{margin:0}${css}.ws-key{border:0;margin:0;padding:0}</style><body>${sheetHtml(d, key)}</body></html>`);
   win.document.close();
   const go = () => setTimeout(() => win.print(), 150), img = win.document.images[0]; if (!img || img.complete) go(); else img.onload = img.onerror = go;
   return true;
@@ -56,9 +61,9 @@ export async function sheetDocx(list: Sheet[], name: string, key = true) {
       body.push(bar(s.parts.length + 1, w.test, w.skill[3], COLOR[3]), par([run(w.circle, { color: '5B6070', size: 20 })], { spacing: { before: 60 }, keepNext: true }), table(rows, [half, half]), gap(200));
     }
     body.push(table([row([cell([par([run(w.reflect, { bold: true })]), par([run(w.faces.map((f, i) => `${['☺', '😐', '☹'][i]} ${f}  ☐`).join('            '))], { spacing: { before: 60 } })], W, { borders: all(thin) })])], [W]));
-    if (key) body.push(par([run(w.key, { bold: true, size: 30 })], { pageBreakBefore: true, spacing: { after: 60 } }), par([run(`${s.course}, ${s.grade}-сынып. ${s.topic}`, { color: '5B6070', size: 20 })], { spacing: { after: 100 } }), ...s.key.map(([k, t], i) => par([run(`${i + 1} (${k}): `, { bold: true }), run(t)], { spacing: { after: 100 } })));
+    if (key) body.push(par([run(w.key, { bold: true, size: 30 })], { pageBreakBefore: true, spacing: { after: 60 } }), par([run(`${s.course}, ${say(s.grade + '-сынып')}. ${s.topic}`, { color: '5B6070', size: 20 })], { spacing: { after: 100 } }), ...s.key.map(([k, t], i) => par([run(`${i + 1} (${k}): `, { bold: true }), run(t)], { spacing: { after: 100 } })));
   });
-  const s = list[0], foot = new d.Footer({ children: [new d.Paragraph({ tabStops: [{ type: d.TabStopType.RIGHT, position: W }], children: [run(`${SITE} · ${s.course} · ${s.grade}-сынып`, { size: 16, color: '666666' }), new d.TextRun({ font, size: 16, color: '666666', children: ['\t', d.PageNumber.CURRENT, ' / ', d.PageNumber.TOTAL_PAGES] })] })] });
+  const s = list[0], foot = new d.Footer({ children: [new d.Paragraph({ tabStops: [{ type: d.TabStopType.RIGHT, position: W }], children: [run(`${SITE} · ${s.course} · ${say(s.grade + '-сынып')}`, { size: 16, color: '666666' }), new d.TextRun({ font, size: 16, color: '666666', children: ['\t', d.PageNumber.CURRENT, ' / ', d.PageNumber.TOTAL_PAGES] })] })] });
   const doc = new d.Document({ creator: SITE, title: name, sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 680, bottom: 680, left: 680, right: 680, footer: 340 } } }, footers: { default: foot }, children: body }] });
   save(await d.Packer.toBlob(doc), fileName(name) + '.docx');
 }

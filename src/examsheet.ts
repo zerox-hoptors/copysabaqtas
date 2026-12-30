@@ -1,6 +1,8 @@
 // A БЖБ or ТЖБ as it is handed out: two variants, a score table, ticked descriptors, room to solve, and the teacher's help sheet.
 import type { Exam } from '../shared/exam.js';
 import { fileName, runs, save } from './export';
+import { turned } from '../shared/words.js';
+import { lang, say } from './lang';
 import css from './examsheet.css?raw';
 
 type Task = Exam['tasks'][number];
@@ -9,14 +11,16 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const rich = (s: string) => runs(s).map(r => r.b ? `<b>${esc(r.s)}</b>` : esc(r.s)).join('');
 const W = {
   kk: { grade: (g: number) => `${g}-сынып`, min: 'минут', mark: 'балл', b: (n: string) => `«${n}» бөлімі бойынша жиынтық бағалау`, t: (q: number) => `${q}-тоқсан бойынша жиынтық бағалау`, a: 'аралық бағалау', v: 'нұсқа', name: 'Аты-жөні', cls: 'Сыныбы', day: 'Күні', fill: 'Мұғалім толтырады', all: 'Барлығы', given: 'Берілгені', way: 'Шешуі', ans: 'Жауабы', head: ['Тапсырманы орындаңыз', 'Сұраққа жауап беріңіз', 'Толық жауап беріңіз', 'Есепті шығарыңыз', 'Мәтінмен жұмыс', 'Жазылым'], nth: 'жауап' },
-  ru: { grade: (g: number) => `${g} класс`, min: 'минут', mark: 'балл', b: (n: string) => `Суммативное оценивание за раздел «${n}»`, t: (q: number) => `Суммативное оценивание за ${q} четверть`, a: 'промежуточное оценивание', v: 'вариант', name: 'Имя, фамилия', cls: 'Класс', day: 'Дата', fill: 'Заполняет учитель', all: 'Всего', given: 'Дано', way: 'Решение', ans: 'Ответ', head: ['Выполните задание', 'Ответьте на вопрос', 'Дайте развёрнутый ответ', 'Решите задачу', 'Работа с текстом', 'Письмо'], nth: 'ответ' },
+  ru: { grade: (g: number) => `${g} класс`, min: 'минут', mark: 'б.', b: (n: string) => `Суммативное оценивание за раздел «${n}»`, t: (q: number) => `Суммативное оценивание за ${q} четверть`, a: 'промежуточное оценивание', v: 'вариант', name: 'Имя, фамилия', cls: 'Класс', day: 'Дата', fill: 'Заполняет учитель', all: 'Всего', given: 'Дано', way: 'Решение', ans: 'Ответ', head: ['Выполните задание', 'Ответьте на вопрос', 'Дайте развёрнутый ответ', 'Решите задачу', 'Работа с текстом', 'Письмо'], nth: 'ответ' },
   en: { grade: (g: number) => `Grade ${g}`, min: 'minutes', mark: 'marks', b: (n: string) => `Summative assessment for the unit “${n}”`, t: (q: number) => `Summative assessment for term ${q}`, a: 'interim assessment', v: 'variant', name: 'Name', cls: 'Class', day: 'Date', fill: 'Teacher only', all: 'Total', given: 'Given', way: 'Solution', ans: 'Answer', head: ['Do the task', 'Answer the question', 'Give a full answer', 'Solve the problem', 'Reading', 'Writing'], nth: 'answer' },
 };
 const words = (e: Exam) => W[e.lang as keyof typeof W] ?? W.kk;
 export const minutes = (e: Exam) => e.kind === 'ТЖБ' ? 40 : 20;
-const no = (e: Exam) => e.l.no ? ` (${e.kind} №${e.l.no})` : ` (${e.kind})`;
-const title = (e: Exam) => e.kind === 'ТЖБ' ? words(e).t(e.l.term) + ' (ТЖБ)' : words(e).b(e.l.section ?? '') + no(e);
-export const nameOf = (e: Exam) => `${e.kind}${e.l.no ? ' №' + e.l.no : ''}. ${e.l.course}, ${e.l.grade}-сынып, ${e.l.kind === 't' ? e.l.term + '-тоқсан' : e.l.section}`;
+/** The test in the language of the site. Papers of Russian and English keep their own language. */
+export const examIn = (e: Exam): Exam => lang === 'ru' ? { ...turned(e, say), lang: e.lang === 'kk' ? 'ru' : e.lang } : e;
+const no = (e: Exam) => e.l.no ? ` (${say(e.kind)} №${e.l.no})` : ` (${say(e.kind)})`;
+const title = (e: Exam) => e.kind === 'ТЖБ' ? words(e).t(e.l.term) + no({ ...e, l: { ...e.l, no: undefined } }) : words(e).b(e.l.section ?? '') + no(e);
+export const nameOf = (e: Exam) => `${say(e.kind)}${e.l.no ? ' №' + e.l.no : ''}. ${e.l.course}, ${say(e.l.grade + '-сынып')}, ${e.l.kind === 't' ? say(e.l.term + '-тоқсан') : e.l.section}`;
 
 /** «**Тақырып: X.** question» is shown as a heading and the question under it. */
 function split(e: Exam, t: Task) {
@@ -31,7 +35,7 @@ export function hints(e: Exam, t: Task) {
 }
 /** How many ruled lines a written answer gets. */
 const lines = (t: Task) => t.space ? Number(/:(\d+)/.exec(t.space)?.[1] ?? 6) : t.typeNo === 5 ? 10 : Math.min(9, Math.max(2, t.points + (t.typeNo === 2 ? 2 : 0)));
-const levels = (max: number) => { const low = Math.floor(max * .4), high = Math.ceil(max * .85); return `0–${low} – төмен, ${low + 1}–${high - 1} – орта, ${high}–${max} – жоғары`; };
+const levels = (max: number) => { const low = Math.floor(max * .4), high = Math.ceil(max * .85); return `0–${low} – ${say('төмен')}, ${low + 1}–${high - 1} – ${say('орта')}, ${high}–${max} – ${say('жоғары')}`; };
 function paper(e: Exam, variant: number) {
   const w = words(e), head = `<div class="xm-top"><div><small>${esc(`${w.grade(e.l.grade)} · ${e.l.course} · ${minutes(e)} ${w.min} · ${e.max} ${w.mark}`)}</small><h2>${esc(title(e))}</h2></div><b><big>${variant}</big>${w.v}</b></div><p class="xm-who"><span>${w.name}:</span><span>${w.cls}:</span><span>${w.day}:</span></p>
   <table class="xm-score"><tr><th rowspan="2">${w.fill}</th>${e.tasks.map((_, i) => `<th>№${i + 1}</th>`).join('')}<th>${w.all}</th></tr><tr>${e.tasks.map(t => `<td>/ ${t.points}</td>`).join('')}<td>/ ${e.max}</td></tr></table>`;
@@ -44,15 +48,17 @@ function paper(e: Exam, variant: number) {
   return `<div class="xm-page v${variant}">${head}${e.tasks.map((_, i) => task(i)).join('')}</div>`;
 }
 
+const MARK = lang === 'ru' ? 'б.' : 'балл', RULE = 'Балл оқушы парағындағы дескрипторлар бойынша қойылады. Мағынасы дұрыс басқа жауап та қабылданады.';
+const helpLine = (e: Exam) => `${say('Мұғалімге арналған')} · ${say(e.l.grade + '-сынып')} · ${e.l.course} · ${say(e.l.term + '-тоқсан')} · ${minutes(e)} минут`, helpName = (e: Exam) => `${nameOf(e)} – ${say('көмек парағы')}`;
 /** The help sheet: what is checked, the answers of both variants side by side and how marks are read. */
 function help(list: Exam[]) {
   const e = list[0], goals = [...new Set(list.flatMap(x => x.tasks.map(t => t.objective)).filter(Boolean))], rows = Math.max(...list.map(x => x.tasks.length));
   const cell = (x: Exam, i: number) => { const t = x.tasks[i]; return t ? `<td><small>${rich(split(x, t).body.slice(0, 140))}${split(x, t).body.length > 140 ? '…' : ''}</small><br>${rich(t.answer)}<br><em>${hints(x, t).map(d => esc(`${d.text} – ${d.points}`)).join('<br>')}</em></td>` : '<td></td>'; };
   const calc = e.tasks.some(t => t.work);
-  return `<div class="xm-page xm-help" lang="kk"><small>${esc(`Мұғалімге арналған · ${e.l.grade}-сынып · ${e.l.course} · ${e.l.term}-тоқсан · ${minutes(e)} минут`)}</small><h2>${esc(`${nameOf(e)} – көмек парағы`)}</h2><h3>Тексерілетін оқу мақсаттары</h3><ul>${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
-  <table><tr><th>Тапсырма</th>${list.map((_, i) => `<th class="v${i + 1}">${i + 1}-нұсқа</th>`).join('')}</tr>${Array.from({ length: rows }, (_, i) => `<tr><th>№${i + 1}<br>${list[0].tasks[i]?.points ?? list[1]?.tasks[i]?.points} балл</th>${list.map(x => cell(x, i)).join('')}</tr>`).join('')}</table>
-  <h3>Балл қою</h3><ul><li>Балл оқушы парағындағы дескрипторлар бойынша қойылады. Мағынасы дұрыс басқа жауап та қабылданады.</li><li>Барлығы: ${e.tasks.map(t => t.points).join(' + ')} = <b>${e.max} балл</b>. Деңгейлер: ${levels(e.max)}.</li></ul>
-  <h3>Тексергенде назар аударыңыз</h3><ul>${calc ? '<li>Өлшем бірліктерін ХБЖ-ға айналдыруды және жауаптағы бірлікті тексеріңіз.</li><li>Жауап дұрыс, бірақ шешу жолы көрсетілмесе, тек жауаптың балы беріледі.</li>' : '<li>Жауап толық сөйлеммен жазылғанын тексеріңіз.</li><li>Бір дескриптор үшін балл бір рет қана беріледі.</li>'}</ul></div>`;
+  return `<div class="xm-page xm-help" lang="${lang}"><small>${esc(helpLine(e))}</small><h2>${esc(helpName(e))}</h2><h3>${say('Тексерілетін оқу мақсаттары')}</h3><ul>${goals.map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+  <table><tr><th>${say('Тапсырма')}</th>${list.map((_, i) => `<th class="v${i + 1}">${say(`${i + 1}-нұсқа`)}</th>`).join('')}</tr>${Array.from({ length: rows }, (_, i) => `<tr><th>№${i + 1}<br>${list[0].tasks[i]?.points ?? list[1]?.tasks[i]?.points} ${MARK}</th>${list.map(x => cell(x, i)).join('')}</tr>`).join('')}</table>
+  <h3>${say('Балл қою')}</h3><ul><li>${say(RULE)}</li><li>${say('Барлығы')}: ${e.tasks.map(t => t.points).join(' + ')} = <b>${e.max} ${MARK}</b>. ${say('Деңгейлер')}: ${levels(e.max)}.</li></ul>
+  <h3>${say('Тексергенде назар аударыңыз')}</h3><ul>${(calc ? ['Өлшем бірліктерін ХБЖ-ға айналдыруды және жауаптағы бірлікті тексеріңіз.', 'Жауап дұрыс, бірақ шешу жолы көрсетілмесе, тек жауаптың балы беріледі.'] : ['Жауап толық сөйлеммен жазылғанын тексеріңіз.', 'Бір дескриптор үшін балл бір рет қана беріледі.']).map(x => `<li>${say(x)}</li>`).join('')}</ul></div>`;
 }
 
 export const examHtml = (list: Exam[], key = true) => `<article class="xm" lang="${list[0].lang}">${list.map((e, i) => paper(e, i + 1)).join('')}${key ? help(list) : ''}</article>`;
@@ -100,10 +106,10 @@ export async function examDocx(list: Exam[], key = true) {
   });
   if (key) {
     const e = list[0], edge = all(line('9FB0C8')), goals = [...new Set(list.flatMap(x => x.tasks.map(t => t.objective)).filter(Boolean))], first = 1500, each = Math.floor((Wd - first) / list.length), cols = [first, ...list.map(() => each)];
-    body.push(par([run(`Мұғалімге арналған · ${e.l.grade}-сынып · ${e.l.course} · ${e.l.term}-тоқсан · ${minutes(e)} минут`, { bold: true, size: 18, color: '1F5FA8' })], { pageBreakBefore: true }), par([run(`${nameOf(e)} – көмек парағы`, { bold: true, size: 30 })], { spacing: { after: 100 } }), par([run('Тексерілетін оқу мақсаттары', { bold: true, size: 24 })]), ...goals.map(g => par([run(g, { size: 20 })], { bullet: { level: 0 } })), gap(),
-      table([row([cell([par([run('Тапсырма', { bold: true })])], first, { borders: edge }), ...list.map((_, i) => cell([par([run(`${i + 1}-нұсқа`, { bold: true, color: 'FFFFFF' })])], each, { borders: edge, ...fill(i ? '0F6E62' : '1F5FA8') }))], { tableHeader: true }),
-        ...Array.from({ length: Math.max(...list.map(x => x.tasks.length)) }, (_, i) => new d.TableRow({ children: [cell([par([run(`№${i + 1}`, { bold: true })]), par([run(`${list[0].tasks[i]?.points ?? list[1]?.tasks[i]?.points} балл`, { bold: true, size: 20 })])], first, { borders: edge, verticalAlign: d.VerticalAlign.TOP, ...fill('F1F4F8') }), ...list.map(x => { const t = x.tasks[i]; return cell(t ? [par(rich2(split(x, t).body.slice(0, 140) + (split(x, t).body.length > 140 ? '…' : ''), { size: 17, color: '5B6070' })), par(rich2(t.answer, { size: 20 })), ...hints(x, t).map(q => par([run(`${q.text} – ${q.points}`, { size: 17, italics: true })]))] : [par([])], each, { borders: edge, verticalAlign: d.VerticalAlign.TOP }); })] }))], cols),
-      gap(), par([run('Балл қою', { bold: true, size: 24 })]), par([run(`Барлығы: ${e.tasks.map(t => t.points).join(' + ')} = ${e.max} балл. Деңгейлер: ${levels(e.max)}.`, { size: 20 })]), par([run('Балл оқушы парағындағы дескрипторлар бойынша қойылады. Мағынасы дұрыс басқа жауап та қабылданады.', { size: 20 })]));
+    body.push(par([run(helpLine(e), { bold: true, size: 18, color: '1F5FA8' })], { pageBreakBefore: true }), par([run(helpName(e), { bold: true, size: 30 })], { spacing: { after: 100 } }), par([run(say('Тексерілетін оқу мақсаттары'), { bold: true, size: 24 })]), ...goals.map(g => par([run(g, { size: 20 })], { bullet: { level: 0 } })), gap(),
+      table([row([cell([par([run(say('Тапсырма'), { bold: true })])], first, { borders: edge }), ...list.map((_, i) => cell([par([run(say(`${i + 1}-нұсқа`), { bold: true, color: 'FFFFFF' })])], each, { borders: edge, ...fill(i ? '0F6E62' : '1F5FA8') }))], { tableHeader: true }),
+        ...Array.from({ length: Math.max(...list.map(x => x.tasks.length)) }, (_, i) => new d.TableRow({ children: [cell([par([run(`№${i + 1}`, { bold: true })]), par([run(`${list[0].tasks[i]?.points ?? list[1]?.tasks[i]?.points} ${MARK}`, { bold: true, size: 20 })])], first, { borders: edge, verticalAlign: d.VerticalAlign.TOP, ...fill('F1F4F8') }), ...list.map(x => { const t = x.tasks[i]; return cell(t ? [par(rich2(split(x, t).body.slice(0, 140) + (split(x, t).body.length > 140 ? '…' : ''), { size: 17, color: '5B6070' })), par(rich2(t.answer, { size: 20 })), ...hints(x, t).map(q => par([run(`${q.text} – ${q.points}`, { size: 17, italics: true })]))] : [par([])], each, { borders: edge, verticalAlign: d.VerticalAlign.TOP }); })] }))], cols),
+      gap(), par([run(say('Балл қою'), { bold: true, size: 24 })]), par([run(`${say('Барлығы')}: ${e.tasks.map(t => t.points).join(' + ')} = ${e.max} ${MARK}. ${say('Деңгейлер')}: ${levels(e.max)}.`, { size: 20 })]), par([run(say(RULE), { size: 20 })]));
   }
   const foot = new d.Footer({ children: [new d.Paragraph({ tabStops: [{ type: d.TabStopType.RIGHT, position: Wd }], children: [run(SITE, { size: 16, color: '666666' }), new d.TextRun({ font, size: 16, color: '666666', children: ['\t', d.PageNumber.CURRENT, ' / ', d.PageNumber.TOTAL_PAGES] })] })] });
   const doc = new d.Document({ creator: SITE, title: nameOf(list[0]), sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 680, bottom: 680, left: 680, right: 680, footer: 340 } } }, footers: { default: foot }, children: body }] });

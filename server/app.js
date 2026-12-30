@@ -16,6 +16,7 @@ import { forgot } from './forgot.js';
 import { mailReady, send } from './mail.js';
 import { telegramAdmin } from './telegram.js';
 import { extraOpen, extraUser } from './extra.js';
+import { russian } from './ru.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
 
 const COOKIE = 'sabaqtime_session', WEEK = 604_800_000;
@@ -139,6 +140,7 @@ export async function api(req, env, db) {
   const visit = { db, method, path, body, token: cut(req.headers.get('x-player'), 60), ip, allow }, pupil = await livePupil(visit) || await questPupil(visit);
   if (pupil) return json(pupil.body, pupil.status);
 
+  const ru = await russian({ env, db, method, path, body, user, allow, ip }); if (ru) return json(ru.body, ru.status);
   const free = await remote({ db, method, path, body, q }) || await lessonsOpen({ db, method, path, q, user }) || await extraOpen({ db, method, path, q, user });
   if (free) return json(free.body, free.status);
 
