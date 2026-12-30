@@ -64,4 +64,3 @@ function Work({ lab, f }: { lab: Lab; f: Full }) {
     {tab === 'quiz' && <ol className="lquiz">{quiz.map((q, i) => <li key={q.q}><b>{q.q}</b><div>{q.options.map(o => <button key={o} disabled={picked[i] !== undefined} className={picked[i] === undefined ? '' : o === q.right ? 'good' : o === picked[i] ? 'bad' : ''} onClick={() => setPicked({ ...picked, [i]: o })}>{o}{picked[i] !== undefined && (o === q.right ? <Check size={18} /> : o === picked[i] ? <X size={18} /> : null)}</button>)}</div></li>)}</ol>}
     {tab === 'film' && <FilmBox d={film} voice={Boolean(user)} />}</>;
 }
-export const LabStrip = () => <ul className="labs strip">{LABS.filter(l => ['ohm', 'heart', 'seasons', 'dna'].includes(l.id)).map(l => <li key={l.id}><a href={'#/lab/' + l.id}><img src={PICS[`../assets/lab/${l.id}.webp`]} alt="" width="640" height="400" loading="lazy" /><b>{l.name}</b><span>{l.ask}</span><small>{l.grade}-сынып, {l.subject}{l.free && <em>Тегін</em>}</small></a></li>)}</ul>;

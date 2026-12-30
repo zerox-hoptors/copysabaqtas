@@ -1,7 +1,7 @@
 // Every БЖБ, ТЖБ and interim test of the programme, put together by rules from material written by hand. No AI takes part.
 // A task is taken only when its answer can be marked: spoken, group and "from the text" tasks of a lesson stay in the lesson.
 import { find, hasTerm, hasTests, lessonsOf, testsOf, SUBJECTS } from './plan.js';
-import { BOOK } from './plan/index.js';
+import { bookOf } from './plan/one.js';
 import { HAND } from './qmj/hand.js';
 import { sums } from './qmj/sums.js';
 import { does } from './qmj/does.js';
@@ -67,7 +67,7 @@ const goalOf = l => l.goals.split('\n')[0] || '', bare = g => g.replace(/^[\d.]+
 
 /** Lessons a test covers, with their hand-written material. */
 export async function sourceOf(id) {
-  const l = find(BOOK, id); if (!l || !l.kind) return null;
+  const BOOK = await bookOf(id), l = find(BOOK, id); if (!l || !l.kind) return null;
   const s = SUBJECTS.indexOf(l.subject), course = BOOK[l.grade].find(c => c.s === s), all = lessonsOf(l.grade, course);
   const list = l.kind === 'b' ? testsOf(l.grade, course).find(t => t.id === id).lessons : all.filter(x => x.term === l.term).flatMap(x => x.lessons);
   const names = new Map(all.flatMap(x => x.lessons.map(y => [y.id, x.name]))), hand = HAND[`${l.grade}-${s}`], m = hand ? await hand() : {};

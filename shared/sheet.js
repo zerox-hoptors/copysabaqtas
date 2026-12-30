@@ -1,15 +1,11 @@
 // A worksheet for every lesson: three levels, a short test, reflection and the teacher's answers. Built by rules from hand-written lessons, no AI.
 import { find, lessonsOf, SUBJECTS } from './plan.js';
-import { BOOK } from './plan/index.js';
+import { bookOf } from './plan/one.js';
 import { HAND } from './qmj/hand.js';
 import { sums } from './qmj/sums.js';
 import { COMMON, CTX, dice, fair, FLAT, LANG, mix, VAGUE, WHOLE } from './exam.js';
+import { T } from './sheettext.js';
 
-export const T = {
-  kk: { sheet: 'Жұмыс парағы', grade: g => `${g}-сынып`, name: 'Аты-жөні', cls: 'Сынып', day: 'Күні', level: x => `${x} деңгейі`, skill: ['Түсінемін', 'Қолданамын', 'Талдаймын', 'Білу'], more: 'Қосымша', test: 'Тест', circle: 'Дұрыс жауапты дөңгелекпен белгіле.', left: 'Сипаттамасы', right: 'Ұғымы', match: 'Сипаттамасына сай ұғымды кестеге жаз.', bank: 'Сөздер', reflect: 'Рефлексия', faces: ['Түсіндім', 'Сұрағым бар', 'Көмек керек'], key: 'Мұғалімге: жауаптар', free: 'Еркін жауап. Өлшемі', words: w => `Мына сөздердің үшеуімен сөйлем құрап жаз: ${w}.`, wordsA: 'Үш сөйлем, сөздер орынды қолданылған', ask: q => `Сұраққа толық сөйлеммен жауап бер: ${q}`, tell: (l, r) => `«${l} – ${r}» деген ойды өз сөзіңмен түсіндіріп, бір мысал келтір.`, tellA: 'ойды дұрыс түсіндіреді, мысалы сай', what: r => `${r} Бұл не?`, about: l => `«${l}» туралы қайсысы дұрыс?`, eg: l => `«${l}» ұғымына қай мысал сай?` },
-  ru: { sheet: 'Рабочий лист', grade: g => `${g} класс`, name: 'Имя, фамилия', cls: 'Класс', day: 'Дата', level: x => `Уровень ${x}`, skill: ['Понимаю', 'Применяю', 'Анализирую', 'Знаю'], more: 'Дополнительно', test: 'Тест', circle: 'Обведи букву правильного ответа.', left: 'Объяснение', right: 'Понятие', match: 'Впиши в таблицу понятие, которое подходит к объяснению.', bank: 'Слова', reflect: 'Рефлексия', faces: ['Всё понятно', 'Есть вопрос', 'Нужна помощь'], key: 'Мұғалімге: жауаптар', free: 'Свободный ответ. Критерий', words: w => `Составь и запиши предложения с тремя словами: ${w}.`, wordsA: 'три предложения, слова употреблены верно', ask: q => `Ответь на вопрос полными предложениями: ${q}`, tell: (l, r) => `Объясни своими словами мысль «${l} – ${r}» и приведи пример.`, tellA: 'мысль объяснена верно, пример подходит', what: r => `${r} О чём идёт речь?`, about: l => `Что верно о понятии «${l}»?`, eg: l => `Какой пример подходит к понятию «${l}»?` },
-  en: { sheet: 'Worksheet', grade: g => `Grade ${g}`, name: 'Name', cls: 'Class', day: 'Date', level: x => `Level ${x}`, skill: ['I understand', 'I can use it', 'I can analyse', 'I know'], more: 'Extra', test: 'Test', circle: 'Circle the correct answer.', left: 'Explanation', right: 'Item', match: 'Write the item that fits each explanation.', bank: 'Words', reflect: 'Reflection', faces: ['I got it', 'I have a question', 'I need help'], key: 'Мұғалімге: жауаптар', free: 'Open answer. Check', words: w => `Write three sentences. Use three of these words: ${w}.`, wordsA: 'three sentences, the words are used correctly', ask: q => `Answer the question in full sentences: ${q}`, tell: (l, r) => `Explain the idea “${l} – ${r}” in your own words and give an example.`, tellA: 'the idea is clear, the example fits', what: r => `${r} What is it?`, about: l => `Which is true about “${l}”?`, eg: l => `Which example fits “${l}”?` },
-};
 const CALC = new Set([4, 5, 6, 13]), LET = 'ABCD';
 /** Tasks that cannot be done at a desk with a pencil: they ask for a recording, a picture, a text from the book, a partner or movement. */
 const AWAY = /тыңда|суретпен|суретте(гі|н)|сурет (бойынша|арқылы)|суретін (тап|көрсет)|қол белгі|from your notes|мәтін(нен|дегі|де |ді )|үзінді(ден|дегі|ні)|жазбадан|жазбадағы|оқулықта|тақтада|картада(н|ғы)? |айтып бер|ауызша|мәнерле|жатқа|сахнала|рөл(мен|ге|дік)|ойна|жүгір|секір|допты|қимыл|әндет|ән айт|шырқа|билe|қол шапалақ|жұбың|жұппен|топпен|постер|макет|recording|listen|partner|in pairs|group|the text|the picture|role|act out|прослуш|послуш|по картин|в парах|в групп|по ролям|из текста|по тексту|наизусть|выразительно/iu;
@@ -48,7 +44,7 @@ const lines = (g, i) => (g < 3 ? [2, 3, 3] : g < 5 ? [2, 4, 4] : g < 9 ? [3, 6, 
 
 /** `core` is a lesson prepared earlier: its checked questions make a better test. */
 export async function sheet(id, core = null) {
-  const l = find(BOOK, id); if (!l || l.kind) return null;
+  const BOOK = await bookOf(id), l = find(BOOK, id); if (!l || l.kind) return null;
   const s = SUBJECTS.indexOf(l.subject), course = BOOK[l.grade].find(c => c.s === s), all = lessonsOf(l.grade, course).flatMap(x => x.lessons.map(y => ({ ...y, name: x.name }))), no = all.findIndex(x => x.id === id);
   const m = HAND[`${l.grade}-${s}`] ? await HAND[`${l.grade}-${s}`]() : {}, h = whole(m[id]); if (!h) return null;
   const lang = LANG(s), w = T[lang], g = l.grade, calc = CALC.has(s), r = dice(id + '#sheet'), mine = ideas(h), parts = [], key = [];
@@ -102,7 +98,7 @@ export async function sheet(id, core = null) {
 }
 /** Every worksheet of a term. */
 export async function sheets(grade, s, term) {
-  const c = BOOK[grade].find(x => x.s === s), out = [];
+  const c = (await bookOf(grade))[grade].find(x => x.s === s), out = [];
   for (const x of lessonsOf(grade, c)) if (x.term === term) for (const y of x.lessons) { const d = await sheet(y.id); if (d) out.push(d) }
   return out;
 }

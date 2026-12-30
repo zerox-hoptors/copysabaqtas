@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { MAX_SUBJECTS, splitSubjects } from '../shared/subjects.js';
 import { lang, setLang } from './lang';
@@ -59,7 +59,7 @@ export function TopBar() {
   const { user } = useApp(), [page] = useRoute(), here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page;
   return <header className="topbar"><a href="#/" className="home"><Logo /></a><nav aria-label="Бөлімдер">{LINKS.map(([p, n]) => <a key={p} href={'#/' + p} aria-current={here === p ? 'page' : undefined}>{n}</a>)}</nav><a className="btn dark joinbtn" href="#/join">Кодпен кіру</a><LangSwitch /><a className="btn gold" href={user ? '#/app' : '#/login'}>{user ? 'Кабинет' : 'Кіру'}</a></header>;
 }
-export const Open = ({ children }: { children: ReactNode }) => <div className="arena"><TopBar /><main className="work">{children}</main></div>;
+export const Open = ({ children }: { children: ReactNode }) => <div className="arena"><TopBar /><main className="work"><Suspense fallback={<Spin />}>{children}</Suspense></main></div>;
 
 /** The administrator's word to everybody; it stays until the teacher closes it. */
 export function NoticeBar({ n }: { n: { id: string; title: string; text: string } }) {

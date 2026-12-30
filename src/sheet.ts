@@ -2,7 +2,7 @@
 import type { Sheet } from '../shared/sheet.js';
 import { subjectArt } from './art';
 import { fileName, save } from './export';
-import { T } from '../shared/sheet.js';
+import { T } from '../shared/sheettext.js';
 import { turned } from '../shared/words.js';
 import { lang, say } from './lang';
 import css from './sheet.css?raw';

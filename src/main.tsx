@@ -4,43 +4,60 @@ import './style.css';
 import './games.css';
 import './tex.css';
 import './tex';
-import { lazy, StrictMode, Suspense, useCallback, useEffect, useState } from 'react';
+import './slide.css';
+import './examsheet.css';
+import './sheet.css';
+import './lab.css';
+import { Component, lazy, StrictMode, Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Award, BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
 import { App, call, go, next, useRoute, type Status, type User } from './api';
 import { loadLang } from './lang';
 import { Avatar, LangSwitch, Logo, Note, Spin, Open } from './ui';
 import { Forgot, Landing, Login, Register } from './pages/Landing';
-import { Dashboard } from './pages/Home';
-import { Arena } from './pages/Games';
-import { Host, Join } from './pages/Live';
 import './media/media.css';
-import { Profile } from './pages/Profile';
 import './lessons.css';
-import './lab.css';
 import './site.css';
 import './motion.css';
 import { startMotion } from './motion';
-import { LessonPage, LessonsPage } from './pages/Lessons';
-import { TablePage } from './pages/Table';
-import { YearPage } from './pages/Year';
-import { BooksPage } from './pages/Books';
-import { PricePage } from './pages/Price';
-import { JournalPage } from './pages/Journal';
-import { LettersPage } from './pages/Desk';
+import { startAgents } from './webmcp';
 import { setTariff } from './pages/Price';
 import { NoticeBar } from './ui';
-import { LabPage, LabsPage } from './pages/Lab';
-import { OlympPage, UbtPage } from './pages/Ubt';
-import { Pult, Teach } from './pages/Teach';
-import { Helper } from './pages/Chat';
 
-const Quest = lazy(() => import('./pages/Quest').then(m => ({ default: m.QuestHost }))), QuestJoin = lazy(() => import('./pages/Quest').then(m => ({ default: m.QuestJoin })));
-const Awards = lazy(() => import('./pages/Award').then(m => ({ default: m.AwardPage })));
-const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })));
+// Every page is a file of its own: a visitor reads only the one that is open.
+const FILES = {
+  home: () => import('./pages/Home'), games: () => import('./pages/Games'), live: () => import('./pages/Live'), profile: () => import('./pages/Profile'), lessons: () => import('./pages/Lessons'), table: () => import('./pages/Table'),
+  year: () => import('./pages/Year'), books: () => import('./pages/Books'), price: () => import('./pages/Price'), journal: () => import('./pages/Journal'), desk: () => import('./pages/Desk'), labs: () => import('./pages/Lab'),
+  ubt: () => import('./pages/Ubt'), teach: () => import('./pages/Teach'), chat: () => import('./pages/Chat'), quest: () => import('./pages/Quest'), awards: () => import('./pages/Award'), admin: () => import('./pages/Admin'),
+};
+/** After an update of the site the old files are gone, so a page that did not come is asked for once more by reading the site anew. */
+const renew = () => { try { if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem('renewed')) < 60_000) return; sessionStorage.setItem('renewed', String(Date.now())); location.reload() } catch { /* private window */ } };
+const here = new Map<unknown, unknown>(), take = <M,>(load: () => Promise<M>) => load().then(m => { here.set(load, m); return m });
+/** A page whose file has already come is drawn at once, without a turn of the waiting sign. */
+const late = <M, P extends object>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>) => {
+  const Later = lazy(() => take(load).then(m => ({ default: pick(m) }), e => { renew(); throw e })) as unknown as ComponentType<P>;
+  return function Page(p: P) { const [Now] = useState<ComponentType<P>>(() => here.has(load) ? pick(here.get(load) as M) : Later); return <Now {...p} /> };
+};
+const Dashboard = late(FILES.home, m => m.Dashboard), Arena = late(FILES.games, m => m.Arena), Host = late(FILES.live, m => m.Host), Join = late(FILES.live, m => m.Join);
+const Profile = late(FILES.profile, m => m.Profile), LessonsPage = late(FILES.lessons, m => m.LessonsPage), LessonPage = late(FILES.lessons, m => m.LessonPage), TablePage = late(FILES.table, m => m.TablePage);
+const YearPage = late(FILES.year, m => m.YearPage), BooksPage = late(FILES.books, m => m.BooksPage), PricePage = late(FILES.price, m => m.PricePage), JournalPage = late(FILES.journal, m => m.JournalPage);
+const LettersPage = late(FILES.desk, m => m.LettersPage), LabPage = late(FILES.labs, m => m.LabPage), LabsPage = late(FILES.labs, m => m.LabsPage), UbtPage = late(FILES.ubt, m => m.UbtPage), OlympPage = late(FILES.ubt, m => m.OlympPage);
+const Pult = late(FILES.teach, m => m.Pult), Teach = late(FILES.teach, m => m.Teach), Helper = late(FILES.chat, m => m.Helper), Quest = late(FILES.quest, m => m.QuestHost), QuestJoin = late(FILES.quest, m => m.QuestJoin);
+const Awards = late(FILES.awards, m => m.AwardPage), Admin = late(FILES.admin, m => m.Admin);
+/** The file behind an address. It starts coming when a finger or a mouse is on the link, before the click itself. */
+const fileOf = (page: string) => FILES[({ app: 'home', lesson: 'lessons', arena: 'games', join: 'live', q: 'quest', board: 'teach', pult: 'teach', letters: 'desk', lab: 'labs', olymp: 'ubt' } as Record<string, keyof typeof FILES>)[page] ?? page as keyof typeof FILES];
+const early = (e: Event) => { const a = (e.target as Element).closest?.('a[href^="#/"]'), f = a && fileOf(a.getAttribute('href')!.slice(2).split('/')[0]); if (f && !here.has(f)) take(f as () => Promise<unknown>).catch(() => {}) };
+for (const name of ['pointerover', 'touchstart', 'focusin']) addEventListener(name, early, { passive: true });
 const NAV = [['app', 'Басты бет', Home], ['table', 'Кестем', CalendarDays], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['books', 'Оқулықтар', LibraryBig], ['journal', 'Журнал', ClipboardList], ['awards', 'Грамота', Award], ['labs', 'Зертхана', FlaskConical], ['games', 'Ойындар', Gamepad2], ['ubt', 'ҰБТ', GraduationCap], ['olymp', 'Олимпиада', Trophy], ['chat', 'ЖИ көмекші', Bot], ['price', 'Жазылым', CreditCard]] as const;
 /** The places a teacher opens most, always at the thumb on a phone. */
 const DOCK = [['app', 'Басты', Home], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['games', 'Ойындар', Gamepad2]] as const;
+
+/** Without the internet a page may fail to come; the rest of the site stays. */
+class Net extends Component<{ children: ReactNode }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() { return { bad: true } }
+  render() { return this.state.bad ? <div className="arena"><main className="work"><Note bad>Бет ашылмады. Интернетті тексеріп, қайталап көріңіз.</Note><p><button className="btn" onClick={() => location.reload()}>Қайталау</button></p></main></div> : this.props.children }
+}
 
 function Root() {
   const [page, id, sub] = useRoute(), [user, setUser] = useState<User | null | undefined>(undefined), [status, setStatus] = useState<Status>({ db: true, ai: false, admin: true }), [msg, setMsg] = useState<{ s: string; bad?: boolean; n: number } | null>(null), [open, setOpen] = useState(false);
@@ -58,7 +75,7 @@ function Root() {
 
   let view;
   if (page === 'join') view = <Join key={id} code={id || ''} />;
-  else if (page === 'q') view = <Suspense fallback={<Spin />}><QuestJoin key={id} code={id || ''} /></Suspense>;
+  else if (page === 'q') view = <QuestJoin key={id} code={id || ''} />;
   else if (page === 'arena') view = <Arena open />;
   else if (page === 'pult') view = <Pult key={id} token={id || ''} />;
   else if (user === undefined) view = <Spin />;
@@ -68,10 +85,10 @@ function Root() {
   else if (!user && page === 'lesson') view = <Open><LessonPage key={id} id={id || ''} /></Open>;
   else if (!user && ['labs', 'lab', 'ubt', 'olymp'].includes(page)) view = <Open>{page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : <OlympPage first={id} />}</Open>;
   else if (!user && page === 'year') view = <Open><YearPage g={id} s={sub} /></Open>;
-  else if (!user && page === 'awards') view = <Open><Suspense fallback={<Spin />}><Awards /></Suspense></Open>;
+  else if (!user && page === 'awards') view = <Open><Awards /></Open>;
   else if (!user && page === 'books') view = <Open><BooksPage g={id} /></Open>;
   else if (!user) view = page === 'register' ? <Register invite={id} /> : page === 'forgot' ? <Forgot /> : <Login />;
-  else if (page === 'quest') view = <Suspense fallback={<Spin />}><Quest key={id} id={id} /></Suspense>;
+  else if (page === 'quest') view = <Quest key={id} id={id} />;
   else if (page === 'live') view = <Host key={id} id={id} />;
   else {
     const body = page === 'lessons' ? <LessonsPage g={id} s={sub} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'awards' ? <Awards /> : page === 'books' ? <BooksPage g={id} /> : page === 'letters' ? <LettersPage /> : page === 'journal' ? <JournalPage id={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
@@ -84,7 +101,7 @@ function Root() {
       <main className="work">{status.notice && <NoticeBar n={status.notice} />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
-  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}{view}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
+  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
 }
 /** Older Android WebViews report no status-bar inset even when the app draws under it; reserve a usual bar's height there. */
 function clearStatusBar() {
@@ -98,4 +115,5 @@ function clearStatusBar() {
 }
 clearStatusBar();
 startMotion();
+startAgents().catch(() => {});
 loadLang().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>));

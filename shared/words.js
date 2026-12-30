@@ -1,6 +1,6 @@
 // Every piece of text a teacher sees in one file of a lesson, in Kazakh. The browser and the server take the same list, so what the server translates is what the page shows.
 import { find, SUBJECTS } from './plan.js';
-import { BOOK } from './plan/index.js';
+import { bookOf } from './plan/one.js';
 import { slidesOf } from './lesson.js';
 import { dress } from './scene/index.js';
 
@@ -28,7 +28,7 @@ export const study = e => e?.l && SUBJECTS.indexOf(e.l.subject) === 0 ? { ...e, 
 
 /** `core` is a lesson written earlier by the AI or a sample. */
 export async function textsOf(id, kind, { core = null, sample = null, points } = {}) {
-  const l = find(BOOK, id), out = new Set(), take = s => { out.add(s); return s }; if (!l || Boolean(l.kind) !== (kind === 'exam')) return [];
+  const l = find(await bookOf(id), id), out = new Set(), take = s => { out.add(s); return s }; if (!l || Boolean(l.kind) !== (kind === 'exam')) return [];
   if (kind === 'deck') {
     const d = await (await import('./deck/index.js')).lessonDeck(id, core); if (!d) return [];
     walk(dress(slidesOf(d.core, { ...l, subject: l.course }), SUBJECTS.indexOf(l.course), GREY, take), take); walk([d.core.questions, d.core.terms], take);

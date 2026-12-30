@@ -17,7 +17,7 @@ import { Html, LiveButton, QuestButton } from './Games';
 import { filmOf } from '../media/lesson';
 import { useBig } from '../media/big';
 import { FilmBox } from './Film';
-import { SlideView } from './Slide';
+import { Deck, samplesOf } from './Deck';
 import { Cost } from './Price';
 import { Left } from './After';
 import { ExamView } from './Exam';
@@ -28,8 +28,6 @@ import { lang, say } from '../lang';
 import { learn, Turned, useRu } from '../lang/lesson';
 
 const count = (c: Course) => c.sections.reduce((n, s) => n + s[2].length, 0);
-const FREE = import.meta.glob<Record<string, Core>>('../../shared/samples/g*.js', { import: 'default' });
-export const samplesOf = (grade: number) => FREE[`../../shared/samples/g${grade}.js`]?.() ?? Promise.resolve({});
 
 export function LessonsPage({ g, s }: { g?: string; s?: string }) {
   const { user } = useApp(), own = ownSubjects(user), kept = Number(localStorage.getItem('grade')), grade = GRADES.includes(Number(g)) ? Number(g) : GRADES.includes(kept) ? kept : 5, plan = usePlan(grade), { data } = useLoad<{ ready: string[]; until: number }>('lessons?grade=' + grade), [free, setFree] = useState<string[]>([]), [q, setQ] = useState('');
@@ -67,13 +65,6 @@ function CourseView({ grade, course, mark }: { grade: number; course: Course; ma
 export function Paper({ md }: { md: string }) {
   const blocks = useMemo(() => parseBlocks(md), [md]), text = (s: string) => runs(say(s)).map((r, i) => r.b ? <b key={i}>{r.s}</b> : <span key={i}>{r.s}</span>);
   return <div className="scroll sheetbox"><div className={'paper ready' + (isWide(blocks) ? ' wide' : '') + (isPlan(blocks) ? ' qmj' : '')}>{blocks.map((b, i) => b.t === 'h' ? b.level === 1 ? <h2 key={i} className="h1">{say(b.text)}</h2> : <h3 key={i}>{say(b.text)}</h3> : b.t === 'p' ? <p key={i}>{text(b.text)}</p> : b.t === 'page' ? <hr key={i} className="pagecut" /> : b.t === 'box' ? <div key={i} className="answerbox" style={{ height: b.n * 32 }} /> : b.t === 'lines' ? <div key={i} className="answerlines" style={{ height: b.n * 32 }} /> : b.t === 'table' ? <table key={i}><colgroup>{widths(b.rows[0].length, isPlan(blocks), b.rows[0].at(-1), isExam(blocks)).map((w, k) => <col key={k} style={{ width: w + '%' }} />)}</colgroup><tbody>{b.rows.map((r, y) => <tr key={y}>{r.map((c, x) => { const T = (b.head ? y === 0 : x === 0) ? 'th' : 'td'; return <T key={x}>{text(c)}</T> })}</tr>)}</tbody></table> : null)}</div></div>;
-}
-/** Slides one by one with arrows, the way they will look on the board. */
-export function Deck({ slides, subject }: { slides: Slide[]; subject: string }) {
-  const box = useRef<HTMLDivElement>(null), [big, turn] = useBig(box), [at, setAt] = useState(0), [open, setOpen] = useState(false), s = slides[Math.min(at, slides.length - 1)], move = (n: number) => { setAt(Math.max(0, Math.min(slides.length - 1, n))); setOpen(false) };
-  useEffect(() => { setAt(0); setOpen(false) }, [slides]);
-  useEffect(() => { if (!big) return; const f = (e: KeyboardEvent) => { if (['ArrowRight', 'PageDown'].includes(e.key)) move(at + 1); else if (['ArrowLeft', 'PageUp'].includes(e.key)) move(at - 1) }; addEventListener('keydown', f); return () => removeEventListener('keydown', f) });
-  return <div className={'deckview' + (big ? ' zoomed' : '')} ref={box}><div className="dstage" onDoubleClick={turn}><SlideView key={at} slide={s} subject={subject} open={open} /></div><div className="row deckbar"><button className="btn plain" disabled={!at} aria-label="Алдыңғы слайд" onClick={() => move(at - 1)}><ChevronLeft size={20} /></button><span aria-live="polite">{at + 1} / {slides.length}</span><button className="btn plain" disabled={at === slides.length - 1} aria-label="Келесі слайд" onClick={() => move(at + 1)}><ChevronRight size={20} /></button>{(s.answer || s.q) && <button className="btn plain" onClick={() => setOpen(!open)}>{open ? 'Жауапты жасыру' : 'Жауабын көру'}</button>}<button className="btn plain dbig" onClick={turn}>{big ? <Minimize2 size={18} /> : <Maximize2 size={18} />}{big ? 'Кішірейту' : 'Үлкейту'}</button></div></div>;
 }
 type Got = { lesson: Found; content: (Core & { md?: string }) | null; film?: boolean; free?: boolean };
 const TABS = [['deck', 'Презентация'], ['plan', 'ҚМЖ'], ['sheet', 'Жұмыс парағы'], ['game', 'Тест пен ойын'], ['film', 'Бейнесабақ']] as const;
