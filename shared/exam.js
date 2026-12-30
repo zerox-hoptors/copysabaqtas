@@ -77,7 +77,7 @@ export async function sourceOf(id) {
 /** Is the last sentence of an exercise a whole question or order? */
 export const WHOLE = t => { const x = t.replace(/\([^)]*\)\.?$/, '').trim().split(/(?<=[.?!])\s+/).at(-1); return t.split(/\s+/).length > 3 && /( |^)(тап|жаз|есепте|шеш|анықта|түсіндір|дәлелде|жікте|келтір|ықшамда|айналдыр|салыстыр|бөл|тексер|дөңгелекте|көрсет|өрнекте|неге|неліктен|қанша\p{L}*|неше\p{L}*|қандай|қалай|қай\p{L}*|қашан)(?=[^\p{L}]|$)|(ңыз|ңіз)\.$/iu.test(x) || / =$/.test(t) };
 /** The notes of a lesson are short; a pupil alone with the paper needs a whole question. */
-const CLEAR = (s, grade, t) => s < 7 || s === 13 || grade < 5 || (t.length > 32 && t.split(/\s+/).length > 4 && !/(^|[.?!]\s+)[Нн]еше есе\?$/u.test(t));
+const CLEAR = (s, grade, t) => s < 7 || s === 13 || grade < 5 || (t.length > 32 && t.split(/\s+/).length > 4 && !/^\d+ →|(^|[.?!]\s+)[Нн]еше есе\?$/u.test(t));
 /** Tasks and pairs that may stand in the test. */
 export function pool({ l, s, course, list, names, m, all }, variant = 1, loose = false) {
   const lang = LANG(s), w = W[lang], calc = COUNT.has(s), tasks = [], pairs = [], seen = new Map();
@@ -103,6 +103,8 @@ export function pool({ l, s, course, list, names, m, all }, variant = 1, loose =
   // In mathematics and physics the questions written for the section are enough by themselves; short lesson exercises («a₅?») stay in the lesson.
   const own = calc ? tasks.filter(t => t.asked) : [];
   // Drills made by a rule are too easy for a test and only near the topic: they stay out wherever enough written questions exist.
+  // Marks go by the task, not the subject: a chemistry problem is worked out, a physics "why" is explained.
+  if (l.grade > 4) for (const t of tasks) if (s === 13) t.calc = !!t.calc && /\d/.test(t.answer); else if ([10, 11, 12, 14].includes(s) && !t.d && !t.named) t.calc = /\d[^;]*[=≈%]|[=≈:]\s*\d|\d\s*(г|л|кг|моль|м³|дара)(?!\p{L})/u.test(t.answer) && /табыңыз|есепте|қанша|неше|массасы|көлемі/iu.test(t.text) && !/неге|түсіндір|салыстырыңыз/iu.test(t.text);
   return { tasks: own.length < 5 ? tasks : own, pairs, bank, w, lang, calc };
 }
 const BASE = { kk: ['Әдебиет теориясы', 'Тіл нормасы'], ru: ['', 'Нормы языка'], en: ['', 'Grammar'] };
