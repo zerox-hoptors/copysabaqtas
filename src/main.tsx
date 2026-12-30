@@ -8,7 +8,8 @@ import { lazy, StrictMode, Suspense, useCallback, useEffect, useState } from 're
 import { createRoot } from 'react-dom/client';
 import { BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
 import { App, call, go, next, useRoute, type Status, type User } from './api';
-import { Avatar, Logo, Note, Spin, Open } from './ui';
+import { loadLang } from './lang';
+import { Avatar, LangSwitch, Logo, Note, Spin, Open } from './ui';
 import { Forgot, Landing, Login, Register } from './pages/Landing';
 import { Dashboard } from './pages/Home';
 import { Arena } from './pages/Games';
@@ -72,10 +73,10 @@ function Root() {
     const body = page === 'lessons' ? <LessonsPage g={id} s={sub} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'books' ? <BooksPage g={id} /> : page === 'letters' ? <LettersPage /> : page === 'journal' ? <JournalPage id={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
     const here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page || 'app';
     const item = (p: string, name: string, I: typeof Home) => <li key={p}><a href={'#/' + p} aria-current={here === p ? 'page' : undefined}><I size={22} /><span>{name}</span></a></li>;
-    view = <div className="shell"><div className="phonebar"><a href="#/app"><Logo /></a><a href="#/profile" aria-label="Профиль"><Avatar name={user.name} photo={user.photo} size={36} /></a></div>
+    view = <div className="shell"><div className="phonebar"><a href="#/app"><Logo /></a><LangSwitch /><a href="#/profile" aria-label="Профиль"><Avatar name={user.name} photo={user.photo} size={36} /></a></div>
       <nav className={open ? 'rail open' : 'rail'} aria-label="Негізгі мәзір"><a href="#/" className="home" aria-label="Sabaq-time"><img src="/icon.svg?v=3" alt="" width="44" height="44" /></a>
         <ul>{NAV.map(([p, name, I]) => item(p, name, I))}{user.role === 'admin' && item('admin', 'Әкімші', ShieldCheck)}</ul>
-        <div className="me"><a href="#/profile" aria-current={here === 'profile' ? 'page' : undefined}><Avatar name={user.name} photo={user.photo} size={38} /><span>Профиль</span></a><button aria-label="Шығу" onClick={async () => { await call('POST', 'logout', {}).catch(() => {}); setUser(null); go('') }}><LogOut size={20} /><span>Шығу</span></button></div></nav>
+        <div className="me"><LangSwitch /><a href="#/profile" aria-current={here === 'profile' ? 'page' : undefined}><Avatar name={user.name} photo={user.photo} size={38} /><span>Профиль</span></a><button aria-label="Шығу" onClick={async () => { await call('POST', 'logout', {}).catch(() => {}); setUser(null); go('') }}><LogOut size={20} /><span>Шығу</span></button></div></nav>
       <main className="work">{status.notice && <NoticeBar n={status.notice} />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
@@ -92,4 +93,4 @@ function clearStatusBar() {
   fit(); addEventListener('resize', fit);
 }
 clearStatusBar();
-createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>);
+loadLang().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>));

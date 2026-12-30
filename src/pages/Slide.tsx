@@ -1,3 +1,5 @@
+/** @jsxImportSource react */
+// A slide is lesson content for the class, so it is not translated with the interface.
 import type { CSSProperties, ReactNode } from 'react';
 import { STAGES, type Slide } from '../../shared/lesson.js';
 import { FACES, FOUR, LEVELS, size, themeOf } from '../slides';

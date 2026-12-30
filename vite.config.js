@@ -1,10 +1,15 @@
 // Search engines and messengers need full addresses. Vercel tells the site's own address during the build; SITE_URL overrides it.
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { pages } from './scripts/pages.mjs';
 
 const host = process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || '', site = host && new URL(/^https?:/.test(host) ? host : 'https://' + host).origin;
 const PAGES = ['', 'privacy.html', 'terms.html', 'refund.html'];
+const runtime = fileURLToPath(new URL('./src/lang/jsx-runtime.ts', import.meta.url));
 export default defineConfig({
+  // Elements are created through src/lang, which shows the interface in the chosen language.
+  esbuild: { jsx: 'automatic', jsxImportSource: '@lang' },
+  resolve: { alias: [{ find: /^@lang(\/jsx(-dev)?-runtime)?$/, replacement: runtime }] },
   plugins: [{
     name: 'site-address',
     transformIndexHtml: () => [
