@@ -22,7 +22,7 @@ export function Clock({ className = '' }: { className?: string }) {
   return <svg className={'clock ' + className} viewBox="-110 -110 220 220" role="img" aria-label={`Қазір сағат ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`}>
     <circle r="106" className="rim" /><circle r="98" className="face" />
     {Array.from({ length: 60 }, (_, i) => <path key={i} transform={`rotate(${i * 6})`} className={i % 5 ? 'min' : 'hour'} d={i % 5 ? 'M0-92v7' : 'M0-92v20'} />)}
-    <path className="hand h" transform={`rotate(${h * 30})`} d="M-5 14L-4-52H4L5 14Z" /><path className="hand m" transform={`rotate(${m * 6})`} d="M-4 16L-3-80H3L4 16Z" /><path className="hand s" transform={`rotate(${s * 6})`} d="M-1.6 24L-1-86H1L1.6 24Z" /><circle r="6.5" className="pin" /></svg>;
+    <path className="hand h" transform={`rotate(${h * 30})`} d="M-5 14L-4-52H4L5 14Z" /><path className="hand m" transform={`rotate(${m * 6})`} d="M-4 16L-3-80H3L4 16Z" /><path className="hand s" transform={`rotate(${(d.getMinutes() * 60 + s) * 6})`} d="M-1.6 24L-1-86H1L1.6 24Z" /><circle r="6.5" className="pin" /></svg>;
 }
 export const rowLink = (r: YearRow) => '#/lesson/' + r.ids[0];
 

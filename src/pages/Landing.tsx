@@ -17,6 +17,7 @@ import { Deck, samplesOf } from './Lessons';
 import { LabStrip } from './Lab';
 import { LABS } from '../../shared/lab/list.js';
 import { Cost, OPENS, Picker } from './Price';
+import { nearby, settled } from '../motion';
 import { Field, LangSwitch, Logo, Note, SubjectsPick, TopBar } from '../ui';
 
 const DEMO = [['day', 'Күн мен түн'], ['heart', 'Жүрек'], ['ohm', 'Ом заңы'], ['dna', 'ДНҚ']] as const;
@@ -24,7 +25,7 @@ const KNOB: Record<string, [string, string, number, number, number, Record<strin
 /** A working experiment, not a picture of one. */
 function Try() {
   const canvas = useRef<HTMLCanvasElement>(null), bench = useRef<Bench | null>(null), [id, setId] = useState<typeof DEMO[number][0]>('day'), [v, setV] = useState(KNOB.day[5]), now = useRef(v), k = KNOB[id];
-  useEffect(() => { let on = true; import('../three/lab').then(m => { if (on && canvas.current) try { bench.current = m.createLab(canvas.current, id, now.current) } catch { /* the words stay */ } }); return () => { on = false; bench.current?.dispose(); bench.current = null } }, [id]);
+  useEffect(() => { let on = true; nearby(canvas.current!).then(settled).then(() => on ? import('../three/lab') : null).then(m => { if (m && on && canvas.current) try { bench.current = m.createLab(canvas.current, id, now.current) } catch { /* the words stay */ } }); return () => { on = false; bench.current?.dispose(); bench.current = null } }, [id]);
   useEffect(() => { now.current = v; bench.current?.set(v) }, [v]);
   return <div className="show"><div className="lview night"><canvas key={id} ref={canvas} aria-label={`${DEMO.find(d => d[0] === id)![1]}: 3D көрініс`} /></div><div className="knob"><label><span>{k[1]}</span><input type="range" min={k[2]} max={k[3]} step={k[4]} value={v[k[0]]} onChange={e => setV({ ...v, [k[0]]: +e.target.value })} /></label><div role="group" aria-label="Тәжірибе">{DEMO.map(([d, n]) => <button key={d} aria-pressed={d === id} onClick={() => { now.current = KNOB[d][5]; setV(KNOB[d][5]); setId(d) }}>{n}</button>)}</div></div></div>;
 }

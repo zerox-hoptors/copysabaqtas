@@ -1,3 +1,4 @@
+import { settled } from '../motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download, FileText, LockKeyhole, Maximize, Plus, RotateCcw, Trash2, X } from 'lucide-react';
 import { CALC, type Read, type Vals } from '../../shared/lab/calc.js';
@@ -45,7 +46,7 @@ const TABS = [['goals', 'Тапсырма'], ['table', 'Өлшеу кестес�
 function Work({ lab, f }: { lab: Lab; f: Full }) {
   const { user, toast } = useApp(), start = useMemo(() => Object.fromEntries(f.slide.map(s => [s[0], isPick(s) ? s[3] : s[5]])) as Vals, [f]), [v, setV] = useState(start), r = useMemo(() => CALC[lab.id](v), [v]), canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), bench = useRef<Bench | null>(null), now = useRef(v), [bad, setBad] = useState(false), [tab, setTab] = useState<typeof TABS[number][0]>('goals'), [done, setDone] = useState<number[]>([]), [rows, setRows] = useState<string[][]>([]), [picked, setPicked] = useState<Record<number, string>>({});
   const quiz = useMemo(() => f.quiz.map(q => ({ q: q[0], right: q[1], options: shuffle(q.slice(1)) })), [f]), film = useMemo(() => filmOfLab(lab.name, lab.ask, f.tell), [f]);
-  useEffect(() => { let on = true; import('../three/lab').then(m => { if (on && canvas.current) bench.current = m.createLab(canvas.current, lab.id, now.current) }).catch(() => { if (on) setBad(true) }); return () => { on = false; bench.current?.dispose(); bench.current = null } }, [lab.id]);
+  useEffect(() => { let on = true; settled().then(() => import('../three/lab')).then(m => { if (on && canvas.current) bench.current = m.createLab(canvas.current, lab.id, now.current) }).catch(() => { if (on) setBad(true) }); return () => { on = false; bench.current?.dispose(); bench.current = null } }, [lab.id]);
   const all = { ...v, ...r }, next = f.goals.findIndex((_, i) => !done.includes(i));
   useEffect(() => { now.current = v; bench.current?.set(v) }, [v]);
   // A task counts when the slider rests at the answer, not when it flies past.

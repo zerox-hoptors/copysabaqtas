@@ -19,6 +19,8 @@ import { Profile } from './pages/Profile';
 import './lessons.css';
 import './lab.css';
 import './site.css';
+import './motion.css';
+import { startMotion } from './motion';
 import { LessonPage, LessonsPage } from './pages/Lessons';
 import { TablePage } from './pages/Table';
 import { YearPage } from './pages/Year';
@@ -93,4 +95,5 @@ function clearStatusBar() {
   fit(); addEventListener('resize', fit);
 }
 clearStatusBar();
+startMotion();
 loadLang().then(() => createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>));

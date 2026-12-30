@@ -1,5 +1,6 @@
 import { SUBJECTS } from '../shared/plan.js';
 import { lang, loadFor } from './lang';
+import { watchRoute } from './motion';
 import { splitSubjects } from '../shared/subjects.js';
 import type { Tariff } from '../shared/price.js';
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
@@ -60,7 +61,7 @@ export const go = (p: string) => { location.hash = '#/' + p };
 export function useRoute() {
   const read = () => location.hash.replace(/^#\/?/, '').split('/');
   const [r, set] = useState(read);
-  useEffect(() => { const f = () => { set(read()); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, []);
+  useEffect(() => watchRoute(set), []);
   return r;
 }
 /** Loads data; `reload` refetches. */
