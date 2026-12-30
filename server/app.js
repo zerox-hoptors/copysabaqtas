@@ -4,6 +4,7 @@ import { quota } from './quota.js';
 import { speech } from './speech.js';
 import { livePupil, liveTeacher } from './live.js';
 import { questPupil, questTeacher } from './quest.js';
+import { homeworkPupil, homeworkTeacher } from './homework.js';
 import { cleanTable } from '../shared/table.js';
 import { joinSubjects } from '../shared/subjects.js';
 import { decide, openGrades, payAdmin, payTeacher } from './pay.js';
@@ -141,7 +142,7 @@ export async function api(req, env, db) {
     ]);
     return json({ ok: true });
   }
-  const visit = { db, method, path, body, token: cut(req.headers.get('x-player'), 60), ip, allow }, pupil = await livePupil(visit) || await questPupil(visit);
+  const visit = { db, method, path, body, q, token: cut(req.headers.get('x-player'), 60), ip, allow }, pupil = await livePupil(visit) || await questPupil(visit) || await homeworkPupil(visit);
   if (pupil) return json(pupil.body, pupil.status);
 
   const ru = await russian({ env, db, method, path, body, user, allow, ip }); if (ru) return json(ru.body, ru.status);
@@ -151,7 +152,7 @@ export async function api(req, env, db) {
   if (!user) return err('Алдымен аккаунтқа кіріңіз.', 401);
   const admin = user.role === 'admin', ai = quota(db, user);
   if (at('GET', 'ai-left')) return json(await ai.left());
-  const live = user.role === 'student' ? null : await liveTeacher({ db, method, path, body, q, user }) || await questTeacher({ db, method, path, body, q, user });
+  const live = user.role === 'student' ? null : await liveTeacher({ db, method, path, body, q, user }) || await questTeacher({ db, method, path, body, q, user }) || await homeworkTeacher({ db, method, path, body, q, user });
   if (live) return json(live.body, live.status);
 
   if (at('POST', 'lesson') && (req.headers.get('accept') || '').includes(LINES)) return flowing(async () => { const r = await lessonsTeacher({ env, db, method, path, body, q, user, allow, ai }); return json(r.body, r.status) });
@@ -224,7 +225,7 @@ export async function api(req, env, db) {
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');
-      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ...[['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
+      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ['DELETE FROM homework_done WHERE work IN (SELECT id FROM homework WHERE owner=?)', id], ...[['homework', 'owner'], ['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
       return json({ ok: true });
     }
     if (at('POST', 'users') || at('PATCH', 'users')) {

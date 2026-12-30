@@ -12,7 +12,7 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_00
 const short = (d: string) => `${d.slice(8)}.${d.slice(5, 7)}`;
 const pct = (n: number, max: number) => Math.round(100 * n / max);
 /** The colours follow the school scale: 85, 65 and 40 per cent. */
-const tone = (p: number) => p >= 85 ? 'g5' : p >= 65 ? 'g4' : p >= 40 ? 'g3' : 'g2';
+export const tone = (p: number) => p >= 85 ? 'g5' : p >= 65 ? 'g4' : p >= 40 ? 'g3' : 'g2';
 const mean = (list: number[]) => list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : null;
 const lines = (s: string) => s.split('\n').map(x => x.replace(/^\s*\d+[.)]\s*/, '').trim()).filter(Boolean);
 
@@ -72,7 +72,7 @@ export function ToJournal({ title, subject, max, source, rows }: { title: string
 }
 const words = (s: string) => s.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
 /** The same name, or the only pupil in the class with this first name or surname. */
-function guess(name: string, pupils: Pupil[]) {
+export function guess(name: string, pupils: Pupil[]) {
   const w = words(name), same = pupils.filter(p => words(p.name).join(' ') === w.join(' ')); if (same.length) return same.length === 1 ? same[0].id : '';
   const near = pupils.filter(p => words(p.name).some(x => x.length > 2 && w.includes(x))); return near.length === 1 ? near[0].id : '';
 }

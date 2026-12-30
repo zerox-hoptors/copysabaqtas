@@ -10,7 +10,7 @@ import './sheet.css';
 import './lab.css';
 import { Component, lazy, StrictMode, Suspense, useCallback, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Award, BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
+import { Award, BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, NotebookPen, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
 import { App, call, go, next, useRoute, type Status, type User } from './api';
 import { loadLang } from './lang';
 import { Avatar, LangSwitch, Logo, Note, Spin, Open } from './ui';
@@ -29,7 +29,7 @@ import { NoticeBar } from './ui';
 const FILES = {
   home: () => import('./pages/Home'), games: () => import('./pages/Games'), live: () => import('./pages/Live'), profile: () => import('./pages/Profile'), lessons: () => import('./pages/Lessons'), table: () => import('./pages/Table'),
   year: () => import('./pages/Year'), books: () => import('./pages/Books'), price: () => import('./pages/Price'), journal: () => import('./pages/Journal'), desk: () => import('./pages/Desk'), labs: () => import('./pages/Lab'),
-  ubt: () => import('./pages/Ubt'), teach: () => import('./pages/Teach'), chat: () => import('./pages/Chat'), quest: () => import('./pages/Quest'), awards: () => import('./pages/Award'), admin: () => import('./pages/Admin'),
+  homework: () => import('./pages/Homework'), ubt: () => import('./pages/Ubt'), teach: () => import('./pages/Teach'), chat: () => import('./pages/Chat'), quest: () => import('./pages/Quest'), awards: () => import('./pages/Award'), admin: () => import('./pages/Admin'),
 };
 /** After an update of the site the old files are gone, so a page that did not come is asked for once more by reading the site anew. */
 const renew = () => { try { if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem('renewed')) < 60_000) return; sessionStorage.setItem('renewed', String(Date.now())); location.reload() } catch { /* private window */ } };
@@ -44,12 +44,13 @@ const Profile = late(FILES.profile, m => m.Profile), LessonsPage = late(FILES.le
 const YearPage = late(FILES.year, m => m.YearPage), BooksPage = late(FILES.books, m => m.BooksPage), PricePage = late(FILES.price, m => m.PricePage), JournalPage = late(FILES.journal, m => m.JournalPage);
 const LettersPage = late(FILES.desk, m => m.LettersPage), LabPage = late(FILES.labs, m => m.LabPage), LabsPage = late(FILES.labs, m => m.LabsPage), UbtPage = late(FILES.ubt, m => m.UbtPage), OlympPage = late(FILES.ubt, m => m.OlympPage);
 const Pult = late(FILES.teach, m => m.Pult), Teach = late(FILES.teach, m => m.Teach), Helper = late(FILES.chat, m => m.Helper), Quest = late(FILES.quest, m => m.QuestHost), QuestJoin = late(FILES.quest, m => m.QuestJoin);
+const HomeworkPage = late(FILES.homework, m => m.HomeworkPage), Solve = late(FILES.homework, m => m.Solve);
 const Awards = late(FILES.awards, m => m.AwardPage), Admin = late(FILES.admin, m => m.Admin);
 /** The file behind an address. It starts coming when a finger or a mouse is on the link, before the click itself. */
-const fileOf = (page: string) => FILES[({ app: 'home', lesson: 'lessons', arena: 'games', join: 'live', q: 'quest', board: 'teach', pult: 'teach', letters: 'desk', lab: 'labs', olymp: 'ubt' } as Record<string, keyof typeof FILES>)[page] ?? page as keyof typeof FILES];
+const fileOf = (page: string) => FILES[({ app: 'home', h: 'homework', lesson: 'lessons', arena: 'games', join: 'live', q: 'quest', board: 'teach', pult: 'teach', letters: 'desk', lab: 'labs', olymp: 'ubt' } as Record<string, keyof typeof FILES>)[page] ?? page as keyof typeof FILES];
 const early = (e: Event) => { const a = (e.target as Element).closest?.('a[href^="#/"]'), f = a && fileOf(a.getAttribute('href')!.slice(2).split('/')[0]); if (f && !here.has(f)) take(f as () => Promise<unknown>).catch(() => {}) };
 for (const name of ['pointerover', 'touchstart', 'focusin']) addEventListener(name, early, { passive: true });
-const NAV = [['app', 'Басты бет', Home], ['table', 'Кестем', CalendarDays], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['books', 'Оқулықтар', LibraryBig], ['journal', 'Журнал', ClipboardList], ['awards', 'Грамота', Award], ['labs', 'Зертхана', FlaskConical], ['games', 'Ойындар', Gamepad2], ['ubt', 'ҰБТ', GraduationCap], ['olymp', 'Олимпиада', Trophy], ['chat', 'ЖИ көмекші', Bot], ['price', 'Жазылым', CreditCard]] as const;
+const NAV = [['app', 'Басты бет', Home], ['table', 'Кестем', CalendarDays], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['books', 'Оқулықтар', LibraryBig], ['homework', 'Үй жұмысы', NotebookPen], ['journal', 'Журнал', ClipboardList], ['awards', 'Грамота', Award], ['labs', 'Зертхана', FlaskConical], ['games', 'Ойындар', Gamepad2], ['ubt', 'ҰБТ', GraduationCap], ['olymp', 'Олимпиада', Trophy], ['chat', 'ЖИ көмекші', Bot], ['price', 'Жазылым', CreditCard]] as const;
 /** The places a teacher opens most, always at the thumb on a phone. */
 const DOCK = [['app', 'Басты', Home], ['lessons', 'Сабақтар', BookOpen], ['year', 'ҚТЖ', Table2], ['games', 'Ойындар', Gamepad2]] as const;
 
@@ -71,16 +72,17 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards'].includes(page);
+  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'h', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards'].includes(page);
   useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page, open2]);
 
-  const pupil = ['join', 'q', 'pult'].includes(page);
+  const pupil = ['join', 'q', 'h', 'pult'].includes(page);
   useEffect(() => { if (user !== undefined) counting(!pupil && user?.role !== 'admin') }, [user, pupil]);
   useEffect(() => { if (page === 'lesson' || page === 'board') saw('lesson'); if (page === 'register') saw('form') }, [page]);
 
   let view;
   if (page === 'join') view = <Join key={id} code={id || ''} />;
   else if (page === 'q') view = <QuestJoin key={id} code={id || ''} />;
+  else if (page === 'h') view = <Solve key={id} code={id || ''} />;
   else if (page === 'arena') view = <Arena open />;
   else if (page === 'pult') view = <Pult key={id} token={id || ''} />;
   else if (user === undefined) view = <Spin />;
@@ -96,7 +98,7 @@ function Root() {
   else if (page === 'quest') view = <Quest key={id} id={id} />;
   else if (page === 'live') view = <Host key={id} id={id} />;
   else {
-    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} t={more} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'awards' ? <Awards /> : page === 'books' ? <BooksPage g={id} /> : page === 'letters' ? <LettersPage /> : page === 'journal' ? <JournalPage id={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
+    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} t={more} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'awards' ? <Awards /> : page === 'books' ? <BooksPage g={id} /> : page === 'letters' ? <LettersPage /> : page === 'homework' ? <HomeworkPage id={id} /> : page === 'journal' ? <JournalPage id={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <Profile key={user.photo + user.name} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
     const here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page || 'app';
     const item = (p: string, name: string, I: typeof Home) => <li key={p}><a href={'#/' + p} aria-current={here === p ? 'page' : undefined}><I size={22} /><span>{name}</span></a></li>;
     view = <div className="shell"><div className="phonebar"><a href="#/app"><Logo /></a><LangSwitch /><a href="#/profile" aria-label="Профиль"><Avatar name={user.name} photo={user.photo} size={36} /></a></div>

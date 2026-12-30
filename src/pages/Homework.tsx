@@ -1,0 +1,123 @@
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import QRCode from 'qrcode';
+import { ArrowLeft, ArrowRight, Check, Copy, Download, Loader2, NotebookPen, QrCode, Send, Trash2, X } from 'lucide-react';
+import { isoOf } from '../../shared/table.js';
+import { call, go, ownSubjects, SUBJECTS, useApp, useLoad } from '../api';
+import { bankSet, shuffle, type GameSet } from '../bank';
+import { dayName } from '../board';
+import { store } from '../games/list';
+import { lang, t } from '../lang';
+import { Turned, useWhole } from '../lang/lesson';
+import { Field, LangSwitch, Logo, Modal, More, Note, Spin, Subjects } from '../ui';
+import { guess, ToJournal, tone } from './Journal';
+import { Gone, pupil, saveTables } from './Live';
+import '../homework.css';
+
+type Work = { id: string; code: string; title: string; subject: string; total: number; ends: number; tries: number; reveal: number; created: number; closed?: boolean; done?: number };
+type Done = { id: string; name: string; best: number; used: number; sent: number };
+type Full = { work: Work; done: Done[]; stats: { q: string; answer: string; why: string; right: number }[] };
+const two = (n: number) => String(n).padStart(2, '0');
+const hour = (ms: number) => { const d = new Date(ms); return `${two(d.getHours())}:${two(d.getMinutes())}` };
+/** The value of a date and time field in the clock of this device. */
+const field = (ms: number) => `${isoOf(new Date(ms))}T${hour(ms)}`;
+const evening = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(21, 0, 0, 0); return d.getTime() };
+const When = ({ at }: { at: number }) => <span className="nb">{dayName(isoOf(new Date(at)))}, {hour(at)}</span>;
+const linkOf = (code: string) => `${location.origin}/#/h/${code}`;
+const pct = (n: number, all: number) => Math.round(100 * n / Math.max(1, all));
+
+// ---------- The teacher ----------
+function EndsField({ value, set }: { value: number; set: (n: number) => void }) {
+  return <Field label="Қашанға дейін"><input type="datetime-local" required value={value ? field(value) : ''} onChange={e => set(new Date(e.target.value).getTime() || 0)} /><span className="chips hwchips" role="group" aria-label="Жылдам таңдау">{([[1, 'Ертең'], [3, '3 күн'], [7, '1 апта']] as const).map(([n, name]) => <button type="button" key={n} className="chip" aria-pressed={value === evening(n)} onClick={() => set(evening(n))}>{name}</button>)}</span></Field>;
+}
+export function HomeworkButton({ set, className = 'btn', text = 'Үйге беру' }: { set: () => GameSet; className?: string; text?: string }) {
+  const [s, setS] = useState<GameSet | null>(null);
+  return <><button className={className} onClick={() => setS(set())}><NotebookPen size={18} />{text}</button>{s && <Give set={s} close={() => setS(null)} />}</>;
+}
+function Give({ set, close }: { set: GameSet; close: () => void }) {
+  const { user } = useApp(), all = set.questions.length, [f, setF] = useState({ title: set.title, ends: evening(1), tries: 1, reveal: false, n: Math.min(all, 40) }), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const send = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setError('');
+    const some = f.n < all ? shuffle(set.questions).slice(0, f.n) : set.questions;
+    try { go('homework/' + (await call<{ id: string }>('POST', 'homework', { ...f, subject: set.subject, questions: some })).id) } catch (x) { setError((x as Error).message); setBusy(false) }
+  };
+  return <Modal title="Үйге тест беру" close={close}>{!user ? <><p>Үй жұмысын мұғалім өз аккаунтынан береді, ол тегін.</p><a className="btn" href="#/login">Кіру</a></>
+    : all < 2 ? <p>Бұл жинақта сұрақ аз. Кемінде 2 толық сұрақ қосыңыз.</p>
+      : <form className="form one" onSubmit={send}><p>Сілтеме шығады. Оны сынып чатына жібересіз, оқушы аккаунтсыз ашып, үйден орындайды. Балы өзі есептеледі.</p>
+        <Field label="Атауы"><input required maxLength={200} value={f.title} onChange={e => setF({ ...f, title: e.target.value })} /></Field><EndsField value={f.ends} set={ends => setF({ ...f, ends })} />
+        <div className="jtwo"><Field label="Сұрақ саны"><select value={f.n} onChange={e => setF({ ...f, n: +e.target.value })}>{[...new Set([5, 10, 15, 20, 30, Math.min(all, 40)])].filter(n => n <= all).sort((a, b) => a - b).map(n => <option key={n} value={n}>{n}</option>)}</select></Field><Field label="Неше рет тапсыруға болады"><select value={f.tries} onChange={e => setF({ ...f, tries: +e.target.value })}>{[1, 2, 3].map(n => <option key={n} value={n}>{`${n} рет`}</option>)}</select></Field></div>
+        <Field label="Дұрыс жауабы қашан көрінеді"><select value={f.reveal ? 1 : 0} onChange={e => setF({ ...f, reveal: e.target.value === '1' })}><option value={0}>Мерзімі біткен соң</option><option value={1}>Тапсырып болған соң бірден</option></select></Field>
+        {error && <Note bad>{error}</Note>}<div className="row"><button className="btn gold" disabled={busy}>{busy ? <Loader2 className="turn" size={18} /> : <Send size={18} />}Сілтеме алу</button></div></form>}</Modal>;
+}
+export function HomeworkPage({ id }: { id?: string }) { return id ? <Results key={id} id={id} /> : <Works /> }
+function Works() {
+  const { user } = useApp(), { data, error } = useLoad<{ works: Work[] }>('homeworks'), [subject, setSubject] = useState(ownSubjects(user)[0] || SUBJECTS[0]);
+  const own = useMemo(() => { const { questions, pairs } = bankSet(subject); return { questions, terms: pairs } }, [subject]), { d, r } = useWhole('bank', subject, own);
+  return <><h1>Үй жұмысы</h1><p className="sub">Тестті сілтемемен жібересіз. Оқушы телефоннан, аккаунтсыз орындайды, балы осында өзі түседі.</p>
+    <div className="hwstart"><section><h2>Сабақ тақырыбынан</h2><p>Сабақты ашып, «Тест пен ойын» бөлімінен «Үйге беру» батырмасын басыңыз.</p><a className="btn gold" href="#/lessons">Сабақты таңдау</a></section>
+      <section><h2>Пәннің жалпы сұрақтарынан</h2><Field label="Пән"><Subjects value={subject} set={setSubject} /></Field>{r.wait ? <Turned r={r} /> : <HomeworkButton className="btn" set={() => ({ title: t ? t(subject) : subject, subject, questions: (d || own).questions, pairs: [] })} />}</section></div>
+    {error ? <Note bad>{error}</Note> : !data ? <Spin /> : data.works.length > 0 && <><div className="head"><h2>Берілген жұмыстар</h2></div><More list={data.works} n={12}>{part => <ul className="rows">{part.map(h => { const over = Date.now() > h.ends; return <li key={h.id}><a href={'#/homework/' + h.id}><b className={'tag ' + (over ? '' : 'g')}>{over ? 'Аяқталды' : 'Ашық'}</b><span className="t">{h.title}</span><small><span className="nb">{`${h.done} оқушы тапсырды`}</span> <When at={h.ends} /></small></a></li> })}</ul>}</More></>}</>;
+}
+function Share({ work }: { work: Work }) {
+  const { toast } = useApp(), url = linkOf(work.code), [qr, setQr] = useState(''), d = `${dayName(isoOf(new Date(work.ends)))}, ${hour(work.ends)}`;
+  const text = lang === 'ru' ? `Домашнее задание: ${work.title}\nСдать до: ${t ? t(dayName(isoOf(new Date(work.ends)))) : ''}, ${hour(work.ends)}\n${url}` : `Үй жұмысы: ${work.title}\nМерзімі: ${d}\n${url}`;
+  return <section className="hwshare"><h2>Оқушыларға жіберіңіз</h2><div className="refcopy"><input readOnly value={url} aria-label="Үй жұмысының сілтемесі" onFocus={e => e.target.select()} /><button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Сілтеме көшірілді'), () => toast('Қолмен белгілеп көшіріңіз.', true))}><Copy size={18} />Көшіру</button></div>
+    <div className="row"><a className="btn wa" target="_blank" rel="noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(text)}><Send size={18} />WhatsApp-қа жіберу</a><button className="btn glass" onClick={() => QRCode.toDataURL(url, { width: 640, margin: 1 }).then(setQr)}><QrCode size={18} />QR көрсету</button></div>
+    {qr && <Modal title="Телефон камерасымен ашыңыз" close={() => setQr('')}><img className="hwqr" src={qr} alt="Үй жұмысының QR коды" width="640" height="640" /></Modal>}</section>;
+}
+function Results({ id }: { id: string }) {
+  const { toast } = useApp(), { data, error, reload } = useLoad<Full>('homework?id=' + encodeURIComponent(id)), [ends, setEnds] = useState(0), [busy, setBusy] = useState(false);
+  // While the page is open, new works appear by themselves.
+  useEffect(() => { const f = () => { if (!document.hidden) reload() }, k = setInterval(f, 30_000); document.addEventListener('visibilitychange', f); return () => { clearInterval(k); document.removeEventListener('visibilitychange', f) } }, []);
+  if (error && !data) return <Note bad>{error}</Note>; if (!data) return <Spin />;
+  const { work: w, done, stats } = data, sent = done.filter(d => d.used), begun = done.filter(d => !d.used), over = Date.now() > w.ends, mean = sent.length ? pct(sent.reduce((s, d) => s + d.best, 0), sent.length * w.total) : 0, hard = stats.map((s, i) => ({ ...s, i, p: pct(s.right, sent.length) })).sort((a, b) => a.p - b.p);
+  const run = async (f: () => Promise<unknown>, then = reload) => { setBusy(true); try { await f(); setEnds(0); then() } catch (e) { toast((e as Error).message, true) } setBusy(false) };
+  const excel = () => saveTables(w.title, [['Оқушылар', [8, 30, 14, 14, 10, 14], [['Орны', 'Аты', 'Дұрыс жауап', 'Сұрақ саны', 'Пайызы', 'Неше рет'], ...sent.map((d, i) => [i + 1, d.name, d.best, w.total, pct(d.best, w.total), d.used])]], ['Сұрақтар', [70, 34, 16, 10], [['Сұрақ', 'Дұрыс жауабы', 'Дұрысы', 'Пайызы'], ...stats.map(s => [s.q, s.answer, s.right, pct(s.right, sent.length)])]]]).catch(e => toast((e as Error).message, true));
+  return <><a className="back" href="#/homework">Барлық үй жұмысы</a><h1>{w.title}</h1><p className="sub">{`${w.total} сұрақ.`} {over ? 'Мерзімі бітті:' : 'Мерзімі:'} <When at={w.ends} /></p>
+    {!over && <Share work={w} />}
+    <dl className="stats hwstats"><div><dd>{sent.length}</dd><dt>тапсырды</dt></div><div><dd>{begun.length}</dd><dt>бастап, жібермеді</dt></div><div><dd>{sent.length ? mean + '%' : '–'}</dd><dt>орташа нәтиже</dt></div></dl>
+    {!done.length ? <p className="empty">Әзірге ешкім ашқан жоқ. Нәтиже осында өзі шығады.</p> : <>
+      <div className="row tools"><ToJournal title={w.title} subject={w.subject} max={w.total} source={w.id} rows={sent.map(d => ({ name: d.name, points: d.best }))} /><button className="btn plain" disabled={!sent.length} onClick={excel}><Download size={18} />Excel-ге жүктеу</button></div>
+      <ol className="hwlist">{[...sent, ...begun].map(d => <li key={d.id}><b>{d.name}</b>{d.used ? <><span className={tone(pct(d.best, w.total))}>{d.best} / {w.total}</span><small><When at={d.sent} />{d.used > 1 && <>{`, ${d.used} рет тапсырды`}</>}</small></> : <><span className="gone">–</span><small>Бастады, әлі жіберген жоқ</small></>}<button className="icon" disabled={busy} aria-label={`Өшіру: ${d.name}`} onClick={() => { if (confirm(`${d.name}: нәтижесі өшірілсін бе? Содан кейін қайта тапсыра алады.`)) void run(() => call('DELETE', 'homework-done', { id, pupil: d.id })) }}><X size={18} /></button></li>)}</ol>
+      <Missing done={done} />
+      {sent.length > 0 && <><h2>Қай сұрақ қиын болды</h2><ol className="hwhard">{hard.map(s => <li key={s.i}><span className={tone(s.p)}>{s.p}%</span><div><b>{s.q}</b><small>{`Дұрысы: ${s.answer}`}{s.why && <>. {s.why}</>}</small></div></li>)}</ol></>}</>}
+    <div className="row foot"><button className="btn plain" onClick={() => setEnds(evening(1))}>{over ? 'Қайта ашу' : 'Мерзімін өзгерту'}</button>{!over && <button className="btn plain" disabled={busy} onClick={() => { if (confirm('Жұмыс қазір жабылсын ба? Оқушылар бұдан кейін жібере алмайды.')) void run(() => call('POST', 'homework-ends', { id, stop: true })) }}>Қазір жабу</button>}<button className="btn plain" disabled={busy} onClick={() => { if (confirm('Үй жұмысы мен оқушылардың нәтижесі өшірілсін бе?')) void run(() => call('DELETE', 'homework', { id }), () => go('homework')) }}><Trash2 size={18} />Өшіру</button></div>
+    {ends > 0 && <Modal title="Жаңа мерзім" close={() => setEnds(0)}><form className="form one" onSubmit={e => { e.preventDefault(); void run(() => call('POST', 'homework-ends', { id, ends })) }}><EndsField value={ends} set={setEnds} /><div className="row"><button className="btn" disabled={busy}>Сақтау</button></div></form></Modal>}</>;
+}
+/** Compares the results with a class of the register. */
+function Missing({ done }: { done: Done[] }) {
+  const { data } = useLoad<{ classes: { id: string; name: string; pupils: { id: string; name: string }[] }[] }>('classes'), [cid, setCid] = useState(''), c = data?.classes.find(x => x.id === cid);
+  if (!data?.classes.some(x => x.pupils.length)) return null;
+  const here = new Set(c ? done.filter(d => d.used).map(d => guess(d.name, c.pupils)) : []), gone = c?.pupils.filter(p => !here.has(p.id)) || [];
+  return <section className="hwmiss"><Field label="Кім тапсырмады? Сыныпты таңдаңыз"><select value={cid} onChange={e => setCid(e.target.value)}><option value="">Таңдаңыз</option>{data.classes.filter(x => x.pupils.length).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>{c && (gone.length ? <><p><b>{`${gone.length} оқушы тапсырмаған не атын басқаша жазған:`}</b></p><p>{gone.map(p => p.name).join(', ')}</p></> : <p><b>Сыныптың бәрі тапсырды.</b></p>)}</section>;
+}
+
+// ---------- The pupil at home ----------
+type Head = { title: string; subject: string; total: number; ends: number; tries: number; closed: boolean; name?: string; right?: number; left?: number; sent?: boolean; now?: number; questions?: { q: string; options: string[] }[]; review?: { q: string; options: string[]; answer: number; why: string; choice: number | null }[] };
+/** Everybody gets an order of their own, the same one every time the page is opened. */
+function orderOf(n: number, seed: string) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { h = Math.imul(h ^ h >>> 15, 2246822507) + 0x6d2b79f5 | 0; const j = (h >>> 0) % (i + 1); [a[i], a[j]] = [a[j], a[i]] } return a }
+export function Solve({ code }: { code: string }) {
+  const key = 'hw-' + code, [token, setToken] = useState(() => store.get(key) || ''), [h, setH] = useState<Head | null>(null), [error, setError] = useState(''), [name, setName] = useState(''), [busy, setBusy] = useState(false), [again, setAgain] = useState(false);
+  const load = async (k = token) => { setError(''); try { setH(await pupil<Head>('GET', 'hw-open?code=' + encodeURIComponent(code), k)); return true } catch (e) { setError(e instanceof Gone || !(e as Error).name.match(/Timeout|Type/) ? (e as Error).message : 'Интернет байланысы жоқ. Қосылымды тексеріңіз.'); return false } };
+  useEffect(() => { void load() }, []);
+  const start = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(''); try { const r = await call<{ token: string }>('POST', 'hw-start', { code, name }); store.set(key, r.token); setToken(r.token); await load(r.token) } catch (x) { setError((x as Error).message) } setBusy(false) };
+  const shell = (body: ReactNode) => <div className="hw"><header><Logo /><LangSwitch /></header><main>{body}</main></div>;
+  if (!h) return shell(error ? <><Note bad>{error}</Note><button className="btn" onClick={() => void load()}>Қайталау</button></> : <Spin />);
+  const top = <div className="hwtop"><p>Үй жұмысы</p><h1>{h.title}</h1></div>;
+  if (!h.name) return shell(<>{top}{h.closed ? <Note>Бұл жұмыстың мерзімі бітті. Мұғаліміңізге айтыңыз.</Note> : <form className="hwcard" onSubmit={start}><p>{`${h.total} сұрақ.`} Мерзімі: <When at={h.ends} />. {h.tries > 1 ? `${h.tries} рет тапсыруға болады, ең жақсы нәтиже есептеледі.` : 'Бір-ақ рет тапсырасыз.'}</p><Field label="Атыңыз бен тегіңіз"><input required autoFocus minLength={2} maxLength={40} autoComplete="off" placeholder="Мысалы: Аружан С." value={name} onChange={e => setName(e.target.value)} /></Field>{error && <Note bad>{error}</Note>}<button className="btn gold big" disabled={busy || name.trim().length < 2}>{busy && <Loader2 className="turn" size={20} />}Бастау</button></form>}</>);
+  if (h.questions && (!h.sent || again)) return shell(<Paper key={h.left} h={h} token={token} code={code} done={x => { store.set(key + '-a', ''); setAgain(false); setH(x) }} />);
+  const best = h.right || 0, p = pct(best, h.total);
+  return shell(<>{top}{!h.sent ? <Note>{`${h.name}, жұмысыңыз жіберілмей қалды, мерзімі бітті. Мұғаліміңізге айтыңыз.`}</Note> : <section className="hwcard hwdone"><Check size={46} /><h2>{`${h.name}, жұмысыңыз жіберілді`}</h2><b className={tone(p)}>{best} / {h.total}</b>{h.now !== undefined && h.now < best && <p>{`Бұл жолы ${h.now}. Ең жақсы нәтижеңіз есептеледі.`}</p>}
+    {h.left ? <><p>{`Тағы ${h.left} рет тапсыра аласыз.`}</p><button className="btn gold big" disabled={busy} onClick={async () => { setBusy(true); if (await load()) setAgain(true); setBusy(false) }}>Қайта орындау</button></> : !h.review && <p>Дұрыс жауаптары мерзімі біткен соң осы сілтемеде ашылады.</p>}{error && <Note bad>{error}</Note>}</section>}
+    {h.review && <ol className="hwreview">{h.review.map((x, i) => <li key={i} className={x.choice === x.answer ? 'ok' : 'no'}><h3>{x.q}</h3><p>{x.choice === x.answer ? <Check size={18} /> : <X size={18} />}<span>{x.choice === null ? 'Жауап берілмеді' : x.options[x.choice]}</span></p>{x.choice !== x.answer && <p><b>{`Дұрысы: ${x.options[x.answer]}`}</b></p>}{x.why && <small>{x.why}</small>}</li>)}</ol>}</>);
+}
+function Paper({ h, token, code, done }: { h: Head; token: string; code: string; done: (h: Head) => void }) {
+  const list = h.questions!, turn = h.tries - h.left!, key = `hw-${code}-a`, order = useMemo(() => orderOf(list.length, token + turn), []), [n, setN] = useState(0), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  // Kept on the phone, so a closed page or a dead battery does not lose the work.
+  const [mine, setMine] = useState<(number | null)[]>(() => { try { const x = JSON.parse(store.get(key) || ''); if (x.turn === turn && x.a.length === list.length) return x.a } catch { /* nothing kept */ } return list.map(() => null) });
+  const i = order[n], x = list[i], opts = useMemo(() => orderOf(x.options.length, token + turn + i), [i]), left = mine.filter(a => a === null).length;
+  const pick = (o: number) => { const a = mine.map((v, k) => k === i ? o : v); setMine(a); store.set(key, JSON.stringify({ turn, a })) };
+  const send = async () => { if (left && !confirm(`${left} сұраққа жауап берілмеді. Сонда да жіберілсін бе?`)) return; setBusy(true); setError(''); try { done({ ...h, sent: true, questions: undefined, ...await pupil<Partial<Head>>('POST', 'hw-send', token, { turn, answers: mine }) }) } catch (e) { setError(e instanceof Gone || !(e as Error).name.match(/Timeout|Type/) ? (e as Error).message : 'Жіберілмеді: интернет байланысы жоқ. Жауаптарыңыз сақтаулы, қайта басыңыз.'); setBusy(false) } };
+  return <div className="hwpaper"><div className="hwdots" role="group" aria-label="Сұрақтар">{order.map((q, k) => <button key={k} className={mine[q] !== null ? 'full' : ''} aria-current={k === n ? 'step' : undefined} aria-label={`${k + 1}-сұрақ`} onClick={() => setN(k)}>{k + 1}</button>)}</div>
+    <h1>{x.q}</h1><div className="hwopts" role="radiogroup" aria-label="Жауаптар">{opts.map((o, k) => <button key={o} role="radio" aria-checked={mine[i] === o} onClick={() => pick(o)}><b>{'ABCD'[k]}</b><span>{x.options[o]}</span></button>)}</div>
+    {error && <Note bad>{error}</Note>}<div className="hwnav"><button className="btn plain" disabled={!n} onClick={() => setN(n - 1)}><ArrowLeft size={18} />Артқа</button>{n < list.length - 1 ? <button className="btn" onClick={() => setN(n + 1)}>Келесі<ArrowRight size={18} /></button> : <button className="btn gold" disabled={busy} onClick={send}>{busy ? <Loader2 className="turn" size={18} /> : <Send size={18} />}Жіберу</button>}</div></div>;
+}
