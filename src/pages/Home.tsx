@@ -7,6 +7,7 @@ import { Clock, DAYS, dayName, rowLink, SHORT, termLine, useNow, WeekBoard } fro
 import { ART3D, MODES } from '../games/list';
 import { title, usePlans, useTable } from '../plans';
 import { Note, Spin } from '../ui';
+import { TermStrip } from './Term';
 
 const TOOLS = [['Дайын сабақтар', '1–11-сынып, ҚМЖ-сымен', 'lessons', art('plan')], ['ҚТЖ', 'Жылдық жоспар күндерімен', 'year', art('globe')], ['Оқулықтар', 'Министрлік бекіткен тізім', 'books', art('books')], ['Грамота', 'Есімін жазсаңыз, дайын болады', 'awards', art('award')], ['3D зертхана', 'Қолмен істелетін тәжірибе', 'labs', art('phys')], ['Ойындар', `${MODES.length} ойын, тірі жарыс, 3D квест`, 'games', ART3D.race], ['ҰБТ сынағы', 'Толық нұсқа және талдау', 'ubt', art('exam')], ['Олимпиада', 'Деңгейлік жинақтар', 'olymp', art('test')], ['ЖИ көмекші', 'Дәптер тексеру, БЖБ талдауы', 'chat', art('robot')]];
 
@@ -27,5 +28,6 @@ export function Dashboard() {
   return <><div className="hello"><Clock /><div><h1>Сәлеметсіз бе, {user!.name}!</h1><p>{DAYS[weekday(today)]}, {dayName(today)}. <span className="nb">{termLine(today, table?.terms || undefined)}</span></p></div></div>
     {!status.ai && <Note>ЖИ әлі қосылмаған, сондықтан жаңа сабақ дайындалмайды. {user!.role === 'admin' ? 'Серверге GEMINI_API_KEY не OPENAI_API_KEY енгізіңіз.' : 'Әкімшіге хабарласыңыз.'}</Note>}
     {error ? <Note bad>{error}</Note> : !table ? <Spin /> : table.slots.length ? <Day table={table} /> : <div className="setup1"><div><h2>Кестеңізді бір рет енгізіңіз</h2><p>Содан кейін күн сайын қай сыныпқа қай тақырып өтетіні осы жерде дайын тұрады. Тақырып пен оқу мақсаты ресми бағдарламадан алынады.</p><a className="btn gold big" href="#/table"><CalendarPlus size={20} />Кесте құру</a></div><WeekBoard /></div>}
+    {(table || error) && <TermStrip terms={table?.terms || undefined} />}
     <h2 className="h">Бөлімдер</h2><ul className="tools8">{TOOLS.map(([n, about, to, pic]) => <li key={to}><a href={'#/' + to}><img src={pic} alt="" width="800" height="600" /><b>{n}</b><span>{about}</span></a></li>)}</ul></>;
 }

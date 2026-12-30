@@ -16,6 +16,7 @@ import { Clock, dayName, DAYS, termLine, WeekBoard } from '../board';
 import { isoOf, weekday } from '../../shared/table.js';
 import { Deck, samplesOf } from './Deck';
 import { LabStrip } from './LabStrip';
+import { TermStrip } from './Term';
 import { LABS } from '../../shared/lab/list.js';
 import { Cost, OPENS, Picker } from './Price';
 import { nearby, settled } from '../motion';
@@ -35,7 +36,7 @@ export function Landing() {
   return <div className="landing"><TopBar />
     <section className="hero"><div className="band"><div className="lead"><Clock /><h1>Сабағыңыз уақытында дайын</h1><p>1–11-сынып, {SUBJECTS.length} пән. ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация мен ойын ресми оқу бағдарламасының тақырыбымен шығады.</p><div className="row"><a className="btn gold big" href="#/lessons">Тегін сабақты ашу</a><a className="btn dark big" href="#price" onClick={jump}>Бағасын көру</a></div></div>
       <div className="now"><p><b>{DAYS[weekday(today)]}, {dayName(today)}</b>{termLine(today)}</p><WeekBoard /></div></div></section>
-    <Papers /><Peek /><Pro /><Steps />
+    <TermStrip /><Papers /><Peek /><Pro /><Steps />
     <section id="play" className="play"><div className="band"><h2>{MODES.length} ойын, {COUNT3D}-і 3D</h2><p>Әр дайын сабақтың сұрақтары бірден ойынға айналады. Әр пәннің жалпы сұрақтарымен аккаунтсыз да ойнайсыз, ойынды интернетсіз ашылатын HTML файл қылып жүктейсіз.</p>
       <div className="shots">{SHOW.map(m => <a key={m.id} href={`#/arena/${m.id}`}><img src={ART3D[m.id]} alt="" loading="lazy" width="800" height="500" /><b>{m.name}</b><span>{m.text}</span></a>)}</div>
       <Modes pick={id => go('arena/' + id)} /></div></section>
