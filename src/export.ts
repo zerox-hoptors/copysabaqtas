@@ -42,7 +42,7 @@ export const isPlan = (b: Block[]) => b[0]?.t === 'h' && b[0].text === 'Қысқ
 /** A test has room for answers; it is printed upright, the way it is handed out. */
 export const isExam = (b: Block[]) => b.some(x => x.t === 'lines' || x.t === 'box');
 export const isWide = (b: Block[]) => !isPlan(b) && !isExam(b) && b.some(x => x.t === 'table' && x.rows[0].length >= 5);
-export const widths = (n: number, plan = false, last = '', exam = false) => exam && n === 5 ? [14, 35, 20, 20, 11] : exam && n === 4 ? [28, 14, 47, 11] : plan ? n === 5 ? [16, 27, 24, 19, 14] : n === 2 ? /^(Балл|Иә)/.test(last) ? [80, 20] : [45, 55] : n === 3 ? /балым/.test(last) ? [40, 30, 30] : [24, 40, 36] : Array(n).fill(100 / n) : n === 2 ? [30, 70] : n === 5 ? [14, 30, 24, 18, 14] : n === 7 ? [5, 17, 22, 23, 9, 12, 12] : Array(n).fill(100 / n);
+export const widths = (n: number, plan = false, last = '', exam = false) => exam && n === 6 ? [15, 20, 21, 20, 15, 9] : exam && n === 5 ? [14, 35, 20, 20, 11] : exam && n === 4 ? [28, 14, 47, 11] : plan ? n === 5 ? [16, 27, 24, 19, 14] : n === 2 ? /^(Балл|Иә)/.test(last) ? [80, 20] : [45, 55] : n === 3 ? /балым/.test(last) ? [40, 30, 30] : [24, 40, 36] : Array(n).fill(100 / n) : n === 2 ? [30, 70] : n === 5 ? [14, 30, 24, 18, 14] : n === 7 ? [5, 17, 22, 23, 9, 12, 12] : Array(n).fill(100 / n);
 export const fileName = (s: string) => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 90) || 'Sabaq-time';
 
 export function save(blob: Blob, name: string) {

@@ -31,7 +31,7 @@ export function SubjectsPick({ value, set, label = 'Пәндеріңіз' }: { v
   return <div className="field"><span>{label}</span><details className="subpick"><summary>{own.length ? own.join(', ') : 'Таңдаңыз, 4 пәнге дейін'}</summary><div role="group" aria-label={label}>{names.map(s => { const on = own.includes(s); return <button key={s} type="button" aria-pressed={on} disabled={full && !on} onClick={() => set((on ? own.filter(x => x !== s) : [...own, s]).join(', '))}>{s}</button> })}</div>
     <p aria-live="polite">{full ? `${MAX_SUBJECTS} пән таңдалды. Басқасын қосу үшін біреуін алып тастаңыз.` : `${own.length}/${MAX_SUBJECTS} пән таңдалды`}</p></details></div>;
 }
-export const Grades = ({ value, set }: { value: number; set: (n: number) => void }) => <select value={value} onChange={e => set(+e.target.value)}>{Array.from({ length: 11 }, (_, i) => <option key={i} value={i + 1}>{i + 1}-сынып</option>)}</select>;
+export const Grades = ({ value, set, from = 1 }: { value: number; set: (n: number) => void; from?: number }) => <select value={value} onChange={e => set(+e.target.value)}>{Array.from({ length: 12 - from }, (_, i) => <option key={i} value={i + from}>{i + from}-сынып</option>)}</select>;
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal() }, []);

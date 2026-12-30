@@ -3,12 +3,12 @@ import { AIError, structured } from './ai.js';
 import { cut, shuffle } from './live.js';
 import { countMarks } from '../shared/marks.js';
 
-const PHOTO = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
+export const PHOTO = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/;
 /** For a teacher who uses the site in Russian. */
 const RU = '\nМАҢЫЗДЫ: мұғалім орысша оқиды. Жоғарыда қазақша деп тұрса да, өз сөзіңнің бәрін ОРЫС тілінде жаз; JSON кілттері өзгермейді. Тіл пәнінің мысалдары мен оқушының өз сөзі сол тілінде қалсын.';
-const line = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+export const line = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 const lines = (v, max, n) => (Array.isArray(v) ? v : []).map(x => line(x, n)).filter(Boolean).slice(0, max);
-const int = (v, a, b) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : a };
+export const int = (v, a, b) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : a };
 
 /** What the teacher sent, or the words about what is missing. */
 export function readCheck(b) {

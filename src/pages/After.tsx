@@ -16,7 +16,7 @@ function Now() {
   return <p className={'aileft' + (data.left ? '' : ' none')} role="status">{data.left ? <>ЖИ: <b>{data.left}</b> рет қалды. 5 сағатта {data.times} рет.</> : <>ЖИ шегі бітті, <b>{data.minutes} минуттан</b> кейін ашылады.</>}</p>;
 }
 const AI_OFF = 'ЖИ кілті қосылмаған, сондықтан бұл бөлім әзірге істемейді.';
-const Files = ({ md, name }: { md: string; name: string }) => { const { toast } = useApp(); return <div className="row tools"><button className="btn" onClick={() => saveDocx(md, name).catch(() => toast('Файл жасалмады. Қайталап көріңіз.', true))}><Download size={18} />Word жүктеу</button><button className="btn plain" onClick={() => { if (!printDoc(md, name)) toast('Браузер жаңа терезені бөгеді. Рұқсат беріп, қайталаңыз.', true) }}><Printer size={18} />Басып шығару</button></div> };
+export const Files = ({ md, name }: { md: string; name: string }) => { const { toast } = useApp(); return <div className="row tools"><button className="btn" onClick={() => saveDocx(md, name).catch(() => toast('Файл жасалмады. Қайталап көріңіз.', true))}><Download size={18} />Word жүктеу</button><button className="btn plain" onClick={() => { if (!printDoc(md, name)) toast('Браузер жаңа терезені бөгеді. Рұқсат беріп, қайталаңыз.', true) }}><Printer size={18} />Басып шығару</button></div> };
 
 type Item = { q: string; wrote: string; right: string; note: string; max: number; points: number };
 type Checked = { readable: boolean; items: Item[]; max: number; total: number; good: string; next: string };

@@ -43,7 +43,7 @@ export function normalizeLesson(raw,total=45){
  return{section:str(raw.section,300),goals:list(raw.goals),values:str(raw.values,600),stages:stages.map((s,i)=>({name:str(s.name,200),minutes:minutes[i],teacher:str(s.teacher),student:str(s.student),assessment:str(s.assessment),resources:str(s.resources)}))};
 }
 export function normalizeAssessment(raw,total){
- const tasks=(Array.isArray(raw?.tasks)?raw.tasks:[]).filter(t=>t&&str(t.text)).slice(0,12).map(t=>({text:str(t.text),type:str(t.type,120),objective:str(t.objective,500),criterion:str(t.criterion,500),level:str(t.level,120),answer:str(t.answer),descriptors:(Array.isArray(t.descriptors)?t.descriptors:[]).filter(d=>d&&str(d.text)).map(d=>({text:str(d.text,500),points:d.points}))})).filter(t=>t.descriptors.length&&t.answer);
+ const tasks=(Array.isArray(raw?.tasks)?raw.tasks:[]).filter(t=>t&&str(t.text)).slice(0,12).map(t=>({text:str(t.text),type:str(t.type,120),objective:str(t.objective,500),criterion:str(t.criterion,500),level:str(t.level,120),answer:str(t.answer),...(t.topic!==undefined&&{topic:Number(t.topic),basis:str(t.basis,300)}),descriptors:(Array.isArray(t.descriptors)?t.descriptors:[]).filter(d=>d&&str(d.text)).map(d=>({text:str(d.text,500),points:d.points}))})).filter(t=>t.descriptors.length&&t.answer);
  if(tasks.length<2)throw Error('Тапсырмалар толық емес');
  const flat=tasks.flatMap(t=>t.descriptors),fit=fitSum(flat.map(d=>d.points),total);
  if(!fit)throw Error('Дескриптор саны балдан көп');
@@ -70,9 +70,11 @@ export function renderAssessment(p,o){
  const t=T[o.lang]||T.kk,max=o.points,uniq=a=>[...new Set(a.filter(Boolean))];
  // Only the objectives that the tasks really test, when they are quoted from the given list.
  const tested=p.objectives.filter(x=>o.objective&&o.objective.split('\n').includes(x)),objectives=tested.length?tested:o.objective?[o.objective]:p.objectives.length?p.objectives:[t.unset];
+ // Tasks made from a textbook name the topic of the book they belong to.
+ const byTopic=p.tasks.every(x=>x.topic);
  const note=o.variant?`${{ru:'Вариант',en:'Variant'}[o.lang]||'Нұсқа'}: ${o.variant}`:'',head=o.pupil?['# '+kindLabel(o.kind,o.lang),'',[o.subject,`${t.grade}: ${o.grade}`,o.quarter&&`${t.quarter}: ${o.quarter}`,note].filter(Boolean).join('. '),'',t.name,'']:null;
  const out=head||['# '+kindLabel(o.kind,o.lang),'',passport([[t.subject,o.subject],[t.grade,o.grade],...(o.quarter?[[t.quarter,o.quarter]]:[]),[t.section,o.section||p.section||'______________________'],[t.theme,o.topic],[t.obj,objectives],[t.criteria,uniq(p.tasks.map(x=>x.criterion))],[t.levels,uniq(p.tasks.map(x=>x.level)).join('; ')],[t.time,LIMITS[o.kind].time+' '+t.min],[t.max,max]]),
- '','## '+t.spec,'',table([t.num,t.obj,t.levels,t.type,t.points],p.tasks.map((x,i)=>[i+1,(tested.length?x.objective:o.objective||x.objective)||t.unset,x.level,x.type,x.points])),
+ '','## '+t.spec,'',table([t.num,...(byTopic?[t.theme]:[]),t.obj,t.levels,t.type,t.points],p.tasks.map((x,i)=>[i+1,...(byTopic?[x.topic]:[]),(tested.length?x.objective:o.objective||x.objective)||t.unset,x.level,x.type,x.points])),
  '','[[бет]]','','## '+t.tasks,'',...(note?[note,'']:[]),t.name,''];
  p.tasks.forEach((x,i)=>out.push(`### ${t.task} ${i+1} [${x.points}]`,'',x.text,'',answerSpace(x,o.lang),''));
  out.push(`${t.total}: ____ / ${max}`);

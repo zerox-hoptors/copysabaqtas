@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import QRCode from 'qrcode';
-import { ArrowLeft, ArrowRight, Camera, Check, Copy, Download, Loader2, NotebookPen, QrCode, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Download, Loader2, NotebookPen, QrCode, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { isoOf } from '../../shared/table.js';
 import { GRADES } from '../../shared/price.js';
-import { call, go, ownSubjects, shrink, SUBJECTS, useApp, useLoad } from '../api';
+import { call, go, ownSubjects, SUBJECTS, useApp, useLoad } from '../api';
 import { shuffle, type GameSet, type Question } from '../bank';
 import { dayName } from '../board';
 import { store } from '../games/list';
 import { lang, t } from '../lang';
 import { Field, LangSwitch, Logo, Modal, More, Note, Spin, Subjects } from '../ui';
 import { Left } from './After';
+import { BookPages } from './BookPages';
 import { guess, ToJournal, tone } from './Journal';
 import { Gone, pupil, saveTables } from './Live';
 import '../homework.css';
@@ -59,15 +60,14 @@ function Works() {
 }
 const DRAFT = 'hw-draft';
 function FromBook() {
-  const { user, status, toast } = useApp(), [set, setSet] = useState<GameSet | null>(() => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || 'null') } catch { return null } }), kept = Number(store.get('grade'));
+  const { user, status } = useApp(), [set, setSet] = useState<GameSet | null>(() => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || 'null') } catch { return null } }), kept = Number(store.get('grade'));
   const [f, setF] = useState({ subject: ownSubjects(user)[0] || SUBJECTS[0], grade: GRADES.includes(kept) ? kept : 5, topic: '', count: 10 }), [photos, setPhotos] = useState<string[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0);
   // The questions cost one use of the AI, so they stay until the teacher starts again.
   const keep = (s: GameSet | null) => { setSet(s); try { sessionStorage.setItem(DRAFT, JSON.stringify(s)) } catch { /* no room */ } };
-  const add = async (list: FileList | null) => { if (!list) return; const out = [...photos]; for (const x of [...list].slice(0, 3 - photos.length)) try { out.push(await shrink(x, 1500, .78)) } catch (e) { toast((e as Error).message, true) } setPhotos(out) };
   const make = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(''); try { const r = await call<{ topic: string; questions: Question[] }>('POST', 'book-quiz', { ...f, photos }); keep({ title: r.topic || f.subject, subject: f.subject, questions: r.questions, pairs: [] }); setPhotos([]) } catch (x) { setError((x as Error).message) } setBusy(false); setN(x => x + 1) };
   if (set) return <Draft set={set} keep={keep} />;
   return <form className="form hwbook" onSubmit={make}><h2>Кітаптағы тақырыптан</h2>
-    <div className="shotsin">{photos.map((p, i) => <figure key={p.slice(-40)}><img src={p} alt={`${i + 1}-бет`} /><button type="button" className="icon" aria-label={`${i + 1}-суретті алып тастау`} onClick={() => setPhotos(photos.filter((_, k) => k !== i))}><X size={18} /></button></figure>)}{photos.length < 3 && <label className="btn upload"><Camera size={20} />{photos.length ? 'Тағы бет қосу' : 'Кітап бетін түсіру'}<input type="file" accept="image/*" multiple onChange={e => { void add(e.target.files); e.target.value = '' }} /></label>}<p>3 бетке дейін. Сурет ЖИ қызметіне (Google) жіберіледі, біздің сайтта сақталмайды.</p></div>
+    <BookPages photos={photos} set={setPhotos} max={3} />
     <Field label={photos.length ? 'Тақырыбы (жазбасаңыз да болады)' : 'Немесе тақырыбын кітаптағыдай жазыңыз'}><input maxLength={300} placeholder="Мысалы: Ньютонның екінші заңы" value={f.topic} onChange={e => setF({ ...f, topic: e.target.value })} /></Field>
     <div className="hwthree"><Field label="Пән"><Subjects value={f.subject} set={subject => setF({ ...f, subject })} /></Field><Field label="Сынып"><select value={f.grade} onChange={e => setF({ ...f, grade: +e.target.value })}>{GRADES.map(g => <option key={g} value={g}>{g}</option>)}</select></Field><Field label="Сұрақ саны"><select value={f.count} onChange={e => setF({ ...f, count: +e.target.value })}>{[5, 10, 15].map(x => <option key={x} value={x}>{x}</option>)}</select></Field></div>
     {!photos.length && f.topic.trim() !== '' && <p className="sub">Суретсіз сұрақтар тақырып атауы бойынша жазылады. Дәл кітаптағыдай болуы үшін бетін түсіріңіз.</p>}

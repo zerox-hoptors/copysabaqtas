@@ -3,13 +3,14 @@ import { Send } from 'lucide-react';
 import { call, useApp, useWords } from '../api';
 import { t } from '../lang';
 import { Note, Spin } from '../ui';
+import { BookExam } from './BookExam';
 import { AnalysisPage, CheckPage, Left } from './After';
 
 type Msg = { role: 'user' | 'assistant'; text: string };
 const ASK = ['5-сыныпқа сабақты қызықты бастаудың 3 тәсілін ұсын', 'Үлгерімі төмен оқушыға тапсырманы қалай жеңілдетемін?', 'Ата-аналар жиналысына 20 минуттық жоспар құр'];
-const TABS = [['', 'Сұрақ қою'], ['check', 'Дәптер тексеру'], ['analysis', 'БЖБ, ТЖБ талдауы']] as const;
+const TABS = [['', 'Сұрақ қою'], ['exam', 'БЖБ, ТЖБ жасау'], ['check', 'Дәптер тексеру'], ['analysis', 'БЖБ, ТЖБ талдауы']] as const;
 /** Everything the AI does for a teacher besides the ready lessons. */
-export const Helper = ({ tab = '' }: { tab?: string }) => <><h1>ЖИ көмекші</h1><nav className="tabs aitabs" aria-label="ЖИ құралдары">{TABS.map(([k, n]) => <a key={k} href={'#/chat' + (k && '/' + k)} aria-current={k === tab ? 'page' : undefined}>{n}</a>)}</nav>{tab === 'check' ? <CheckPage /> : tab === 'analysis' ? <AnalysisPage /> : <Chat />}</>;
+export const Helper = ({ tab = '' }: { tab?: string }) => <><h1>ЖИ көмекші</h1><nav className="tabs aitabs" aria-label="ЖИ құралдары">{TABS.map(([k, n]) => <a key={k} href={'#/chat' + (k && '/' + k)} aria-current={k === tab ? 'page' : undefined}>{n}</a>)}</nav>{tab === 'exam' ? <BookExam /> : tab === 'check' ? <CheckPage /> : tab === 'analysis' ? <AnalysisPage /> : <Chat />}</>;
 function Chat() {
   const { status } = useApp(), [list, setList] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem('chat') || '[]') } catch { return [] } }), [text, setText] = useState(''), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0), end = useRef<HTMLDivElement>(null), words = useWords().replace(/\*\*/g, '');
   useEffect(() => { sessionStorage.setItem('chat', JSON.stringify(list)); end.current?.scrollIntoView({ block: 'nearest' }) }, [list, busy, words]);
