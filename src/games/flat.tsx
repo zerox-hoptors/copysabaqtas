@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, type GameSet } from '../bank';
-import { beep, wordsOf } from './list';
+import { beep } from './list';
 
 export type GameProps = { set: GameSet; done: (r: { score: number; max: number; text?: string }) => void };
 
@@ -26,22 +26,6 @@ export function Match({ set, done }: GameProps) {
   </div></div>;
 }
 
-export function Memory({ set, done }: GameProps) {
-  const cards = useMemo(() => { const p = shuffle(set.pairs).slice(0, 8); return shuffle(p.flatMap((x, i) => [{ i, text: x[0], term: true }, { i, text: x[1], term: false }])) }, [set]);
-  const [open, setOpen] = useState<number[]>([]), [found, setFound] = useState<number[]>([]), [moves, setMoves] = useState(0), n = cards.length / 2;
-  const flip = (k: number) => {
-    if (open.length === 2 || open.includes(k)) return;
-    const o = [...open, k]; setOpen(o);
-    if (o.length < 2) return;
-    setMoves(moves + 1);
-    if (cards[o[0]].i === cards[o[1]].i) {
-      beep('good'); const f = [...found, cards[k].i];
-      setTimeout(() => { setFound(f); setOpen([]); if (f.length === n) done({ score: Math.max(1, n - Math.max(0, Math.floor((moves + 1 - n * 1.5) / 2))), max: n, text: `${moves + 1} жүріс` }) }, 550);
-    } else setTimeout(() => setOpen([]), 1300);
-  };
-  return <><p className="ask">Жүріс: {moves}. Табылғаны: {found.length} / {n}</p><div className="memory">{cards.map((c, k) => { const up = open.includes(k) || found.includes(c.i); return <button key={k} className={(up ? 'up' : '') + (c.term ? ' term' : '') + (found.includes(c.i) ? ' found' : '')} disabled={found.includes(c.i)} aria-label={up ? c.text : `Жабық карта ${k + 1}`} onClick={() => flip(k)}>{up ? c.text : <svg viewBox="8 6 48 50" aria-hidden="true"><path d="M32 54V26M32 30C32 14 12 10 11 23c-.6 8 10 9 10 2M32 30c0-16 20-20 21-7 .6 8-10 9-10 2" /></svg>}</button> })}</div></>;
-}
-
 export function Quiz({ set, done }: GameProps) {
   const LIMIT = 20, list = useMemo(() => shuffle(set.questions), [set]);
   const [n, setN] = useState(0), [picked, setPicked] = useState<number | null>(null), [left, setLeft] = useState(LIMIT), score = useRef(0), hits = useRef(0), q = list[n];
@@ -55,63 +39,6 @@ export function Quiz({ set, done }: GameProps) {
   return <div className="quiz"><div className="bar"><i style={{ width: left / LIMIT * 100 + '%' }} /></div><p>{n + 1} / {list.length} сұрақ. Ұпай: {score.current}</p><h2>{q.q}</h2>
     <div className="answers">{q.options.map((o, i) => <button key={o} className={'a' + i + (picked === null ? '' : i === q.answer ? ' right' : i === picked ? ' wrong' : ' dim')} onClick={() => choose(i)}><b>{'ABCD'[i]}</b>{o}</button>)}</div>
     {picked !== null && <div className="why" role="status"><p><b>{picked === q.answer ? 'Дұрыс!' : picked < 0 ? 'Уақыт бітті.' : 'Қате.'}</b> {q.why}</p><button className="btn" autoFocus onClick={next}>{n + 1 === list.length ? 'Нәтиже' : 'Келесі'}</button></div>}</div>;
-}
-
-export function Truth({ set, done }: GameProps) {
-  const list = useMemo(() => shuffle(set.questions).map(q => { const real = Math.random() < .5, shown = real ? q.answer : shuffle([0, 1, 2, 3].filter(i => i !== q.answer))[0]; return { ...q, real, shown } }), [set]);
-  const [n, setN] = useState(0), [hits, setHits] = useState(0), [ans, setAns] = useState<boolean | null>(null), q = list[n];
-  const choose = (v: boolean) => { if (ans !== null) return; setAns(v); const ok = v === q.real; beep(ok ? 'good' : 'bad'); if (ok) setHits(hits + 1) };
-  return <div className="truth"><p>{n + 1} / {list.length}. Дұрыс: {hits}</p><h2>{q.q}</h2><p className="claim">{q.options[q.shown]}</p>
-    {ans === null ? <div className="two"><button className="btn yes" onClick={() => choose(true)}>Рас</button><button className="btn no" onClick={() => choose(false)}>Жалған</button></div>
-      : <div className="why" role="status"><p><b>{ans === q.real ? 'Дұрыс таптыңыз!' : 'Жоқ.'}</b> Дұрыс жауабы: {q.options[q.answer]}. {q.why}</p><button className="btn" autoFocus onClick={() => { if (n + 1 === list.length) done({ score: hits, max: list.length }); else { setN(n + 1); setAns(null) } }}>{n + 1 === list.length ? 'Нәтиже' : 'Келесі'}</button></div>}</div>;
-}
-
-export function Word({ set, done }: GameProps) {
-  const list = useMemo(() => shuffle(wordsOf(set)), [set]), [n, setN] = useState(0), [hits, setHits] = useState(0), [help, setHelp] = useState(false), [state, setState] = useState(''), w = list[n];
-  const tiles = useMemo(() => { let t = shuffle([...w.word]); for (let i = 0; i < 9 && t.join('') === w.word; i++) t = shuffle(t); return t }, [w]);
-  const [used, setUsed] = useState<number[]>([]);
-  const next = (h: number) => setTimeout(() => { if (n + 1 === list.length) done({ score: h, max: list.length }); else { setN(n + 1); setUsed([]); setHelp(false); setState('') } }, 900);
-  const add = (i: number) => {
-    if (state === 'ok') return;
-    const u = [...used, i]; setUsed(u); setState('');
-    if (u.length < tiles.length) return;
-    if (u.map(x => tiles[x]).join('') === w.word) { beep('good'); setState('ok'); const h = hits + (help ? 0 : 1); setHits(h); next(h) } else { beep('bad'); setState('bad'); setTimeout(() => { setUsed([]); setState('') }, 700) }
-  };
-  return <div className="word"><p>{n + 1} / {list.length} сөз. Өз бетімен: {hits}</p><h2>{w.clue}</h2>
-    <div className={'slots ' + state}>{tiles.map((_, i) => <button key={i} aria-label={used[i] === undefined ? 'Бос орын' : 'Әріпті қайтару: ' + tiles[used[i]]} disabled={used[i] === undefined || state !== ''} onClick={() => setUsed(used.filter((_, k) => k !== i))}>{used[i] === undefined ? '' : tiles[used[i]]}</button>)}</div>
-    <div className="tiles">{tiles.map((t, i) => <button key={i} disabled={used.includes(i)} onClick={() => add(i)}>{t}</button>)}</div>
-    <button className="btn plain" onClick={() => { setHelp(true); setUsed([]) }}>{help ? `Жауабы: ${w.word}` : 'Жауабын көрсету'}</button></div>;
-}
-
-export function Search({ set, done }: GameProps) {
-  const N = 11;
-  const { grid, words } = useMemo(() => {
-    const words: { word: string; clue: string; cells: number[] }[] = [], grid: string[] = Array(N * N).fill('');
-    for (const w of shuffle(wordsOf(set, N)).slice(0, 7)) for (let t = 0; t < 300; t++) {
-      const [dx, dy] = [[1, 0], [0, 1], [1, 1]][t % 3], L = w.word.length, x = Math.floor(Math.random() * (N - dx * (L - 1))), y = Math.floor(Math.random() * (N - dy * (L - 1)));
-      const cells = [...w.word].map((_, i) => (y + dy * i) * N + x + dx * i);
-      if (cells.every((c, i) => !grid[c] || grid[c] === w.word[i])) { cells.forEach((c, i) => { grid[c] = w.word[i] }); words.push({ ...w, cells }); break }
-    }
-    const abc = [...(words.map(w => w.word).join('') || 'АБВ')];
-    return { grid: grid.map(c => c || abc[Math.floor(Math.random() * abc.length)]), words };
-  }, [set]);
-  const [from, setFrom] = useState<number | null>(null), [to, setTo] = useState<number | null>(null), [found, setFound] = useState<string[]>([]), start = useRef(Date.now());
-  const line = (a: number, b: number) => { const x = a % N, y = Math.floor(a / N), dx = b % N - x, dy = Math.floor(b / N) - y, L = Math.max(Math.abs(dx), Math.abs(dy)); return dx && dy && Math.abs(dx) !== Math.abs(dy) ? [a] : Array.from({ length: L + 1 }, (_, i) => (y + Math.sign(dy) * i) * N + x + Math.sign(dx) * i) };
-  const sel = from === null ? [] : line(from, to ?? from), hit = words.filter(w => found.includes(w.word)).flatMap(w => w.cells);
-  const end = (b: number) => {
-    if (from === null) return;
-    if (from === b) { setTo(null); return } // first tap: wait for the last letter
-    const s = line(from, b), t = s.map(c => grid[c]).join(''), r = [...t].reverse().join(''), w = words.find(w => (w.word === t || w.word === r) && !found.includes(w.word));
-    setFrom(null); setTo(null);
-    if (w) { beep('good'); const f = [...found, w.word]; setFound(f); if (f.length === words.length) setTimeout(() => done({ score: f.length, max: f.length, text: `${Math.round((Date.now() - start.current) / 1000)} секунд` }), 800) }
-  };
-  const cellAt = (e: React.PointerEvent) => { const c = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-c]')?.dataset.c; return c === undefined ? null : +c };
-  return <div className="search"><div className="grid" style={{ gridTemplateColumns: `repeat(${N},1fr)` }}
-    onPointerDown={e => { const c = cellAt(e); if (c === null) return; (e.target as HTMLElement).releasePointerCapture?.(e.pointerId); if (from !== null && from !== c) end(c); else { setFrom(c); setTo(c) } }}
-    onPointerMove={e => { if (from !== null && e.buttons) { const c = cellAt(e); if (c !== null) setTo(c) } }}
-    onPointerUp={e => { const c = cellAt(e); if (c !== null && from !== null && c !== from) end(c) }}>
-    {grid.map((g, c) => <span key={c} data-c={c} className={(hit.includes(c) ? 'hit ' : '') + (sel.includes(c) ? 'sel' : '')}>{g}</span>)}</div>
-    <div><p>Бірінші әріптен соңғысына дейін сызыңыз немесе екеуін түртіңіз.</p><ol>{words.map(w => <li key={w.word} className={found.includes(w.word) ? 'got' : ''}>{w.clue}<b>{found.includes(w.word) ? w.word : '•'.repeat(w.word.length)}</b></li>)}</ol></div></div>;
 }
 
 export function Teams({ set, done }: GameProps) {

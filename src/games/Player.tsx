@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { ArrowLeft, Download, Maximize, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import type { GameSet } from '../bank';
-import { type GameProps, Match, Memory, Quiz, Search, Teams, Truth, Word } from './flat';
-import { Blitz, Escape, Hidden, Maze, Million, Snake, Whack } from './solo';
-import { Bomb, Ladders, Tug, Wheel, Xo } from './team';
-import { Bingo, Cards, Cross, Domino, Guess, Rain, Type } from './words';
+import { type GameProps, Match, Quiz, Teams } from './flat';
+import { Million } from './solo';
+import { Tug } from './team';
+import { Cross } from './words';
 import { loadMaps } from '../lang';
 import { beep, MODES, sound, store, wordsOf } from './list';
 
@@ -13,13 +13,13 @@ const Race = lazy(() => import('./deep').then(m => ({ default: m.Race }))), Arca
 const names = async () => { const w = await loadMaps(); if (w) (await import('../three/inside')).rename(w.rooms); return w };
 const Kz = lazy(async () => { const [m, info, w] = await Promise.all([import('./Kz'), import('../kz/info'), names()]); if (w) info.rename(w.kz); return m });
 const World = lazy(async () => { const [m, info, w] = await Promise.all([import('./World'), import('../world/info'), names()]); if (w) info.rename(w.world); return m });
-const FLAT: Record<string, ComponentType<GameProps>> = { match: Match, memory: Memory, quiz: Quiz, teams: Teams, truth: Truth, word: Word, search: Search, tug: Tug, xo: Xo, ladders: Ladders, wheel: Wheel, bomb: Bomb, million: Million, blitz: Blitz, hidden: Hidden, whack: Whack, snake: Snake, maze: Maze, escape: Escape, cards: Cards, domino: Domino, bingo: Bingo, rain: Rain, type: Type, guess: Guess, cross: Cross };
+const FLAT: Record<string, ComponentType<GameProps>> = { match: Match, quiz: Quiz, teams: Teams, tug: Tug, million: Million, cross: Cross };
 type Result = { score: number; max: number; text?: string };
 export function Player({ set, mode, exit, save }: { set: GameSet; mode: string; exit: () => void; save?: (mode: string) => void }) {
   const [round, setRound] = useState(0), [res, setRes] = useState<Result | null>(null), [snd, setSnd] = useState(sound.on), box = useRef<HTMLDivElement>(null), m = MODES.find(x => x.id === mode)!;
   useEffect(() => { document.body.classList.add('playing'); return () => document.body.classList.remove('playing') }, []);
   const done = (r: Result) => { setRes(r); if (mode !== 'race') beep('win') };
-  const lack = m.uses === 'questions' ? set.questions.length < 2 : m.uses === 'words' ? wordsOf(set, mode === 'search' ? 11 : 12).length < 3 : set.pairs.length < 3;
+  const lack = m.uses === 'questions' ? set.questions.length < 2 : m.uses === 'words' ? wordsOf(set).length < 3 : set.pairs.length < 3;
   const p = { set, done };
   const game = () => { const G = FLAT[mode]; return G ? <G {...p} key={round} />  : mode === 'map' ? <Kz {...p} key={round} /> : mode === 'world' ? <World {...p} key={round} /> : mode === 'race' ? <Race {...p} key={round} /> : <ArcadeGame {...p} key={round} id={mode} /> };
   const share = res && res.max ? res.score / res.max : 1;
