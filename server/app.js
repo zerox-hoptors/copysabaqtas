@@ -56,6 +56,8 @@ const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 export async function api(req, env, db) {
   const url = new URL(req.url), path = url.pathname, method = req.method, q = k => url.searchParams.get(k) || '';
   const inRu = req.headers.get('x-lang') === 'ru', at = (m, p) => method === m && path === '/api/' + p;
+  // Agents read the ready lessons without an account or the database.
+  if (path === '/api/mcp') return (await import('./mcp.js')).mcp(req);
   const origin = req.headers.get('origin');
   if (method !== 'GET' && origin && (!URL.canParse(origin) || new URL(origin).host !== url.host)) return err('Сұраныс басқа сайттан келді.', 403);
 
