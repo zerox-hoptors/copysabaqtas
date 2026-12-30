@@ -71,7 +71,7 @@ function opening() {
   const face = box.querySelector('.face')!, svg = box.querySelector('svg')!, words = box.querySelectorAll('.word,.tagline'); let over = false;
   const goal = () => ['#root .clock', '#root .logo img', '#root .home img'].flatMap(c => [...document.querySelectorAll(c)]).map(c => c.getBoundingClientRect()).find(r => r.width > 0 && r.top < innerHeight);
   /** Some pages, such as the one where pupils enter a code, have no clock to land on. */
-  const ready = () => Boolean(goal() || document.querySelector('#root>:not(.spin)'));
+  const ready = () => Boolean(goal() || document.querySelector('#root>:not(.spin,[data-static])'));
   const land = () => {
     if (over) return; over = true; hold = performance.now() + 380; busy = false; late.forEach(e => io.observe(e)); late.clear();
     const to = goal(), a = face.getBoundingClientRect(), k = to ? to.width / a.width : .2, x = to ? to.left + to.width / 2 : innerWidth / 2, y = to ? to.top + to.height / 2 : -80, end = { fill: 'both' as const };
