@@ -2,6 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { api } from '../server/app.js';
 import { openDb } from '../server/db.js';
+import { pickMore } from '../server/homework.js';
+import { normalizeMore } from '../server/check.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw' }, HOUR = 3_600_000;
 const questions = Array.from({ length: 4 }, (_, i) => ({ q: 'Сұрақ ' + i, options: ['дұрыс', 'б' + i, 'в' + i, 'г' + i], answer: 0, why: 'себебі' }));
@@ -55,4 +60,58 @@ test('the pages and the answers of the server have Russian words', async () => {
     for (const m of s.matchAll(/'([^'\n]*)'|"([^"\n]*)"|`([^`\n]*)`|(?<!=)>([^<>{}\n]+)(?=[<{])/g)) { const x = m.slice(1).find(v => v !== undefined); if (kazakh.test(x) && !/=$/.test(x) && kazakh.test(t(x).replace(/Аружан С\./, ''))) left.push(x) }
   }
   assert.deepEqual(left, []);
+});
+
+const say = x => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(x) }] } }] });
+const group = (name, of, n = 5) => ({ name, of, questions: Array.from({ length: n }, (_, i) => ({ q: `${name} жаңа ${i}`, options: ['дұрыс', 'б', 'в', 'г'], answer: 0, why: 'жолы' })) });
+/** A teacher of a school with an AI that answers what the test wants. */
+async function class_(t, reply, more) {
+  const x = await setup(more), real = globalThis.fetch, seen = []; t.after(() => { globalThis.fetch = real; delete env.GEMINI_API_KEY }); env.GEMINI_API_KEY = 'k';
+  globalThis.fetch = async (u, o) => { seen.push(o.body); return reply(seen.length) };
+  const send = (who, answers, turn = 0) => x.call('POST', 'hw-send', { turn, answers }, who);
+  return { ...x, seen, send, make: (b, who = x.teacher) => x.call('POST', 'homework-more', { id: x.id, ...b }, who) };
+}
+test('a pupil gets new questions only on the topics of the mistakes, and the mark stays', async t => {
+  const c = await class_(t, () => say({ groups: [group('Кедергі', [1, 2]), group('Кернеу', [3, 4])] })), bad = i => (c.key[i] + 1) % 4;
+  const a = await c.start('Әлия'), b = await c.start('Дана'), e = await c.start('Ержан');
+  const before = await c.send(a, [c.key[0], bad(1), c.key[2], c.key[3]]); assert.equal(before.more, undefined, 'no pool yet, nothing is offered');
+  assert.deepEqual(await c.make(), { status: 200, cookie: undefined, ok: true }); assert.equal(c.seen.length, 1); assert.ok(!/Әлия|Дана/.test(c.seen[0])); assert.match(c.seen[0], /Сұрақ 3/);
+  await c.make(); assert.equal(c.seen.length, 1, 'the second request costs nothing');
+  const page = await c.open(a); assert.deepEqual(page.more, { topics: ['Кедергі'] }); assert.equal(page.review, undefined);
+  const one = (await c.call('POST', 'hw-more', {}, a)).more; assert.equal(one.questions.length, 5); assert.ok(one.questions.every(q => q.q.startsWith('Кедергі'))); assert.ok(!/answer|why|жолы/.test(JSON.stringify(one)));
+  await c.make({ again: true }); assert.equal(c.seen.length, 2); assert.deepEqual((await c.call('POST', 'hw-more', {}, a)).more, one, 'the same questions after a refresh');
+  await c.late(); // practice works after the last day
+  const answers = one.questions.map(q => q.options.indexOf('дұрыс')); answers[4] = null;
+  const r = (await c.call('POST', 'hw-more-send', { answers }, a)).more; assert.equal(r.right, 4); assert.equal(r.review[4].choice, null); assert.equal(r.review[0].why, 'жолы');
+  assert.equal((await c.call('POST', 'hw-more-send', { answers: [] }, a)).more.right, 4, 'sent once'); assert.equal((await c.open(a)).more.right, 4);
+  const w = await c.look(), row = w.done.find(d => d.name === 'Әлия'); assert.deepEqual([row.best, row.used, row.more], [3, 1, [4, 5]]); assert.equal(row.extra, undefined); assert.deepEqual(w.stats.map(s => s.right), [1, 0, 1, 1]); assert.deepEqual(w.more.map(g => g.name), ['Кедергі', 'Кернеу']);
+  assert.equal((await c.call('POST', 'hw-more', {}, b)).status, 409, 'nothing was sent'); assert.equal((await c.call('POST', 'hw-more', {}, { token: 'x' })).status, 404);
+  await c.call('POST', 'homework-ends', { id: c.id, ends: Date.now() + HOUR }, c.teacher); assert.equal((await c.send(e, c.key)).more, undefined, 'no mistakes, no practice'); assert.equal((await c.call('POST', 'hw-more', {}, e)).status, 404);
+});
+test('practice waits for the last attempt and is spread over the weak topics', async t => {
+  const c = await class_(t, () => say({ groups: [group('А', [1, 2, 3]), group('Б', [4])] }), { tries: 2 }); await c.make(); const a = await c.start('Арман');
+  assert.equal((await c.send(a, [])).more, undefined); assert.equal((await c.call('POST', 'hw-more', {}, a)).status, 409);
+  assert.deepEqual((await c.send(a, [], 1)).more.topics, ['А', 'Б']);
+  const n = weak => pickMore(weak).reduce((o, x) => ({ ...o, [x.topic]: (o[x.topic] || 0) + 1 }), {});
+  assert.deepEqual(n([{ ...group('А', []), bad: 3 }, { ...group('Б', []), bad: 1 }]), { А: 4, Б: 1 }); assert.deepEqual(n([{ ...group('А', []), bad: 1 }]), { А: 5 }); assert.deepEqual(n([{ ...group('А', [], 4), bad: 1 }]), { А: 4 });
+});
+test('a failure of the AI leaves the homework whole and returns the use', async t => {
+  let reply = { groups: [] }; const c = await class_(t, () => say(reply)), join = async e => ({ cookie: (await c.call('POST', 'register', { name: 'А', email: e, password: 'good-pass-1' })).cookie }), who = await join('t@x.kz');
+  const w = await c.call('POST', 'homework', { title: 'x', subject: 'Физика', questions, ends: Date.now() + HOUR, tries: 1 }, who), left = async () => (await c.call('GET', 'ai-left', null, who)).left;
+  assert.equal((await c.make({}, who)).status, 404, 'another teacher'); assert.equal(await left(), 10); assert.equal(c.seen.length, 0);
+  assert.equal((await c.make({ id: w.id }, who)).status, 502); assert.equal(await left(), 10); assert.equal((await c.call('GET', 'homework?id=' + w.id, null, who)).more, null);
+  reply = { groups: [group('А', [1, 2, 3, 4])] }; const two = await Promise.all([c.make({ id: w.id }, who), c.make({ id: w.id }, who)]); assert.ok(two.some(r => r.status === 200)); assert.ok(two.every(r => [200, 409].includes(r.status))); assert.equal(await left(), 9);
+  await c.db.run('UPDATE homework SET extra=?', '~' + Date.now()); assert.equal((await c.make()).status, 409); assert.equal((await c.look()).more, 'wait'); await c.db.run('UPDATE homework SET extra=?', '~1'); assert.equal((await c.look()).more, null); assert.equal((await c.make()).status, 200);
+});
+test('groups cover every question once and never repeat the homework', () => {
+  const list = Array.from({ length: 10 }, (_, i) => ({ q: 'Сұрақ ' + i }));
+  assert.deepEqual(normalizeMore({ groups: [group('А', [1, 2, 3, 3, 99, 'x']), group('Б', [3, 5, 6, 7, 8, 9, 10])] }, list).map(g => g.of), [[0, 1, 2, 3], [4, 5, 6, 7, 8, 9]]);
+  assert.throws(() => normalizeMore({ groups: [group('А', [1, 2])] }, list), /of/); assert.throws(() => normalizeMore({}, list));
+  const same = group('А', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]); same.questions[0].q = 'СҰРАҚ 1'; assert.equal(normalizeMore({ groups: [same] }, list)[0].questions.length, 4);
+});
+test('a database made before practice gets the columns and keeps its work', async () => {
+  const file = 'file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hw-')), 't.sqlite'), db = await openDb(file);
+  await db.run("INSERT INTO users(id,email,name,role,password,created) VALUES('u','u@x.kz','U','teacher','x',1)"); await db.run("INSERT INTO homework(id,code,owner,title,subject,content,total,ends,tries,reveal,created) VALUES('h','aaaaaaaaaa','u','Ескі','Физика','[]',0,1,1,0,1)");
+  await db.run('ALTER TABLE homework DROP COLUMN extra'); await db.run('ALTER TABLE homework_done DROP COLUMN extra'); db.close();
+  const again = await openDb(file); assert.deepEqual({ ...await again.first('SELECT title,extra FROM homework') }, { title: 'Ескі', extra: '' }); assert.equal((await again.all('SELECT extra FROM homework_done')).length, 0); again.close();
 });

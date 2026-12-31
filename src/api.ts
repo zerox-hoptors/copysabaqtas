@@ -13,7 +13,7 @@ export type Status = { db: boolean; ai: boolean; admin: boolean; mail?: boolean;
 let words = ''; const readers = new Set<() => void>();
 const write = (s: string) => { words = s; readers.forEach(f => f()) };
 export const useWords = () => useSyncExternalStore(f => { readers.add(f); return () => { readers.delete(f) } }, () => words);
-const LIVE = ['quest-story', 'chat', 'lesson', 'ubt', 'check', 'analysis', 'book-quiz', 'book-exam'], LINES = 'application/x-ndjson';
+const LIVE = ['quest-story', 'chat', 'lesson', 'ubt', 'check', 'analysis', 'book-quiz', 'book-exam', 'homework-more'], LINES = 'application/x-ndjson';
 /** Reads an answer that arrives line by line. */
 async function follow(r: Response) {
   const from = r.body!.getReader(), dec = new TextDecoder(); let rest = '', text = '';

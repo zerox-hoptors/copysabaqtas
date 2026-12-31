@@ -5,7 +5,7 @@ import { quota } from './quota.js';
 import { speech } from './speech.js';
 import { livePupil, liveTeacher } from './live.js';
 import { questPupil, questTeacher } from './quest.js';
-import { homeworkPupil, homeworkTeacher } from './homework.js';
+import { homeworkPupil, homeworkTeacher, moreJob } from './homework.js';
 import { cleanTable } from '../shared/table.js';
 import { joinSubjects } from '../shared/subjects.js';
 import { decide, openGrades, payAdmin, payTeacher } from './pay.js';
@@ -256,9 +256,10 @@ export async function api(req, env, db) {
   }
 
   // ---- AI ----
-  const job = method === 'POST' ? aiJob({ env, path, body, user, ru: inRu }) : null;
+  const job = at('POST', 'homework-more') ? await moreJob({ env, db, body, user }) : method === 'POST' ? aiJob({ env, path, body, user, ru: inRu }) : null;
   if (job) {
-    if (job.error) return err(job.error);
+    if (job.error) return err(job.error, job.status);
+    if (job.done) return json(job.done);
     // A voice is one of about ten in a video, so voices have their own count.
     const voice = path === '/api/speech';
     const no = !aiReady(env) ? null : voice ? (await allow('voice:' + user.id, admin || Object.keys(await openGrades(db, user.id)).length ? 200 : 24, 18_000_000) ? null : 'Дауыс қосу шегіне жеттіңіз. Бірнеше сағаттан кейін қайталаңыз.') : await ai.take();
