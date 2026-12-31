@@ -2,7 +2,7 @@
 import { fail, ok } from './live.js';
 
 // Passwords, sign-ins and codes never leave the server; games that are over are not worth keeping.
-const SKIP = /^(sqlite_|libsql_|_|sessions$|attempts$|resets$|joins$|telegram$|boards$|live|quest)/, PART = 3_400_000;
+const SKIP = /^(sqlite_|libsql_|_|sessions$|attempts$|resets$|joins$|telegram$|tg_codes$|boards$|live|quest)/, PART = 3_400_000;
 const BIG = { attachments: 6, orders: 20, profiles: 30, materials: 60 };
 export const tablesOf = async db => (await db.all("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid")).map(t => t.name).filter(n => !SKIP.test(n));
 

@@ -1,3 +1,4 @@
+import { Social } from './Social';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { call, go, next, SUBJECTS, useApp } from '../api';
 import { art, subjectArt } from '../art';
@@ -96,12 +97,12 @@ const Wall = () => <div className="wall"><div className="walltop"><a href="#/"><
 /** A colleague's link carries their code; it is kept until the account is opened. */
 export function Register({ invite }: { invite?: string }) {
   useEffect(() => { if (invite) sessionStorage.setItem('invite', invite) }, [invite]);
-  return <div className="login"><Wall /><div className="signup"><h1>Аккаунт ашу</h1><SignUp /><p>Аккаунтыңыз бар ма? <a href="#/login">Кіріңіз</a></p></div></div>;
+  return <div className="login"><Wall /><div className="signup"><h1>Аккаунт ашу</h1><Social /><SignUp /><p>Аккаунтыңыз бар ма? <a href="#/login">Кіріңіз</a></p></div></div>;
 }
-export function Login() {
+export function Login({ note }: { note?: string }) {
   const { reload, status } = useApp(), [email, setEmail] = useState(() => sessionStorage.getItem('mail') || ''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   return <div className="login"><Wall /><form onSubmit={async e => { e.preventDefault(); setBusy(true); setError(''); try { await call('POST', 'login', { email, password }); await reload() } catch (x) { setError((x as Error).message) } setBusy(false) }}>
-    <h1>Кіру</h1><Field label="Логин (email)"><input required type="email" autoComplete="username" autoFocus value={email} onChange={e => setEmail(e.target.value)} /></Field><Field label="Құпиясөз"><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
+    <h1>Кіру</h1><Social note={note} /><Field label="Логин (email)"><input required type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></Field><Field label="Құпиясөз"><input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></Field>
     {error && <Note bad>{error}</Note>}{!status.admin && <Note>Әкімші аккаунты әлі бапталмаған: серверге ADMIN_EMAIL мен ADMIN_PASSWORD енгізу керек.</Note>}<button className="btn" disabled={busy}>{busy ? 'Тексерілуде…' : 'Кіру'}</button><p><a href="#/forgot">Құпиясөзді ұмыттыңыз ба?</a></p><p>Аккаунт жоқ па? <a href="#/register">Тегін ашыңыз</a></p></form></div>;
 }
 /** The code comes to the teacher's own mailbox; with it they choose a new password and are let in at once. */

@@ -17,6 +17,7 @@ import { checkMail } from './join.js';
 import { forgot } from './forgot.js';
 import { mailReady, send } from './mail.js';
 import { siteOf, telegramAdmin, telegramHook } from './telegram.js';
+import { NO_MAIL, googleReady, social } from './social.js';
 import { extraOpen, extraUser } from './extra.js';
 import { russian } from './ru.js';
 import { lessonsOpen, lessonsTeacher, remote } from './lessons.js';
@@ -64,7 +65,7 @@ export async function api(req, env, db) {
   if (method !== 'GET' && origin && (!URL.canParse(origin) || new URL(origin).host !== url.host)) return err('Сұраныс басқа сайттан келді.', 403);
 
   const adminEmail = cut(env.ADMIN_EMAIL, 150).toLowerCase(), adminPassword = env.ADMIN_PASSWORD || '';
-  if (at('GET', 'status')) return json({ db: Boolean(db), ai: aiReady(env), mail: mailReady(env), admin: Boolean(adminEmail && adminPassword), ...(db ? await settings(db) : {}) });
+  if (at('GET', 'status')) return json({ db: Boolean(db), ai: aiReady(env), mail: mailReady(env), google: googleReady(env), telegram: Boolean(env.TELEGRAM_BOT_TOKEN && siteOf(env, url)), admin: Boolean(adminEmail && adminPassword), ...(db ? await settings(db) : {}) });
   if (!db) return err('Дерекқор қосылмаған: TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN мәндерін тексеріңіз.', 503);
 
   let body = {};
@@ -100,7 +101,7 @@ export async function api(req, env, db) {
   // Anybody may open an account; it is always a plain teacher's one.
   if (at('POST', 'register')) {
     const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), password = String(body.password || ''), id = crypto.randomUUID(), now = Date.now();
-    if (!name || !isEmail(email)) return err('Аты-жөніңіз бен email-ді дұрыс жазыңыз.');
+    if (!name || !isEmail(email) || email.endsWith(NO_MAIL)) return err('Аты-жөніңіз бен email-ді дұрыс жазыңыз.');
     if (password.length < 8 || password.length > 200) return err('Құпиясөз кемінде 8 таңба болуы керек.');
     // The administrator's address is never given away, even before their first login.
     const taken = () => err('Бұл email тіркелген. «Кіру» бетінен кіріңіз.', 409);
@@ -130,6 +131,8 @@ export async function api(req, env, db) {
     if (block) return err(`Аккаунтыңыз бұғатталған.${block.why ? ` Себебі: ${block.why}` : ''} Сұрақ болса, әкімшіге хабарласыңыз.`, 403);
     return enter(found.id, now, ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now]);
   }
+  const other = await social({ env, db, req, url, method, path, body, user, ip, site: siteOf(env, url), ru: inRu, allow, enter, json, err, adminEmail });
+  if (other) return other;
   const again = await forgot({ ru: inRu, env, db, method, path, body, ip, allow, adminEmail, hash: hashPassword, digest });
   if (again) return json(again.body, again.status);
   if (at('POST', 'requests')) {
@@ -226,7 +229,7 @@ export async function api(req, env, db) {
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');
-      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ['DELETE FROM homework_done WHERE work IN (SELECT id FROM homework WHERE owner=?)', id], ...[['homework', 'owner'], ['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
+      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ['DELETE FROM homework_done WHERE work IN (SELECT id FROM homework WHERE owner=?)', id], ...[['homework', 'owner'], ['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['logins', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
       return json({ ok: true });
     }
     if (at('POST', 'users') || at('PATCH', 'users')) {

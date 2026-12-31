@@ -28,7 +28,9 @@ export async function handle(req, res, env, db) {
     response = Response.json({ error: taken ? 'Бұл email бұрыннан тіркелген.' : e?.status === 413 ? 'Файл тым үлкен.' : 'Сервер қатесі. Қайталап көріңіз.' }, { status: taken ? 409 : e?.status || 500 });
   }
   res.statusCode = response.status;
-  for (const [k, v] of response.headers) res.setHeader(k, v);
+  for (const [k, v] of response.headers) if (k !== 'set-cookie') res.setHeader(k, v);
+  // An answer may carry two cookies, and setHeader would keep only the last one.
+  const cookies = response.headers.getSetCookie(); if (cookies.length) res.setHeader('Set-Cookie', cookies);
   if (!/ndjson/.test(response.headers.get('content-type') || '')) return void res.end(Buffer.from(await response.arrayBuffer()));
   // Words from the AI go out as they come. When the page is closed, the reading stops too.
   try { for await (const b of response.body) { if (res.destroyed) break; res.write(b) } } catch (e) { console.warn('Stream stopped', e?.message) }

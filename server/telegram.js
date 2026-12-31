@@ -1,8 +1,9 @@
 // Tells the administrators about payments in Telegram. The bot's token lives only on the server and is never written to the log.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { fail, ok } from './live.js';
+import { telegramCode } from './social.js';
 
-async function bot(env, name, body = {}) {
+export async function bot(env, name, body = {}) {
   try {
     const r = await fetch(`https://api.telegram.org/bot${String(env.TELEGRAM_BOT_TOKEN).trim()}/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) }), d = await r.json();
     if (!d.ok) console.warn('Telegram', name, r.status);
@@ -14,7 +15,7 @@ export const siteOf = (env, url) => env.VERCEL_PROJECT_PRODUCTION_URL ? 'https:/
 /** Telegram repeats this word with every message, so nobody else can press a button for the administrator. It is made from the token and so needs no setting of its own. */
 const secret = env => createHmac('sha256', String(env.TELEGRAM_BOT_TOKEN).trim()).update('sabaq-time hook').digest('hex');
 /** Asks Telegram to send the presses here. A bot that already serves another place is left alone. */
-async function listen(env, site) {
+export async function listen(env, site) {
   if (!site) return { status: 0 };
   const url = site + '/api/telegram/hook', now = await bot(env, 'getWebhookInfo'); if (!now.result) return now;
   if (now.result.url === url) return now; if (now.result.url) return { status: 409 };
@@ -39,6 +40,8 @@ export async function telegramHook({ env, db, req, body, open }) {
     if (r.rowsAffected) await bot(env, 'sendMessage', { chat_id: m.chat.id, text: HELLO });
     return ok({ ok: true });
   }
+  const start = /^\/start in_([0-9a-f]{32})$/.exec(m?.text || '')?.[1];
+  if (start && m.chat?.type === 'private') { await telegramCode({ env, db, m, start }); return ok({ ok: true }) }
   const c = body.callback_query; if (!c) return ok({ ok: true });
   const say = (text, show_alert = false) => bot(env, 'answerCallbackQuery', { callback_query_id: c.id, text, show_alert }), chat = c.message?.chat?.id;
   // The button works only for a person who is an administrator at this very moment.
@@ -54,6 +57,7 @@ export async function telegramHook({ env, db, req, body, open }) {
 const HELLO = 'Дайын! Төлем туралы хабарлар осында келеді. Ақша түскенін Каспиден көрген соң, хабардың астындағы батырманы бассаңыз, сынып бірден ашылады.';
 const WORDS = { 401: 'Боттың токені қате. Vercel-дегі TELEGRAM_BOT_TOKEN мәнін тексеріңіз.', 404: 'Боттың токені қате. Vercel-дегі TELEGRAM_BOT_TOKEN мәнін тексеріңіз.', 409: 'Бұл бот басқа жерде қолданылып тұр. @BotFather-ден осы сайтқа бөлек бот ашыңыз.', 403: 'Бот сізге жаза алмайды. Telegram-да ботты ашып, Start басыңыз.' };
 const NO_START = 'Бот сізден хабар алған жоқ. Telegram-да ботты ашып, Start басыңыз да, қайта тексеріңіз.';
+export const telegramBad = r => bad(r);
 const bad = r => fail(WORDS[r.status] || 'Telegram жауап бермеді. Біраздан кейін қайталаңыз.', 502);
 
 export async function telegramAdmin({ env, db, method, body, user, site }) {

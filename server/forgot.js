@@ -16,7 +16,7 @@ export async function forgot({ ru, env, db, method, path, body, ip, allow, admin
     // The main administrator is kept in the server's own settings, so a mailbox alone never opens that account.
     if (email && email === adminEmail) return fail('Бұл аккаунттың құпиясөзі хатпен ауыспайды.', 403);
     const u = await db.first('SELECT id,name FROM users WHERE email=?', email);
-    if (!u) return fail('Бұл email тіркелмеген. Қатесіз жазғаныңызды тексеріңіз.', 404);
+    if (!u || email.endsWith('@telegram.invalid')) return fail('Бұл email тіркелмеген. Қатесіз жазғаныңызды тексеріңіз.', 404);
     if (!await allow('forgot-min:' + email, 1, 60_000)) return fail('Код жаңа ғана жіберілді. Бір минуттан кейін қайталаңыз.', 429);
     if (!await allow('forgot:' + email, 8, 24 * HOUR)) return fail('Бүгін код тым көп сұралды. Ертең қайталаңыз не әкімшіге хабарласыңыз.', 429);
     // Gmail stops a mailbox that sends more than about 500 letters a day.
