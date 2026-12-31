@@ -19,7 +19,8 @@ import './media/media.css';
 import './lessons.css';
 import './site.css';
 import './motion.css';
-import { CodePage, Pass, ToApp } from './pages/Social';
+import { GetApp, NewApp } from './pages/GetApp';
+import { CodePage, Pass, Signed, ToApp } from './pages/Social';
 import { startMotion } from './motion';
 import { startAgents } from './webmcp';
 import { setTariff } from './pages/Price';
@@ -79,7 +80,7 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'h', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards', 'code', 'pass'].includes(page);
+  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'h', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards', 'code', 'pass', 'signed'].includes(page);
   useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page, open2]);
 
   // The site and the app share one account, so each looks again when it comes back to the screen.
@@ -108,6 +109,7 @@ function Root() {
   else if (page === 'code') view = <CodePage code={id} />;
   else if (page === 'pult') view = <Pult key={id} token={id || ''} />;
   else if (user === undefined) view = <Spin />;
+  else if (page === 'signed') view = <Signed code={id || ''} />;
   else if (page === 'pass') view = <Pass word={id || ''} />;
   else if (!page) view = <Landing />;
   else if (page === 'board') view = <Teach key={id} id={id || ''} />;
@@ -121,7 +123,7 @@ function Root() {
   else if (page === 'quest') view = <Quest key={id} id={id} />;
   else if (page === 'live') view = <Host key={id} id={id} />;
   else {
-    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} t={more} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'awards' ? <Awards /> : page === 'books' ? <BooksPage g={id} /> : page === 'letters' ? <LettersPage /> : page === 'homework' ? <HomeworkPage id={id} /> : page === 'journal' ? <JournalPage id={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <Profile key={user.photo + user.name} note={id} /> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
+    const body = page === 'lessons' ? <LessonsPage g={id} s={sub} t={more} /> : page === 'lesson' ? <LessonPage key={id} id={id || ''} /> : page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : page === 'olymp' ? <OlympPage first={id} /> : page === 'table' ? <TablePage /> : page === 'year' ? <YearPage g={id} s={sub} /> : page === 'awards' ? <Awards /> : page === 'books' ? <BooksPage g={id} /> : page === 'letters' ? <LettersPage /> : page === 'homework' ? <HomeworkPage id={id} /> : page === 'journal' ? <JournalPage id={id} /> : page === 'price' ? <PricePage first={id} /> : page === 'games' ? <Arena /> : page === 'chat' ? <Helper tab={id} /> : page === 'profile' ? <><Profile key={user.photo + user.name} note={id} /><GetApp plain /></> : page === 'admin' && user.role === 'admin' ? <Admin /> : <Dashboard />;
     const here = page === 'lesson' ? 'lessons' : page === 'lab' ? 'labs' : page || 'app';
     const item = (p: string, name: string, I: typeof Home) => <li key={p}><a href={'#/' + p} aria-current={here === p ? 'page' : undefined}><I size={22} /><span>{name}</span></a></li>;
     view = <div className="shell"><div className="phonebar"><a href="#/app"><Logo /></a><LangSwitch /><a href="#/profile" aria-label="Профиль"><Avatar name={user.name} photo={user.photo} size={36} /></a></div>
@@ -131,7 +133,7 @@ function Root() {
       <main className="work">{status.notice && <NoticeBar n={status.notice} />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
-  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{user !== undefined && <ToApp />}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
+  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{user !== undefined && <ToApp />}{user && !pupil && page !== 'board' && <NewApp />}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
 }
 /** Older Android WebViews report no status-bar inset even when the app draws under it; reserve a usual bar's height there. */
 function clearStatusBar() {

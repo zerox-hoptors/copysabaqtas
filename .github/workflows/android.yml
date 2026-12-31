@@ -89,3 +89,13 @@ jobs:
         with:
           files: sabaq-time.apk
           fail_on_unmatched_files: true
+
+      # Only now, when the file can be downloaded, the site begins to offer it.
+      - name: Tell the site
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        run: |
+          git fetch origin main && git checkout -f -B main origin/main
+          echo "{\"version\":${GITHUB_REF##*app-v}}" > public/app.json
+          git add public/app.json && git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "The app, version ${GITHUB_REF##*app-v}"
+          git push origin main

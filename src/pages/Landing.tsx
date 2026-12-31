@@ -1,3 +1,4 @@
+import { GetApp } from './GetApp';
 import { Social } from './Social';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { call, go, next, SUBJECTS, useApp } from '../api';
@@ -44,6 +45,7 @@ export function Landing() {
     <section className="band subjects"><h2>{SUBJECTS.length} пәннің бәрі</h2><ul>{SUBJECTS.map(s => <li key={s}><a href={`#/arena//${encodeURIComponent(s)}`}><img src={subjectArt(s)} alt="" loading="lazy" width="800" height="600" /><b>{s}</b></a></li>)}</ul></section>
     <section id="price" className="price"><div className="band"><div><h2>Бағасы</h2><p>Бір сынып айына <Cost p="month" />, жылына <Cost p="year" />. {OPENS} Керек сыныптарды белгілеңіз, сомасы өзі есептеледі.</p><p><b>Тегін:</b> барлық сыныптың ҚМЖ, презентация, жұмыс парағы, тест, БЖБ, ТЖБ, ҚТЖ, ойындар. Төлем Каспи арқылы.</p></div>
       <Picker action={grades => <button className="btn gold" disabled={!grades.length} onClick={() => { const to = 'price' + (grades.length === 1 ? '/' + grades[0] : ''); if (user) return go(to); sessionStorage.setItem('want', to); go('register') }}>Жазылу</button>} /></div></section>
+    <GetApp />
     <Faq />
     {!user && <section id="apply" className="apply"><div className="band"><div><h2>Аккаунт ашыңыз, тегін</h2><p>Бір минут кетеді. ҚМЖ-ға аты-жөніңіз бен мектебіңіз өзі жазылады, кестеңіз сақталады, ЖИ көмекшісі ашылады.</p><img src={art('books')} alt="" loading="lazy" width="800" height="600" /></div><SignUp /></div></section>}
     <footer><div className="band"><Logo /><p>ЖИ дайындаған мазмұнды сабаққа қолданар алдында тексеріп шығыңыз.</p><span className="legal"><a href={lang === 'ru' ? '/ru/sabaq/' : '/sabaq/'}>Барлық сынып пен пән</a> <a href={legal('privacy')}>Құпиялылық</a> <a href={legal('terms')}>Пайдалану шарты</a> <a href={legal('refund')}>Ақша қайтару</a></span><a href="#/login">Кіру</a><small className="copy">© {new Date().getFullYear()} Sabaq-time</small></div></footer></div>;

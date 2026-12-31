@@ -108,3 +108,5 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);z-index:
 .signup>.social{margin-top:18px}
 .codepage{min-height:100dvh;display:grid;align-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;background:#fff}.codepage p{margin:0;max-width:420px}.bigcode{font:700 clamp(44px,14vw,72px)/1.1 var(--show);letter-spacing:.12em;margin-right:-.12em;user-select:all}
 .toapp{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:14px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 8px 32px #0004}.toapp .btn{grid-column:1/-1}
+.getapp p{max-width:620px}.getapp .btn{display:inline-flex}
+.getapp h2{margin-bottom:10px}.getapp p+p{margin-top:12px}

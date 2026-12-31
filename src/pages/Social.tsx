@@ -16,16 +16,18 @@ const SAID: Record<string, string> = {
 };
 const G = () => <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.6c0-1.6-.1-3.1-.4-4.6H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.6z" /><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 10.5 19.4l-8-6.2a24 24 0 0 0 0 21.6z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-8 6.2C6.5 42.6 14.6 48 24 48z" /></svg>;
 const T = () => <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9" /><path fill="#fff" d="M5.4 11.7l11.6-4.5c.5-.2 1 .1.8.9l-2 9.3c-.1.6-.500.8-1 .500l-3-2.2-1.5 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5c.2-.2 0-.3-.3-.1l-6.9 4.3-3-.9c-.6-.2-.6-.6.1-.9z" /></svg>;
-type Way = { id: string; link: string; at: number; google?: boolean };
-const saved = (): Way | null => { try { const x = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return x && Date.now() - x.at < 840_000 ? x : null } catch { return null } };
+/** Android may close the app while the person is in the browser, so there the trip is kept longer than a tab. */
+const STORE = native ? localStorage : sessionStorage;
+type Way = { id: string; link: string; at: number; google?: boolean; own?: boolean };
+const saved = (): Way | null => { try { const x = JSON.parse(STORE.getItem(KEY) || 'null'); return x && Date.now() - x.at < 840_000 ? x : null } catch { return null } };
 
 /** The two buttons and, for Telegram, the code from the bot. With `link` they are joined to the account that is open. */
 export function Social({ link, only, note, done }: { link?: boolean; only?: string[]; note?: string; done?: () => void }) {
   const { status, reload, toast } = useApp(), [way, setWay] = useState<Way | null>(saved), [code, setCode] = useState(''), [name, setName] = useState<string | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const google = status.google && !inApp() && (!only || only.includes('google')), telegram = status.telegram && (!only || only.includes('telegram')), invite = sessionStorage.getItem('invite') || undefined;
-  const keep = (w: Way | null) => { if (w) sessionStorage.setItem(KEY, JSON.stringify(w)); else sessionStorage.removeItem(KEY); setWay(w); setCode(''); setName(null); setError('') };
+  const keep = (w: Way | null) => { if (w) STORE.setItem(KEY, JSON.stringify(w)); else STORE.removeItem(KEY); setWay(w); setCode(''); setName(null); setError('') };
   const run = async (f: () => Promise<void>) => { setBusy(true); setError(''); try { await f() } catch (x) { setError((x as Error).message) } setBusy(false) };
-  const start = (g = false) => run(async () => keep({ ...await call<{ id: string; link: string }>('POST', g ? 'google/ask' : 'telegram/start', g ? { link, invite } : {}), at: Date.now(), google: g }));
+  const start = (g = false) => run(async () => keep({ ...await call<{ id: string; link: string }>('POST', g ? 'google/ask' : 'telegram/start', g ? { link, invite } : {}), at: Date.now(), google: g, own: link }));
   const send = (create?: boolean) => run(async () => {
     const r = await call<{ fresh?: boolean; name?: string }>('POST', 'telegram/code', { id: way!.id, code, link, create, invite });
     if (r.fresh) return setName(r.name || '');
@@ -64,8 +66,10 @@ export function Ways({ note, seen }: { note?: string; seen: (w: Ways) => void })
 
 /** Shown in the phone's browser after Google, when the trip began in the app. */
 export function CodePage({ code = '' }: { code?: string }) {
-  const good = /^\d{6}$/.test(code), back = `intent://${location.host}/#Intent;scheme=https;package=${APP};S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
-  return <div className="codepage"><h1>{good ? 'Қосымшаға арналған код' : 'Кіру'}</h1>{good ? <><b className="bigcode">{code}</b><p>Sabaq-time қосымшасына қайтып, осы кодты теріңіз.</p><p className="agree">Кодты ешкімге айтпаңыз. Сілтемені сізге басқа адам жіберсе, бұл бетті жабыңыз.</p>{/Android/.test(navigator.userAgent) && <a className="btn" href={back}>Қосымшаға қайту</a>}</> : <Note bad>{SAID[code] || SAID['google-old']}</Note>}</div>;
+  // The app itself knows whether it asked for these digits; in any other app they open nothing.
+  const good = /^\d{6}$/.test(code), back = `intent://${location.host}/#/signed/${code}#Intent;scheme=https;package=${APP};S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+  useEffect(() => { if (!good || !/Android/.test(navigator.userAgent) || sessionStorage.getItem('back') === code) return; sessionStorage.setItem('back', code); const t = setTimeout(() => { location.href = back }, 600); return () => clearTimeout(t) }, []);
+  return <div className="codepage"><h1>{good ? 'Қосымшаға арналған код' : 'Кіру'}</h1>{good ? <><b className="bigcode">{code}</b><p>Қосымша өзі ашылуы керек. Ашылмаса, батырманы басыңыз не осы кодты қосымшаға теріңіз.</p><p className="agree">Кодты ешкімге айтпаңыз. Сілтемені сізге басқа адам жіберсе, бұл бетті жабыңыз.</p>{/Android/.test(navigator.userAgent) && <a className="btn" href={back}>Қосымшаға қайту</a>}</> : <Note bad>{SAID[code] || SAID['google-old']}</Note>}</div>;
 }
 /** The app comes here from the site with a word that opens the same account. */
 export function Pass({ word }: { word: string }) {
@@ -73,8 +77,22 @@ export function Pass({ word }: { word: string }) {
   useEffect(() => { let on = true; (async () => { if (native && !user && word) try { await call('POST', 'pass/use', { pass: word }); await reload() } catch (e) { toast((e as Error).message, true) } if (on) location.replace('#/' + rest) })(); return () => { on = false } }, []);
   return null;
 }
+let sent = '';
+/** The browser brings the digits from Google back into the app, so nobody has to type them. */
+export function Signed({ code }: { code: string }) {
+  const { reload, toast } = useApp();
+  useEffect(() => { (async () => {
+    const way = saved(); if (sent === code) return; sent = code;
+    if (!native || !way?.google) return go('login');
+    try {
+      await call('POST', 'telegram/code', { id: way.id, code, link: way.own }); STORE.removeItem(KEY);
+      if (way.own) { toast('Google қосылды'); return go('profile') } await reload(); location.replace('#/' + next());
+    } catch (e) { toast((e as Error).message, true); go(way.own ? 'profile' : 'login') }
+  })() }, [code]);
+  return null;
+}
 type Found = Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> };
-const OPEN = ['join', 'q', 'h', 'pult', 'code', 'pass', 'board'];
+const OPEN = ['join', 'q', 'h', 'pult', 'code', 'pass', 'signed', 'board'];
 /** On a phone that has the app the site moves into it, with the same page and the same account. Without the app nothing is shown. */
 export function ToApp() {
   const { user } = useApp(), [show, setShow] = useState(false);

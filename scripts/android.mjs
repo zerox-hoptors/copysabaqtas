@@ -13,6 +13,7 @@ edit(main + 'AndroidManifest.xml', [
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="${host}" />
+                <data android:path="" />
                 <data android:path="/" />
                 <data android:path="/ru/" />
             </intent-filter>
@@ -20,6 +21,8 @@ edit(main + 'AndroidManifest.xml', [
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />`],
 ]);
 edit(main + 'res/values/strings.xml', [['</resources>', `    <string name="asset_statements" translatable="false">[{\\"include\\": \\"https://${host}/.well-known/assetlinks.json\\"}]</string>\n</resources>`]]);
+// The site reads the number of the app from here and tells when a newer one is out.
+fs.writeFileSync(main + 'assets/capacitor.config.json', JSON.stringify({ ...config, android: { ...config.android, appendUserAgent: `SabaqTimeApp/${build}` } }, null, 2));
 fs.writeFileSync(main + 'java/kz/sabaqtime/app/MainActivity.java', `package kz.sabaqtime.app;
 
 import android.content.Intent;
