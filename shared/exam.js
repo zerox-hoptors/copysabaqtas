@@ -7,7 +7,7 @@ import { sums } from './qmj/sums.js';
 import { does } from './qmj/does.js';
 import { LIT, UNFIT } from './qmj/unfit.js';
 import { FULL as WRITTEN } from './qmj/full.js';
-import { examPaper, LIMITS, maxPoints } from './docs.js';
+import { defPoints, examPaper, maxPoints } from './docs.js';
 import { READ } from './read/index.js';
 import { ASKED, BANK } from './read/bank.js';
 import { about, worksOf } from './read/works.js';
@@ -146,7 +146,7 @@ async function build(id, points, variant = 1, loose = false) {
   // 2: the same task as in the first variant, 1: one that looks like it, 0: a different one.
   const again = t => { if (taken.has(t)) return 2; if (!first.length) return 0; if (!known.has(t)) { const w = wordsOf(t); known.set(t, +first.some(x => alike(x, w))) } return known.get(t) };
   const src = await sourceOf(id); if (!src || src.l.grade < 2 || !hasTests(src.s) || (src.l.kind === 't' && !hasTerm(src.s))) return null;
-  const { l, s, list, names } = src, kind = l.grade < 5 ? 'Аралық бағалау' : l.kind === 'b' ? 'БЖБ' : 'ТЖБ', max = maxPoints(kind, points ?? LIMITS[kind].def), { tasks, pairs, bank, w, lang, calc } = pool(src, variant, loose), r = dice(id + '#' + variant);
+  const { l, s, list, names } = src, kind = l.grade < 5 ? 'Аралық бағалау' : l.kind === 'b' ? 'БЖБ' : 'ТЖБ', max = maxPoints(kind, points ?? (l.kind === 't' ? defPoints('ТЖБ', l.grade) : defPoints(kind, l.grade))), { tasks, pairs, bank, w, lang, calc } = pool(src, variant, loose), r = dice(id + '#' + variant);
   const talk = [0, 2, 3].includes(s), used = new Map(), out = [], seen = new Set(), push = t => { out.push(t); if (t.key) seen.add(t.key) }, sum = () => out.reduce((n, t) => n + t.d.reduce((k, x) => k + x[1], 0), 0);
   const label = t => t.named ? t.text : `**${w.on}: ${t.topic}.** ${t.text}`, hit = i => used.set(i, (used.get(i) || 0) + 1);
   // 1. A short text of our own with questions, in the term tests of the three languages.
@@ -160,20 +160,22 @@ async function build(id, points, variant = 1, loose = false) {
   if (!last) { const c = near(bank.filter(t => t.level === 2))[0] || near(tasks.filter(t => t.level === 1))[0]; if (c) { last = { type: c.calc ? 3 : 2, level: 2, goal: c.goal, topic: c.topic, text: label(c), d: grade(c, w, true), answer: `${c.answer}
 ${w.free}`, key: c.text }; seen.add(c.text); hit(c.id) } }
   const end = last ? last.d.reduce((n, x) => n + x[1], 0) : 0;
+  // Seven or eight tasks are enough for one lesson; harder tasks take the marks that are left.
+  const full = max > 25 ? 8 : 7, half = () => (sum() + end) * 2 >= max, enough = () => max >= 20 && out.length + !!last >= full && half();
   // 4. In between: one task from every topic in turn, easy ones first.
-  for (let guard = 0; guard < 14 && sum() + end < max && out.length < 11; guard++) {
+  for (let guard = 0; guard < 14 && sum() + end < max && out.length < 11 && !enough(); guard++) {
     // One warm-up task (two in a longer test); every other task asks to apply the topic or to reason about it.
     const room = max - end - sum(), easy = out.filter(o => !o.level).length < (kind === 'БЖБ' ? 1 : 2), want = easy && out.length % 4 === 0 ? 0 : out.length % 2 ? 2 : 1;
     const fit = near(tasks.filter(t => !seen.has(t.text) && !out.some(o => shape(o.key) === shape(t.text)) && grade(t, w).length <= room)), firm = fit.filter(t => t.level), fresh = firm.some(t => !taken.has(t.text)), spare = variant > 1 && !fresh && out.filter(o => !o.level).length < (kind === 'БЖБ' ? 2 : 4), free = !easy && !spare && firm.length ? firm : fit, other = free.filter(t => !taken.has(t.text)), fine = other.filter(t => !again(t.text)), pick = fine.length ? fine : other.length ? other : free;
     // Marks that no harder task can take go to the tasks already chosen.
     if (!loose && !easy && !firm.length && out.length > 1 && room < 3) break;
     // The second variant gives the last few marks to its own tasks rather than repeat a task of the first one.
-    if (variant > 1 && !other.length && out.length > 1 && room < 4) break;
+    if (variant > 1 && !other.length && out.length > 1 && (room < 4 || (out.length > 2 && half()))) break;
     // The second variant would rather take one more simple task than repeat the first one.
     const t = pick.find(t => t.level === want && !used.get(t.id)) || pick.find(t => t.level && !used.get(t.id)) || pick.find(t => t.level === want) || pick.find(t => t.level) || pick[0];
     if (!t) break; hit(t.id); push({ type: t.calc ? 3 : t.level ? 2 : 1, level: Math.min(t.level, 2), goal: t.goal, topic: t.topic, text: label(t), d: grade(t, w), answer: t.answer, key: t.text, calc: t.calc });
   }
-  for (const t of near(bank)) { if (seen.has(t.text)) continue; const g = grade(t, w); if (out.length >= (max < 20 ? 4 : 11)) break; if (sum() + end + g.reduce((n, x) => n + x[1], 0) > max) continue; push({ type: t.level ? 2 : 1, level: t.level, goal: t.goal, topic: t.topic, text: label(t), d: g, answer: t.answer, key: t.text }) }
+  for (const t of near(bank)) { if (seen.has(t.text)) continue; if (enough() || (variant > 1 && taken.has(t.text) && half())) break; const g = grade(t, w); if (out.length >= (max < 20 ? 4 : 11)) break; if (sum() + end + g.reduce((n, x) => n + x[1], 0) > max) continue; push({ type: t.level ? 2 : 1, level: t.level, goal: t.goal, topic: t.topic, text: label(t), d: g, answer: t.answer, key: t.text }) }
   if (last) out.push(last);
   // 5. Easy tasks go first, and marks that are left are added to the harder tasks.
   out.sort((a, b) => (a.type === 4 ? -2 : a.type === 0 ? -1 : a.level) - (b.type === 4 ? -2 : b.type === 0 ? -1 : b.level));
@@ -184,7 +186,7 @@ ${w.free}`, key: c.text }; seen.add(c.text); hit(c.id) } }
   return { ...done, kind, max, lang, l };
 }
 /** The range of marks offered for a kind of test. */
-export const MARKS = { 'БЖБ': [7, 15], 'ТЖБ': [20, 30], 'Аралық бағалау': [7, 12] };
+export const MARKS = { 'БЖБ': [7, 15], 'ТЖБ': [20, 30], 'Аралық бағалау': [7, 20] };
 /** The finished document. */
 export async function examDoc(id, o = {}) {
   const e = await examOf(id, o); if (!e) return null;

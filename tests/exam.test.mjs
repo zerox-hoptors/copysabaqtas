@@ -37,3 +37,9 @@ test('a test is not made of simple questions, and every task names a topic of th
   for (const [s, [easy, all]] of Object.entries(count)) assert.ok(easy / all < .34, `${s}: ${easy}/${all}`);
   assert.ok((await examOf('8-13-b31')).tasks.every(t => !/тізбегі/.test(t.topic) || !/Кедергісі \d+ Ом өткізгіштен/.test(t.text)));
 });
+test('marks follow the class: a term test has 30 from class 6 and 20 below, a section test has 10; the variants share no task', async () => {
+  for (const [id, max] of [['3-4-t1', 20], ['4-1-t2', 20], ['5-8-t1', 20], ['6-4-t1', 30], ['11-9-t3', 30], ['5-4-b11', 10], ['9-13-b21', 10]]) {
+    const a = await examOf(id), b = await examOf(id, { variant: 2 }); assert.equal(a.max, max, id); assert.equal(b.max, max, id);
+    assert.ok(!b.tasks.some(t => a.tasks.some(x => x.text === t.text)), id);
+  }
+});

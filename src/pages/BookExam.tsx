@@ -1,7 +1,7 @@
 // БЖБ and ТЖБ that follow the class's own textbook: its unit, its topics, a task for each of them.
 import { useMemo, useState, type FormEvent } from 'react';
 import { Loader2, Sparkles, Trash2 } from 'lucide-react';
-import { LIMITS, renderAssessment } from '../../shared/docs.js';
+import { defPoints, LIMITS, renderAssessment } from '../../shared/docs.js';
 import { call, ownSubjects, SUBJECTS, useApp } from '../api';
 import { store } from '../games/list';
 import { lang, t } from '../lang';
@@ -22,11 +22,11 @@ const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
 export function BookExam() {
   const { user, status } = useApp(), key = 'bookexam-' + (user?.id || ''), kept = Number(store.get('grade')), first = ownSubjects(user)[0] || SUBJECTS[0];
   const [made, setMade] = useState<Made | null>(() => { try { return JSON.parse(store.get(key) || 'null') } catch { return null } });
-  const [f, setF] = useState<Form>(() => { const grade = kept >= 2 && kept <= 11 ? kept : 5, kind = kindsOf(grade)[0]; return made?.f || { kind, subject: first, grade, quarter: 3, points: limits[kind].def, section: '', topics: '', goals: '', lang: langOf(first) } });
+  const [f, setF] = useState<Form>(() => { const grade = kept >= 2 && kept <= 11 ? kept : 5, kind = kindsOf(grade)[0]; return made?.f || { kind, subject: first, grade, quarter: 3, points: defPoints(kind, grade), section: '', topics: '', goals: '', lang: langOf(first) } });
   const [photos, setPhotos] = useState<string[]>([]), [busy, setBusy] = useState(false), [error, setError] = useState(''), [n, setN] = useState(0), l = limits[f.kind], typed = f.section.trim() !== '' && f.topics.trim() !== '';
   // It costs one use of the AI, so it waits on this device until the teacher starts another one.
   const keep = (m: Made | null) => { setMade(m); store.set(key, JSON.stringify(m)) };
-  const kind = (k: string, grade = f.grade) => setF({ ...f, grade, kind: k, points: k === f.kind ? f.points : limits[k].def });
+  const kind = (k: string, grade = f.grade) => setF({ ...f, grade, kind: k, points: k === f.kind && (grade > 5) === (f.grade > 5) ? f.points : defPoints(k, grade) });
   const make = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(''); try { keep({ f, ...await call<Omit<Made, 'f'>>('POST', 'book-exam', { ...f, photos }) }); setPhotos([]); scrollTo(0, 0) } catch (x) { setError((x as Error).message) } setBusy(false); setN(x => x + 1) };
   if (made) return <Draft m={made} keep={keep} again={() => { setF({ ...made.f, section: '', topics: '', goals: '' }); keep(null) }} />;
   return <form className="form bookexam" onSubmit={make}>

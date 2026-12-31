@@ -1,5 +1,5 @@
 import{AsyncLocalStorage}from'node:async_hooks';
-import{maxPoints,assessmentError,normalizeAssessment,renderAssessment,LIMITS}from'../shared/docs.js';
+import{maxPoints,assessmentError,normalizeAssessment,renderAssessment,LIMITS,minutesOf}from'../shared/docs.js';
 export class AIError extends Error{constructor(message,status){super(message);this.status=status}}
 // Two orders: chat and other short jobs start with the quickest model, documents and tests with the cleverer one.
 const QUICK=['gemini-3.5-flash-lite','gemini-helium','gemini-3.1-flash-lite','gemini-3.8-flash','gemini-2.5-flash-lite'];
@@ -106,7 +106,7 @@ export function base(b){
 Ережелер: жалпы сөз емес, нақты тапсырма, нақты мысал, нақты жауап бер; фактілер, есептер мен жауаптар дұрыс болсын, есептерді қайта шығарып тексер; дәйексөз бен дереккөзді ойдан шығарма; мазмұн ${b.grade}-сынып оқушысының жасына сай болсын.`;
 }
 const assessmentPrompt=(b,p)=>base(b)+`
-«${b.kind}» жұмысын ҚР БҒМ 2008 жылғы 18 наурыздағы №125 бұйрығымен бекітілген критериалды бағалау талаптарына сай құрастыр. Ең жоғары балл: ${p}. Орындау уақыты: ${LIMITS[b.kind].time} минут.${b.kind==='ТЖБ'?' Тоқсан материалын қамтитын, әртүрлі деңгейдегі тапсырмалар болсын.':''} Кестелерді жүйе өзі жасайды, сен ТЕК JSON қайтар:
+«${b.kind}» жұмысын ҚР БҒМ 2008 жылғы 18 наурыздағы №125 бұйрығымен бекітілген критериалды бағалау талаптарына сай құрастыр. Ең жоғары балл: ${p}. Орындау уақыты: ${minutesOf(b.kind,p)} минут.${b.kind==='ТЖБ'?' Тоқсан материалын қамтитын, әртүрлі деңгейдегі тапсырмалар болсын.':''} Кестелерді жүйе өзі жасайды, сен ТЕК JSON қайтар:
 {"section":"бөлім атауы","objectives":["оқу мақсаты"],"tasks":[{"text":"оқушыға арналған толық тапсырма","type":"Көп таңдауы бар / Қысқа жауап / Толық жауап","objective":"осы тапсырма тексеретін мақсаттың коды мен мәтіні, жоғарыдағы тізімнен","criterion":"бағалау критерийі","level":"Білу және түсіну / Қолдану / Жоғары деңгей дағдылары","descriptors":[{"text":"оқушы не істейді","points":1}],"answer":"толық дұрыс жауап немесе шешу жолы"}]}
 ${b.kind==='ТЖБ'?'5–9':'3–4'} тапсырма. Барлық descriptors.points бүтін сан, қосындысы дәл ${p}. Деңгейлер қарапайымнан күрделіге қарай. Дескриптор оқушының бақыланатын бір әрекетін сипаттайды. Мәтінге сүйенетін тапсырма болса, мәтінді өзің жазып, text ішінде толық бер. Суретке сілтеме жасама. Таңдау нұсқаларын A) B) C) D) түрінде жаңа жолдан жаз. «|» таңбасын және Markdown қолданба.`;
 // Stories and hints for the 3D quest. The questions are already chosen and checked by the teacher.
@@ -135,7 +135,7 @@ export function official(test,objective){
 /** БЖБ, ТЖБ or an interim test of a ready lesson, put into the official form. */
 export async function writeTest(env,b){
  const bad=assessmentError(b.kind,b.grade);if(bad)throw new AIError(bad,400);
- const p=maxPoints(b.kind,b.points),a=await structured(env,assessmentPrompt(b,p),r=>normalizeAssessment(r,p),Date.now()+54000);
+ const p=maxPoints(b.kind,b.points,Number(b.grade)),a=await structured(env,assessmentPrompt(b,p),r=>normalizeAssessment(r,p),Date.now()+54000);
  return{content:renderAssessment(official(a.data,b.objective),{...b,lang:b.language,points:p}),model:a.model};
 }
 export async function writeQuest(env,b){

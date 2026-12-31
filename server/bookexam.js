@@ -14,7 +14,7 @@ const topicsOf = v => unique((Array.isArray(v) ? v : String(v ?? '').split('\n')
 export function readBookExam(b) {
   const kind = LIMITS[b.kind] ? b.kind : 'БЖБ', grade = int(b.grade, 1, 11), bad = assessmentError(kind, grade), subject = line(b.subject, 80), s = SUBJECTS.indexOf(subject); if (bad) return { error: bad };
   if (s >= 0 && !(kind === 'ТЖБ' ? hasTerm(s) : hasTests(s))) return { error: 'Бұл пәннен мұндай жиынтық жұмыс өткізілмейді.' };
-  const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, PAGES).map(p => PHOTO.exec(String(p))), section = line(b.section, 300), topics = topicsOf(b.topics), points = maxPoints(kind, b.points);
+  const photos = (Array.isArray(b.photos) ? b.photos : []).slice(0, PAGES).map(p => PHOTO.exec(String(p))), section = line(b.section, 300), topics = topicsOf(b.topics), points = maxPoints(kind, b.points, grade);
   if (photos.some(p => !p)) return { error: 'Кітап бетін JPG, PNG не WEBP суретімен қосыңыз.' };
   if (topics.length > TOPICS) return { error: `Бір жұмысқа ${TOPICS} тақырыпқа дейін жазыңыз.` };
   if (topics.length > points) return { error: `${topics.length} тақырыпқа ${points} балл жетпейді. Балды көбейтіңіз не тақырыпты азайтыңыз.` };

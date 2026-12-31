@@ -80,10 +80,12 @@ import q22 from './q22.js';
 import q23 from './q23.js';
 import q24 from './q24.js';
 import q25 from './q25.js';
+import q26 from './q26.js';
+import q27 from './q27.js';
 
 /** Questions written for one section: test id → [level, number of the lesson in it, question, answer]. */
 export const ASKED = {};
-for (const part of `${q1.trim()}\n${q2.trim()}\n${q3.trim()}\n${q4.trim()}\n${q5.trim()}\n${q6.trim()}\n${q7.trim()}\n${q8.trim()}\n${q9.trim()}\n${q10.trim()}\n${q11.trim()}\n${q12.trim()}\n${q13.trim()}\n${q14.trim()}\n${q15.trim()}\n${q16.trim()}\n${q17.trim()}\n${q18.trim()}\n${q19.trim()}\n${q20.trim()}\n${q21.trim()}\n${q22.trim()}\n${q23.trim()}\n${q24.trim()}\n${q25.trim()}`.split(/\n(?=@)/)) {
+for (const part of `${q1.trim()}\n${q2.trim()}\n${q3.trim()}\n${q4.trim()}\n${q5.trim()}\n${q6.trim()}\n${q7.trim()}\n${q8.trim()}\n${q9.trim()}\n${q10.trim()}\n${q11.trim()}\n${q12.trim()}\n${q13.trim()}\n${q14.trim()}\n${q15.trim()}\n${q16.trim()}\n${q17.trim()}\n${q18.trim()}\n${q19.trim()}\n${q20.trim()}\n${q21.trim()}\n${q22.trim()}\n${q23.trim()}\n${q24.trim()}\n${q25.trim()}\n${q26.trim()}\n${q27.trim()}`.split(/\n(?=@)/)) {
   const [id, ...rows] = part.split('\n');
   (ASKED[id.slice(1)] ||= []).push(...rows.map(x => { const at = x.lastIndexOf('|'), m = /^(\d) (\d+) (.*)$/.exec(x.slice(0, at)); return [+m[1], +m[2], m[3], x.slice(at + 1)] }));
 }

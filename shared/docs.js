@@ -10,7 +10,11 @@ export function assessmentError(kind,grade){
  if(kind==='Аралық бағалау'&&(grade<2||grade>4))return '«Аралық бағалау» тек 2–4-сыныптарға арналған. 5–11-сыныпта БЖБ немесе ТЖБ таңдаңыз.';
  return '';
 }
-export function maxPoints(kind,wanted){const l=LIMITS[kind],n=Math.round(Number(wanted));return n>=l.min&&n<=l.max?n:l.def}
+// A term test has 30 marks from grade 6 on and 20 in the younger classes; a section test has 10.
+export const defPoints=(kind,grade)=>kind==='ТЖБ'&&grade?(grade>5?30:20):LIMITS[kind].def;
+export function maxPoints(kind,wanted,grade){const l=LIMITS[kind],n=Math.round(Number(wanted));return n>=l.min&&n<=l.max?n:defPoints(kind,grade)}
+/** Minutes for the work: the term test of the primary classes takes the whole lesson. */
+export const minutesOf=(kind,max)=>kind==='Аралық бағалау'&&max>15?40:LIMITS[kind].time;
 // 0–39% → 2, 40–64% → 3, 65–84% → 4, 85–100% → 5. Integer maths avoids 0.65*20 float drift.
 export function gradeScale(max){const at=p=>Math.ceil(p*max/100),a=at(40),b=at(65),c=at(85);return[{grade:2,from:0,to:a-1,pct:'0–39%'},{grade:3,from:a,to:b-1,pct:'40–64%'},{grade:4,from:b,to:c-1,pct:'65–84%'},{grade:5,from:c,to:max,pct:'85–100%'}]}
 const T={
@@ -73,7 +77,7 @@ export function renderAssessment(p,o){
  // Tasks made from a textbook name the topic of the book they belong to.
  const byTopic=p.tasks.every(x=>x.topic);
  const note=o.variant?`${{ru:'Вариант',en:'Variant'}[o.lang]||'Нұсқа'}: ${o.variant}`:'',head=o.pupil?['# '+kindLabel(o.kind,o.lang),'',[o.subject,`${t.grade}: ${o.grade}`,o.quarter&&`${t.quarter}: ${o.quarter}`,note].filter(Boolean).join('. '),'',t.name,'']:null;
- const out=head||['# '+kindLabel(o.kind,o.lang),'',passport([[t.subject,o.subject],[t.grade,o.grade],...(o.quarter?[[t.quarter,o.quarter]]:[]),[t.section,o.section||p.section||'______________________'],[t.theme,o.topic],[t.obj,objectives],[t.criteria,uniq(p.tasks.map(x=>x.criterion))],[t.levels,uniq(p.tasks.map(x=>x.level)).join('; ')],[t.time,LIMITS[o.kind].time+' '+t.min],[t.max,max]]),
+ const out=head||['# '+kindLabel(o.kind,o.lang),'',passport([[t.subject,o.subject],[t.grade,o.grade],...(o.quarter?[[t.quarter,o.quarter]]:[]),[t.section,o.section||p.section||'______________________'],[t.theme,o.topic],[t.obj,objectives],[t.criteria,uniq(p.tasks.map(x=>x.criterion))],[t.levels,uniq(p.tasks.map(x=>x.level)).join('; ')],[t.time,minutesOf(o.kind,max)+' '+t.min],[t.max,max]]),
  '','## '+t.spec,'',table([t.num,...(byTopic?[t.theme]:[]),t.obj,t.levels,t.type,t.points],p.tasks.map((x,i)=>[i+1,...(byTopic?[x.topic]:[]),(tested.length?x.objective:o.objective||x.objective)||t.unset,x.level,x.type,x.points])),
  '','[[бет]]','','## '+t.tasks,'',...(note?[note,'']:[]),t.name,''];
  p.tasks.forEach((x,i)=>out.push(`### ${t.task} ${i+1} [${x.points}]`,'',x.text,'',answerSpace(x,o.lang),''));
