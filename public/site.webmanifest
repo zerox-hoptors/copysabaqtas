@@ -1,0 +1,22 @@
+{
+ "name": "Sabaq-time",
+ "short_name": "Sabaq-time",
+ "start_url": "/",
+ "display": "browser",
+ "background_color": "#ffd21f",
+ "theme_color": "#15151d",
+ "icons": [
+  {
+   "src": "/icon.svg?v=3",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "prefer_related_applications": false,
+ "related_applications": [
+  {
+   "platform": "play",
+   "id": "kz.sabaqtime.app"
+  }
+ ]
+}

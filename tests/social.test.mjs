@@ -69,12 +69,12 @@ test('a teacher joins Telegram to the account they have; another account cannot 
   const mine = await call('POST', 'telegram', { step: 'start' }, boss); await call('POST', 'telegram/hook', { message: { text: '/start ' + mine.link.split('start=')[1], chat: { id: 5, type: 'private' }, from: { id: 5 } } }, '', { 'x-telegram-bot-api-secret-token': HOOK }); assert.equal((await call('GET', 'telegram', null, boss)).on, true);
 });
 test('Google: opens an account, knows the person again, and joins a Gmail address that is already here', async t => {
-  const { google, me, join, call, db } = await setup(t), a = await google(G); assert.equal(a.end, '/#/login'); const u = await me(a.cookie); assert.equal(u.email, 'a@gmail.com'); assert.equal(u.name, 'Айгүл');
-  assert.equal((await me((await google({ ...G, email: 'new@gmail.com' })).cookie)).id, u.id); assert.equal((await google({ ...G, sub: '901' })).end, '/#/login/google-exists');
+  const { google, me, join, call, db } = await setup(t), a = await google(G); assert.equal(a.end, '/index.html#/login'); const u = await me(a.cookie); assert.equal(u.email, 'a@gmail.com'); assert.equal(u.name, 'Айгүл');
+  assert.equal((await me((await google({ ...G, email: 'new@gmail.com' })).cookie)).id, u.id); assert.equal((await google({ ...G, sub: '901' })).end, '/index.html#/login/google-exists');
   const old = (await me(await join('b@gmail.com'))).id; assert.equal((await me((await google({ sub: '5', email: 'b@gmail.com' })).cookie)).id, old); assert.equal((await call('POST', 'login', { email: 'b@gmail.com', password: 'old-pass-1' })).status, 200);
-  const c = await join('c@mail.kz'); assert.equal((await google({ sub: '6', email: 'c@mail.kz' })).end, '/#/login/google-exists');
-  assert.equal((await google({ sub: '6', email: 'c@mail.kz' }, { cookie: c, query: '?link=1' })).end, '/#/profile/google-ok'); assert.equal((await me((await google({ sub: '6', email: 'c@mail.kz' })).cookie)).email, 'c@mail.kz');
-  assert.equal((await google({ sub: '5' }, { cookie: c, query: '?link=1' })).end, '/#/profile/google-taken'); assert.equal((await db.first('SELECT COUNT(*) n FROM users')).n, 3);
+  const c = await join('c@mail.kz'); assert.equal((await google({ sub: '6', email: 'c@mail.kz' })).end, '/index.html#/login/google-exists');
+  assert.equal((await google({ sub: '6', email: 'c@mail.kz' }, { cookie: c, query: '?link=1' })).end, '/index.html#/profile/google-ok'); assert.equal((await me((await google({ sub: '6', email: 'c@mail.kz' })).cookie)).email, 'c@mail.kz');
+  assert.equal((await google({ sub: '5' }, { cookie: c, query: '?link=1' })).end, '/index.html#/profile/google-taken'); assert.equal((await db.first('SELECT COUNT(*) n FROM users')).n, 3);
 });
 test('Google: a foreign state, a foreign card, an unconfirmed address, the administrator and a blocked teacher stay outside', async t => {
   const { google, env, db, me } = await setup(t), end = async (who, o) => { const r = await google(who, o); assert.equal(r.cookie, undefined); return r.end.split('google-')[1] };
@@ -91,4 +91,24 @@ test('both cookies of one answer reach the browser, and an old database gets the
   assert.equal(cookies.length, 2);
   const file = 'file:' + path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'so-')), 'o.sqlite'), first = await openDb(file); first.close(); const c = createClient({ url: file }); await c.execute('DROP TABLE logins'); await c.execute('DROP TABLE tg_codes'); c.close();
   const again = await openDb(file); assert.deepEqual(await again.all('SELECT * FROM logins'), []); again.close();
+});
+
+test('Google from the app: the browser only shows digits, the app enters with them, and leaving one place leaves both', async t => {
+  const { call, me, join, sent, env, db } = await setup(t), kept = globalThis.fetch; let nonce, who = { sub: '900', email: 'a@gmail.com', name: 'Айгүл' };
+  globalThis.fetch = async (u, o) => /oauth2.googleapis/.test(u) ? Response.json({ id_token: 'x.' + Buffer.from(JSON.stringify({ aud: 'cid', iss: 'https://accounts.google.com', exp: Date.now() / 1000 + 60, email_verified: true, nonce, ...who })).toString('base64url') + '.y' }) : kept(u, o);
+  const trip = async (body = {}, cookie) => { const a = await call('POST', 'google/ask', body, cookie), at = new URL(a.link); nonce = at.searchParams.get('nonce'); const path = 'google/back?code=c&state=' + at.searchParams.get('state'), r = await api(new Request(SITE + '/api/' + path), env, db); assert.equal(r.headers.getSetCookie().length, 0); return { id: a.id, path, end: r.headers.get('location').split('#/code/')[1] } };
+  const a = await trip(); assert.match(a.end, /^\d{6}$/); assert.match((await api(new Request(SITE + '/api/' + a.path), env, db)).headers.get('location'), /google-old$/);
+  assert.equal((await call('POST', 'telegram/code', { id: a.id, code: wrong(a.end) })).status, 400);
+  const app = (await call('POST', 'telegram/code', { id: a.id, code: a.end })).cookie; assert.equal((await me(app)).email, 'a@gmail.com');
+  const b = await trip(), site = (await call('POST', 'telegram/code', { id: b.id, code: b.end })).cookie; assert.equal((await me(site)).id, (await me(app)).id);
+  await call('POST', 'logout', {}, site); assert.equal(await me(app), null);
+  const own = await join('c@mail.kz'); who = { sub: '7', email: 'z@gmail.com' }; const c = await trip({ link: true }, own); assert.equal((await call('POST', 'telegram/code', { id: c.id, code: c.end })).status, 410); assert.equal((await call('POST', 'telegram/code', { id: c.id, code: c.end, link: true }, own)).ok, true); assert.deepEqual((await call('GET', 'logins', null, own)).list, ['google']);
+  who = { sub: '8', email: 'boss@gmail.com' }; assert.equal((await trip()).end, 'google-admin'); assert.equal((await call('POST', 'google/ask', { link: true })).status, 401);
+});
+test('a pass carries an open account into the app once, never an administrator', async t => {
+  const { call, me, join, db } = await setup(t), site = await join('c@mail.kz'), { pass } = await call('POST', 'pass', {}, site);
+  const app = (await call('POST', 'pass/use', { pass })).cookie; assert.equal((await me(app)).email, 'c@mail.kz'); assert.equal((await call('POST', 'pass/use', { pass })).status, 410);
+  const old = await call('POST', 'pass', {}, site); await db.run('UPDATE tg_codes SET until=1'); assert.equal((await call('POST', 'pass/use', { pass: old.pass })).status, 410);
+  assert.equal((await call('POST', 'telegram/code', { id: (await call('POST', 'pass', {}, site)).pass, code: '000000' })).status, 410);
+  const boss = (await call('POST', 'login', { email: 'boss@gmail.com', password: 'test-pw' })).cookie; assert.equal((await call('POST', 'pass', {}, boss)).status, 403); assert.equal((await call('POST', 'pass', {})).status, 401);
 });

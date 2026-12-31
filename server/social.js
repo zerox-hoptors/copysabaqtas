@@ -22,6 +22,8 @@ const opening = ({ id, provider, uid, name, email, now, invite }) => [
 ];
 const owner = (db, provider, uid) => db.first('SELECT u.id,u.role,(SELECT why FROM blocks b WHERE b.user_id=u.id) why FROM logins l JOIN users u ON u.id=l.user_id WHERE l.provider=? AND l.uid=?', provider, uid);
 const blocked = why => `Аккаунтыңыз бұғатталған.${why ? ` Себебі: ${why}` : ''} Сұрақ болса, әкімшіге хабарласыңыз.`;
+/** Lets the owner of an account in, unless they are an administrator or blocked. */
+const byId = (db, id) => db.first('SELECT u.id,u.role,(SELECT why FROM blocks b WHERE b.user_id=u.id) why FROM users u WHERE u.id=?', id);
 /** Joins a service to the account that is open now. Returns '' or what went wrong: 'taken' or 'admin'. */
 async function join(db, provider, uid, user) {
   if (user.role === 'admin') return 'admin';
@@ -40,6 +42,28 @@ export async function social({ env, db, req, url, method, path, body, user, ip, 
       await db.run('DELETE FROM logins WHERE user_id=? AND provider=?', user.id, cut(body.provider, 20)); return json(await has());
     }
   }
+  // The app is a browser of its own. A word that lives two minutes carries an open account from the site into it.
+  if (method === 'POST' && path === '/api/pass') {
+    if (!user) return err('Алдымен аккаунтқа кіріңіз.', 401); if (user.role === 'admin') return err(ADMIN, 403);
+    if (!await allow('pass:' + user.id, 60, HOUR)) return err(BUSY, 429);
+    const pass = word(), now = Date.now();
+    await db.batch([['DELETE FROM tg_codes WHERE until<?', now], ["INSERT INTO tg_codes(id,start,uid,name,code,tries,ru,until) VALUES(?,?,?,'','',0,0,?)", sha(pass).toString('hex'), 'pass_' + word(), '=' + user.id, now + 120_000]]);
+    return json({ pass });
+  }
+  if (method === 'POST' && path === '/api/pass/use') {
+    if (!await allow('pass-use:' + ip, 300, HOUR)) return err(BUSY, 429);
+    const now = Date.now(), r = await db.first("DELETE FROM tg_codes WHERE id=? AND until>? AND substr(start,1,5)='pass_' RETURNING uid", sha(cut(body.pass, 60)).toString('hex'), now), who = r && await byId(db, r.uid.slice(1));
+    return !who ? err('Уақыт өтіп кетті. Батырманы қайта басыңыз.', 410) : who.role === 'admin' ? err(ADMIN, 403) : who.why !== null ? err(blocked(who.why), 403) : enter(who.id, now);
+  }
+  // Google does not work inside the app, so the app opens the phone's browser and then asks for the six digits shown there.
+  if (method === 'POST' && path === '/api/google/ask') {
+    if (!googleReady(env)) return err('Google арқылы кіру әлі қосылмаған.', 503);
+    if (user?.role === 'admin') return err(ADMIN, 403); if (body.link && !user) return err('Алдымен аккаунтқа кіріңіз.', 401);
+    if (!await allow('google:' + ip, 200, HOUR)) return err(BUSY, 429);
+    const id = word(), state = 'app_' + word(), verifier = word() + word(), nonce = word(), now = Date.now(), invite = /^[\w-]{1,40}$/.test(body.invite || '') ? body.invite : '';
+    await db.batch([['DELETE FROM tg_codes WHERE until<?', now], ["INSERT INTO tg_codes(id,start,uid,name,code,tries,ru,until) VALUES(?,?,'',?,'',0,?,?)", sha(id).toString('hex'), state, [verifier, nonce, body.link ? 1 : '', invite].join('.'), ru ? 1 : 0, now + LIFE]]);
+    return json({ id, link: ask(env, site || url.origin, state, verifier, nonce) });
+  }
   if (path.startsWith('/api/google/') && method === 'GET') return google({ env, db, req, url, path, user, ip, site, allow, enter, adminEmail });
   if (method === 'POST' && path === '/api/telegram/start') {
     if (!env.TELEGRAM_BOT_TOKEN || !site) return err('Telegram арқылы кіру әлі қосылмаған.', 503);
@@ -53,15 +77,18 @@ export async function social({ env, db, req, url, method, path, body, user, ip, 
   }
   if (method === 'POST' && path === '/api/telegram/code') {
     const code = String(body.code || '').replace(/\D/g, ''), id = sha(cut(body.id, 60)).toString('hex'), now = Date.now();
-    if (code.length !== 6) return err('Бот жіберген 6 санды толық жазыңыз.');
+    if (code.length !== 6) return err('6 санды толық жазыңыз.');
     if (!await allow('tg-try:' + ip, 300, HOUR)) return err(BUSY, 429);
-    const r = await db.first("UPDATE tg_codes SET tries=tries+1 WHERE id=? AND until>? AND tries<? AND uid<>'' RETURNING uid,name,code,tries", id, now, TRIES);
-    if (!r) return err('Код жарамсыз. Ботта Start басыңыз не жаңа код сұраңыз.', 410);
+    const r = await db.first("UPDATE tg_codes SET tries=tries+1 WHERE id=? AND until>? AND tries<? AND code<>'' RETURNING uid,name,code,tries", id, now, TRIES);
+    if (!r) return err('Код жарамсыз. Батырманы басып, жаңа код алыңыз.', 410);
     if (!same(r.code, sha(id + code).toString('hex'))) return err(r.tries < TRIES ? `Код қате. Тағы ${TRIES - r.tries} рет теріп көруге болады.` : 'Код қате. Жаңа код сұраңыз.');
-    const done = ['DELETE FROM tg_codes WHERE id=?', id];
+    const done = ['DELETE FROM tg_codes WHERE id=?', id], fromGoogle = r.uid.startsWith('g:');
+    // Google has already found or opened this account; the digits only bring the person back into the app.
+    if (r.uid.startsWith('=')) { const who = await byId(db, r.uid.slice(1)); return !who || body.link ? err('Код жарамсыз. Батырманы басып, жаңа код алыңыз.', 410) : who.role === 'admin' ? err(ADMIN, 403) : who.why !== null ? err(blocked(who.why), 403) : enter(who.id, now, done) }
+    if (fromGoogle && !body.link) return err('Код жарамсыз. Батырманы басып, жаңа код алыңыз.', 410);
     if (body.link) {
       if (!user) return err('Алдымен аккаунтқа кіріңіз.', 401);
-      const wrong = await join(db, 'telegram', r.uid, user); await db.run(...done);
+      const wrong = await join(db, fromGoogle ? 'google' : 'telegram', fromGoogle ? r.uid.slice(2) : r.uid, user); await db.run(...done);
       return wrong ? err(wrong === 'admin' ? ADMIN : 'Бұл Telegram не Google басқа аккаунтқа қосылған.', 409) : json({ ok: true });
     }
     const known = await owner(db, 'telegram', r.uid);
@@ -89,44 +116,62 @@ export async function telegramCode({ env, db, m, start }) {
 
 const cookie = (value, age) => `${STATE}=${value}; Path=/api/google; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
 function to(place, ...cookies) { const h = new Headers({ Location: place, 'Cache-Control': 'no-store' }); for (const c of cookies) h.append('Set-Cookie', c); return new Response(null, { status: 302, headers: h }) }
+const ask = (env, origin, state, verifier, nonce) => 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID.trim(), redirect_uri: origin + '/api/google/back', response_type: 'code', scope: 'openid email profile', state, nonce, code_challenge: sha(verifier).toString('base64url'), code_challenge_method: 'S256', prompt: 'select_account' });
+// The installed app takes the plain address of the site, so a trip to Google ends at this one and stays in the browser that began it.
+const HOME = '/index.html#/';
 async function google({ env, db, req, url, path, user, ip, site, allow, enter, adminEmail }) {
   const link = url.searchParams.get('link') === '1', q = k => url.searchParams.get(k) || '';
   if (path === '/api/google/start') {
-    const no = code => to(`/#/${link ? 'profile' : 'login'}/google-${code}`);
+    const no = code => to(`${HOME}${link ? 'profile' : 'login'}/google-${code}`);
     if (!googleReady(env)) return no('off');
     // Google knows one address of the site, and the cookie must belong to the same one.
     if (site && url.origin !== site) return to(site + path + url.search);
-    if (link && !user) return to('/#/login'); if (link && user.role === 'admin') return no('admin');
+    if (link && !user) return to(HOME + 'login'); if (link && user.role === 'admin') return no('admin');
     if (!await allow('google:' + ip, 200, HOUR)) return no('busy');
     const state = word(), verifier = word() + word(), nonce = word(), invite = /^[\w-]{1,40}$/.test(q('invite')) ? q('invite') : '';
-    const ask = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID.trim(), redirect_uri: url.origin + '/api/google/back', response_type: 'code', scope: 'openid email profile', state, nonce, code_challenge: sha(verifier).toString('base64url'), code_challenge_method: 'S256', prompt: 'select_account' });
-    return to('https://accounts.google.com/o/oauth2/v2/auth?' + ask, cookie([state, verifier, nonce, link ? user.id : '', invite].join('.'), 600));
+    return to(ask(env, url.origin, state, verifier, nonce), cookie([state, verifier, nonce, link ? user.id : '', invite].join('.'), 600));
   }
   if (path !== '/api/google/back') return null;
+  if (q('state').startsWith('app_')) return fromApp({ env, db, url, q, ip, allow, adminEmail });
   const kept = (req.headers.get('cookie') || '').split(';').map(x => x.trim()).find(x => x.startsWith(STATE + '='))?.slice(STATE.length + 1) || '', [state, verifier, nonce, linking, invite] = kept.split('.'), gone = cookie('', 0);
-  const no = code => to(`/#/${linking ? 'profile' : 'login'}/google-${code}`, gone);
+  const no = code => to(`${HOME}${linking ? 'profile' : 'login'}/google-${code}`, gone);
   if (!googleReady(env)) return no('off');
   if (!state || !nonce || !same(state, q('state'))) return no('old');
   if (q('error') || !q('code')) return no('no');
   const who = await person({ env, code: q('code'), verifier, nonce, back: url.origin + '/api/google/back' });
   if (!who) return no('fail');
   if (linking) { if (user?.id !== linking) return no('old'); return no(await join(db, 'google', who.sub, user) || 'ok') }
-  const now = Date.now(), done = async (id, ...more) => to('/#/login', gone, ...(await enter(id, now, ...more)).headers.getSetCookie());
+  const now = Date.now(), done = async (id, ...more) => to(HOME + 'login', gone, ...(await enter(id, now, ...more)).headers.getSetCookie());
+  const r = await account({ db, who, invite, ip, allow, adminEmail, now }); if (r.no) return no(r.no);
+  try { return await done(r.id, ...r.list) } catch (e) { if (!/UNIQUE|constraint/i.test(e?.message || '')) throw e; return no('fail') }
+}
+/** The account of a person from Google: the one they have, or the statements that open a new one. */
+async function account({ db, who, invite, ip, allow, adminEmail, now }) {
   const known = await owner(db, 'google', who.sub);
-  if (known) return known.role === 'admin' ? no('admin') : known.why !== null ? no('block') : done(known.id);
-  if (!who.email) return no('mail');
-  if (who.email === adminEmail) return no('admin');
+  if (known) return known.role === 'admin' ? { no: 'admin' } : known.why !== null ? { no: 'block' } : { id: known.id, list: [] };
+  if (!who.email) return { no: 'mail' };
+  if (who.email === adminEmail) return { no: 'admin' };
   const old = await db.first('SELECT u.id,u.role,(SELECT why FROM blocks b WHERE b.user_id=u.id) why FROM users u WHERE u.email=?', who.email);
   if (old) {
-    if (old.role === 'admin') return no('admin'); if (old.why !== null) return no('block');
+    if (old.role === 'admin') return { no: 'admin' }; if (old.why !== null) return { no: 'block' };
     // Only for its own mailboxes does Google know who owns the address today.
-    if (!who.sure || await db.first("SELECT 1 y FROM logins WHERE provider='google' AND user_id=?", old.id)) return no('exists');
-    return done(old.id, ["INSERT INTO logins(provider,uid,user_id) VALUES('google',?,?) ON CONFLICT DO NOTHING", who.sub, old.id]);
+    if (!who.sure || await db.first("SELECT 1 y FROM logins WHERE provider='google' AND user_id=?", old.id)) return { no: 'exists' };
+    return { id: old.id, list: [["INSERT INTO logins(provider,uid,user_id) VALUES('google',?,?) ON CONFLICT DO NOTHING", who.sub, old.id]] };
   }
-  if (!await allow('register:' + ip, 40, HOUR)) return no('busy');
+  if (!await allow('register:' + ip, 40, HOUR)) return { no: 'busy' };
   const id = crypto.randomUUID();
-  try { return await done(id, ...opening({ id, provider: 'google', uid: who.sub, name: who.name || who.email.split('@')[0], email: who.email, now, invite })) }
-  catch (e) { if (!/UNIQUE|constraint/i.test(e?.message || '')) throw e; return no('fail') }
+  return { id, list: opening({ id, provider: 'google', uid: who.sub, name: who.name || who.email.split('@')[0], email: who.email, now, invite }) };
+}
+/** The way back of a trip that began in the app: the browser is not signed in, it only shows the digits to type there. */
+async function fromApp({ env, db, url, q, ip, allow, adminEmail }) {
+  const now = Date.now(), row = googleReady(env) && await db.first("UPDATE tg_codes SET uid='-' WHERE start=? AND until>? AND uid='' RETURNING id,name,ru", q('state'), now);
+  const end = x => to(`/index.html${row?.ru ? '?lang=ru' : ''}#/code/${x}`); if (!row) return end('google-old');
+  if (q('error') || !q('code')) return end('google-no');
+  const [verifier, nonce, linking, invite] = row.name.split('.'), who = await person({ env, code: q('code'), verifier, nonce, back: url.origin + '/api/google/back' }); if (!who) return end('google-fail');
+  const code = sixDigits(), show = uid => ['UPDATE tg_codes SET uid=?,code=? WHERE id=?', uid, sha(row.id + code).toString('hex'), row.id];
+  if (linking) { await db.batch([show('g:' + who.sub)]); return end(code) }
+  const r = await account({ db, who, invite, ip, allow, adminEmail, now }); if (r.no) return end('google-' + r.no);
+  try { await db.batch([...r.list, show('=' + r.id)]); return end(code) } catch (e) { if (!/UNIQUE|constraint/i.test(e?.message || '')) throw e; return end('google-fail') }
 }
 /** Changes the one-time code for the person's card. The card comes straight from Google over TLS, so its signature need not be checked again. */
 async function person({ env, code, verifier, nonce, back }) {

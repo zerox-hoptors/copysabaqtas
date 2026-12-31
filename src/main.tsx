@@ -19,6 +19,7 @@ import './media/media.css';
 import './lessons.css';
 import './site.css';
 import './motion.css';
+import { CodePage, Pass, ToApp } from './pages/Social';
 import { startMotion } from './motion';
 import { startAgents } from './webmcp';
 import { setTariff } from './pages/Price';
@@ -32,6 +33,13 @@ const FILES = {
 };
 /** After an update of the site the old files are gone, so a page that did not come is asked for once more by reading the site anew. */
 const renew = () => { try { if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem('renewed')) < 60_000) return; sessionStorage.setItem('renewed', String(Date.now())); location.reload() } catch { /* private window */ } };
+/** A tab left open for days still shows the old site. When it comes back and nothing has been typed yet, it is read anew. */
+let looked = Date.now();
+const fresh = async () => {
+  if (import.meta.env.DEV || Date.now() - looked < 300_000 || !['', 'login', 'register'].includes(location.hash.split('/')[1] || '')) return; looked = Date.now();
+  const own = document.querySelector<HTMLScriptElement>('script[type=module][src*="/assets/"]')?.src.split('/').pop(), now = await fetch('/', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => '');
+  if (own && now.includes('/assets/') && !now.includes(own) && ![...document.querySelectorAll('input')].some(i => i.value)) renew();
+};
 const here = new Map<unknown, unknown>(), take = <M,>(load: () => Promise<M>) => load().then(m => { here.set(load, m); return m });
 /** A page whose file has already come is drawn at once, without a turn of the waiting sign. */
 const late = <M, P extends object>(load: () => Promise<M>, pick: (m: M) => ComponentType<P>) => {
@@ -71,8 +79,22 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'h', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards'].includes(page);
+  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'h', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards', 'code', 'pass'].includes(page);
   useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page, open2]);
+
+  // The site and the app share one account, so each looks again when it comes back to the screen.
+  const id0 = user?.id, known = user !== undefined;
+  useEffect(() => {
+    if (!known) return;
+    let last = Date.now();
+    const look = async () => {
+      if (document.hidden || Date.now() - last < 5000) return; last = Date.now(); void fresh();
+      const m = await call<{ user: User | null }>('GET', 'me').catch(() => null); if (!m || m.user?.id === id0) return;
+      setUser(m.user); if (!m.user) { toast('Аккаунттан шықтыңыз.'); go('login') }
+    };
+    const every = setInterval(() => { if (id0) void look() }, 120_000);
+    document.addEventListener('visibilitychange', look); return () => { clearInterval(every); document.removeEventListener('visibilitychange', look) };
+  }, [id0, known]);
 
   const pupil = ['join', 'q', 'h', 'pult'].includes(page);
   useEffect(() => { if (user !== undefined) counting(!pupil && user?.role !== 'admin') }, [user, pupil]);
@@ -83,8 +105,10 @@ function Root() {
   else if (page === 'q') view = <QuestJoin key={id} code={id || ''} />;
   else if (page === 'h') view = <Solve key={id} code={id || ''} />;
   else if (page === 'arena') view = <Arena open />;
+  else if (page === 'code') view = <CodePage code={id} />;
   else if (page === 'pult') view = <Pult key={id} token={id || ''} />;
   else if (user === undefined) view = <Spin />;
+  else if (page === 'pass') view = <Pass word={id || ''} />;
   else if (!page) view = <Landing />;
   else if (page === 'board') view = <Teach key={id} id={id || ''} />;
   else if (!user && page === 'lessons') view = <Open><LessonsPage g={id} s={sub} t={more} /></Open>;
@@ -107,7 +131,7 @@ function Root() {
       <main className="work">{status.notice && <NoticeBar n={status.notice} />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
-  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
+  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{user !== undefined && <ToApp />}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
 }
 /** Older Android WebViews report no status-bar inset even when the app draws under it; reserve a usual bar's height there. */
 function clearStatusBar() {

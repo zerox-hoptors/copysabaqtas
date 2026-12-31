@@ -29,6 +29,14 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # The first run makes the key; every later one takes the same key out.
+      - name: Take out the signing key
+        run: |
+          echo "APP_KEY_FILE=$RUNNER_TEMP/app.p12" >> "$GITHUB_ENV"
+          APP_KEY_FILE="$RUNNER_TEMP/app.p12" scripts/android-key.sh
+        env:
+          APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+
       - name: Install dependencies
         run: npm ci
 
@@ -44,17 +52,36 @@ jobs:
       - name: Apply the app icon and splash
         run: cp -r resources/android/res/. android/app/src/main/res/
 
+      - name: Open links of the site in the app
+        run: |
+          case "$GITHUB_REF" in refs/tags/app-v*) export APP_BUILD="${GITHUB_REF##*app-v}";; esac
+          node scripts/android.mjs
+
       - name: Build the APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleRelease
         working-directory: android
+        env:
+          APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
 
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk sabaq-time.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk sabaq-time.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: sabaq-time-apk
           path: sabaq-time.apk
+
+      # The encrypted key and its public fingerprint are kept before anybody can install the app.
+      - name: Keep the key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keep" && cp resources/android/key.enc public/.well-known/assetlinks.json "$RUNNER_TEMP/keep/"
+          git fetch origin main && git checkout -f -B main origin/main
+          mkdir -p public/.well-known && cp "$RUNNER_TEMP/keep/assetlinks.json" public/.well-known/
+          [ -f resources/android/key.enc ] || cp "$RUNNER_TEMP/keep/key.enc" resources/android/
+          git add resources/android/key.enc public/.well-known/assetlinks.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Keep the app's signing key, encrypted, and its fingerprint"
+          git push origin main
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/app-v')

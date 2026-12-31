@@ -90,7 +90,8 @@ export async function api(req, env, db) {
   // ---- open to everyone ----
   if (at('GET', 'me')) { if (user) await visited(db, user.id); return json({ user }) }
   if (at('POST', 'logout')) {
-    if (token) await db.run('DELETE FROM sessions WHERE token=?', await digest(token));
+    // The site and the app are one account: leaving it in one place leaves it everywhere.
+    if (user) await db.run('DELETE FROM sessions WHERE user_id=?', user.id); else if (token) await db.run('DELETE FROM sessions WHERE token=?', await digest(token));
     return json({ ok: true }, 200, { 'Set-Cookie': `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0` });
   }
   const enter = async (id, now, ...more) => {
