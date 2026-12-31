@@ -69,10 +69,12 @@ import q11 from './q11.js';
 import q12 from './q12.js';
 import q13 from './q13.js';
 import q14 from './q14.js';
+import q15 from './q15.js';
+import q16 from './q16.js';
 
 /** Questions written for one section: test id → [level, number of the lesson in it, question, answer]. */
 export const ASKED = {};
-for (const part of `${q1.trim()}\n${q2.trim()}\n${q3.trim()}\n${q4.trim()}\n${q5.trim()}\n${q6.trim()}\n${q7.trim()}\n${q8.trim()}\n${q9.trim()}\n${q10.trim()}\n${q11.trim()}\n${q12.trim()}\n${q13.trim()}\n${q14.trim()}`.split(/\n(?=@)/)) {
+for (const part of `${q1.trim()}\n${q2.trim()}\n${q3.trim()}\n${q4.trim()}\n${q5.trim()}\n${q6.trim()}\n${q7.trim()}\n${q8.trim()}\n${q9.trim()}\n${q10.trim()}\n${q11.trim()}\n${q12.trim()}\n${q13.trim()}\n${q14.trim()}\n${q15.trim()}\n${q16.trim()}`.split(/\n(?=@)/)) {
   const [id, ...rows] = part.split('\n');
   (ASKED[id.slice(1)] ||= []).push(...rows.map(x => { const at = x.lastIndexOf('|'), m = /^(\d) (\d+) (.*)$/.exec(x.slice(0, at)); return [+m[1], +m[2], m[3], x.slice(at + 1)] }));
 }
