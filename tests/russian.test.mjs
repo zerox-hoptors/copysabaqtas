@@ -65,6 +65,6 @@ test('English is kept apart from Russian, and a lesson that is ready in the file
 test('ready translations: almost every text of every course, with its numbers, in the right letters', async () => {
   const fs = await import('node:fs'), dir = new URL('../public/words/', import.meta.url), files = fs.readdirSync(dir); assert.ok(files.length > 150 && files.length <= 164); let n = 0;
   for (const f of files) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')))) { n++; if (v.length !== 2 || !v[0].trim() || !v[1].trim()) assert.fail(f + ' ' + k); if (/<script|javascript:/i.test(v.join())) assert.fail(f + ' ' + k) }
-  assert.ok(n > 190_000, String(n));
+  assert.ok(n > 200_000, String(n));
   for (const id of ['11-1-5', '11-5-9', '5-3-4', '9-2-20', '11-26-14']) for (const lang of ['ru', 'en']) { const own = readyWords(id); assert.ok((await leftIn(find(BOOK, id), 'plan', {}, lang)).filter(s => !Object.hasOwn(own, s)).length < 3, id + lang) }
 });
