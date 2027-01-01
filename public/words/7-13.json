@@ -118,6 +118,7 @@
 "Тәжірибеде неше шартты бірден өзгерткен дұрыс?": ["Сколько условий правильно менять в опыте одновременно?", "How many conditions is it correct to change at the same time in an experiment?"],
 "үшеуін": ["три", "three"],
 "бәрін": ["все", "all"],
+"ешқайсысын": ["ни одному", "satisfies neither"],
 "біреуін": ["одно", "one"],
 "Себебін дәл табу үшін": ["Чтобы точно найти причину", "To find the exact cause"],
 "Ретте: қорытынды, бақылау, тәжірибе, болжам.": ["Упорядочите: вывод, наблюдение, опыт, гипотеза.", "Order: conclusion, observation, experiment, hypothesis."],
