@@ -110,3 +110,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--sat);z-index:
 .toapp{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:14px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:0 8px 32px #0004}.toapp .btn{grid-column:1/-1}
 .getapp p{max-width:620px}.getapp .btn{display:inline-flex}
 .getapp h2{margin-bottom:10px}.getapp p+p{margin-top:12px}
+
+/* Stars from teachers */
+.rate{margin-top:28px;padding:18px 20px;border:2px solid var(--line);border-radius:20px;display:grid;gap:12px;max-width:640px}.rate small{display:block;color:var(--soft)}.rate form{display:grid;gap:8px;justify-items:start}.rate label{display:grid;gap:6px;width:100%;font-weight:600}.rate textarea{width:100%}
+.stars{display:flex;flex-wrap:wrap;align-items:center;gap:2px}.stars button{border:0;background:none;padding:7px;min-width:44px;min-height:44px;cursor:pointer;color:var(--ink);border-radius:10px}.stars button:hover{background:var(--wash)}.stars button+span{margin-left:8px;color:var(--soft)}.stars svg{display:block;stroke-width:1.6}.stars .on,.stars .on svg,.stars svg.on{fill:var(--saffron)}
+.ratesum{width:100%;max-width:760px;border-collapse:collapse;margin-bottom:18px}.ratesum :is(th,td){padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}.ratesum thead{color:var(--soft);font-size:14px}

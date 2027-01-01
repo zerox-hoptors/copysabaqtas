@@ -1,4 +1,5 @@
 // БЖБ and ТЖБ that follow the class's own textbook: its unit, its topics, a task for each of them.
+import { Rate } from './Rate';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Loader2, Sparkles, Trash2 } from 'lucide-react';
 import { defPoints, LIMITS, renderAssessment } from '../../shared/docs.js';
@@ -14,7 +15,7 @@ import '../bookexam.css';
 type Step = { text: string; points: number };
 type Task = { topic: string; basis?: string; text: string; type: string; objective: string; criterion: string; level: string; answer: string; points: number; descriptors: Step[] };
 type Form = { kind: string; subject: string; grade: number; quarter: number; points: number; section: string; topics: string; goals: string; lang: string; hard?: string };
-type Made = { f: Form; section: string; topics: string[]; tasks: Task[]; photos?: boolean };
+type Made = { f: Form; section: string; topics: string[]; tasks: Task[]; photos?: boolean; rid?: string };
 const limits = LIMITS as Record<string, { min: number; max: number; def: number }>, OWN: Record<string, string> = { 'Орыс тілі': 'ru', 'Ағылшын тілі': 'en', 'Қазақ тілі': 'kk', 'Қазақ әдебиеті': 'kk' }, langOf = (s: string) => OWN[s] || (lang === 'ru' ? 'ru' : 'kk');
 const kindsOf = (g: number) => g < 5 ? ['Аралық бағалау'] : ['БЖБ', 'ТЖБ'], sum = (l: Step[]) => l.reduce((a, d) => a + (Number(d.points) || 0), 0);
 const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -27,7 +28,7 @@ export function BookExam() {
   // It costs one use of the AI, so it waits on this device until the teacher starts another one.
   const keep = (m: Made | null) => { setMade(m); store.set(key, JSON.stringify(m)) };
   const kind = (k: string, grade = f.grade) => setF({ ...f, grade, kind: k, points: k === f.kind && (grade > 5) === (f.grade > 5) ? f.points : defPoints(k, grade) });
-  const make = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(''); try { keep({ f, ...await call<Omit<Made, 'f'>>('POST', 'book-exam', { ...f, photos }) }); setPhotos([]); scrollTo(0, 0) } catch (x) { setError((x as Error).message) } setBusy(false); setN(x => x + 1) };
+  const make = async (e: FormEvent) => { e.preventDefault(); setBusy(true); setError(''); try { keep({ f, rid: crypto.randomUUID(), ...await call<Omit<Made, 'f'>>('POST', 'book-exam', { ...f, photos }) }); setPhotos([]); scrollTo(0, 0) } catch (x) { setError((x as Error).message) } setBusy(false); setN(x => x + 1) };
   if (made) return <Draft m={made} keep={keep} again={() => { setF({ ...made.f, section: '', topics: '', goals: '' }); keep(null) }} />;
   return <form className="form bookexam" onSubmit={make}>
     <div className="full"><h2>Кітап бойынша БЖБ, ТЖБ</h2><p className="sub">Бөлімнің атауы мен тақырыптары кітаптағыдай болады, әр тақырыпқа тапсырма жазылады.</p></div>
@@ -60,5 +61,5 @@ function Draft({ m, keep, again }: { m: Made; keep: (m: Made) => void; again: ()
       <Field label="Тақырыбы"><select value={x.topic} onChange={e => put(i, { topic: e.target.value })}>{m.topics.map((y, k) => <option key={k} value={y} data-own>{y}</option>)}</select></Field>{x.basis && <p className="bookbasis"><b>Кітаптағы негізі:</b> <span data-own>{x.basis}</span></p>}{m.photos && !x.basis && <Note bad>Бұл тақырып суреттегі беттерден табылмады. Сол бетті қосып, қайта құрастырыңыз немесе тапсырманы кітаппен салыстырыңыз.</Note>}
       <Field label="Тапсырма"><textarea rows={4} maxLength={6000} value={x.text} onChange={e => put(i, { text: e.target.value })} /></Field><Field label="Дұрыс жауабы"><textarea rows={2} maxLength={6000} value={x.answer} onChange={e => put(i, { answer: e.target.value })} /></Field>
       <div className="booksteps"><b>Дескрипторлар</b>{x.descriptors.map((d, k) => <div key={k}><input aria-label={`${k + 1}-дескриптор`} maxLength={500} value={d.text} onChange={e => put(i, { descriptors: x.descriptors.map((y, z) => z === k ? { ...y, text: e.target.value } : y) })} /><input type="number" min={1} max={20} aria-label="Балл" value={d.points || ''} onChange={e => put(i, { descriptors: x.descriptors.map((y, z) => z === k ? { ...y, points: Math.max(0, Math.min(20, Math.round(+e.target.value) || 0)) } : y) })} /></div>)}</div></li>)}</ol>
-    {bad ? <Note bad>{bad}</Note> : <><div className="examtools"><div className="seg" role="group" aria-label="Құжат түрі"><button type="button" aria-pressed={!pupil} onClick={() => setPupil(false)}>Толық құжат</button><button type="button" aria-pressed={pupil} onClick={() => setPupil(true)}>Оқушы парағы</button></div><Files md={md} name={tidy(`${m.f.kind}. ${m.section}`).slice(0, 120)} own /></div><Paper md={md} own /></>}</section>;
+    {bad ? <Note bad>{bad}</Note> : <><div className="examtools"><div className="seg" role="group" aria-label="Құжат түрі"><button type="button" aria-pressed={!pupil} onClick={() => setPupil(false)}>Толық құжат</button><button type="button" aria-pressed={pupil} onClick={() => setPupil(true)}>Оқушы парағы</button></div><Files md={md} name={tidy(`${m.f.kind}. ${m.section}`).slice(0, 120)} own /></div><Paper md={md} own /></>}{m.rid && <Rate kind="exam" id={m.rid} title="ЖИ жасаған жұмысты бағалаңыз" />}</section>;
 }

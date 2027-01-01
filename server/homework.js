@@ -104,7 +104,7 @@ export async function moreJob({ env, db, body, user }) {
     const mark = '~' + Date.now(), old = waits(h.extra, 0) ? '' : h.extra;
     if (!(await db.run('UPDATE homework SET extra=? WHERE id=? AND extra=?', mark, id, h.extra)).rowsAffected) throw new AIError(busy, 409);
     let next = old;
-    try { next = JSON.stringify({ groups: await writeMore(env, { subject: h.subject, list: JSON.parse(h.content) }) }); return { ok: true } } finally { await db.run('UPDATE homework SET extra=? WHERE id=? AND extra=?', next, id, mark) }
+    try { next = JSON.stringify({ groups: await writeMore(env, { subject: h.subject, list: JSON.parse(h.content) }) }); await db.run("DELETE FROM ratings WHERE kind='practice' AND ref=?", id); return { ok: true } } finally { await db.run('UPDATE homework SET extra=? WHERE id=? AND extra=?', next, id, mark) }
   } };
 }
 
@@ -127,7 +127,7 @@ export async function homeworkTeacher({ db, method, path, body, q, user }) {
     const { content, extra, ...head } = h, list = JSON.parse(content), done = await db.all('SELECT id,name,best,used,sent,answers,extra FROM homework_done WHERE work=? ORDER BY used>0 DESC,best DESC,sent', h.id), sent = done.filter(d => d.used), given = sent.map(d => JSON.parse(d.answers));
     return ok({ work: { ...head, closed: now > h.ends }, more: waits(extra, now) ? 'wait' : poolOf(extra)?.map(({ name, questions }) => ({ name, questions })) || null, done: done.map(({ answers, extra: x, ...d }) => { const m = x ? JSON.parse(x) : null; return { ...d, more: m?.given ? [m.list.filter((q, i) => m.given[i] === q.answer).length, m.list.length] : null } }), stats: list.map((x, i) => ({ q: x.q, answer: x.options[x.answer], why: x.why, right: given.filter(g => g[i] === x.answer).length })) });
   }
-  if (at('DELETE', 'homework')) { await db.batch([['DELETE FROM homework_done WHERE work=?', h.id], ['DELETE FROM homework WHERE id=?', h.id]]); return ok({ ok: true }) }
+  if (at('DELETE', 'homework')) { await db.batch([['DELETE FROM homework_done WHERE work=?', h.id], ["DELETE FROM ratings WHERE kind='practice' AND ref=?", h.id], ['DELETE FROM homework WHERE id=?', h.id]]); return ok({ ok: true }) }
   if (at('DELETE', 'homework-done')) { await db.run('DELETE FROM homework_done WHERE id=? AND work=?', cut(body.pupil, 60), h.id); return ok({ ok: true }) }
   if (at('POST', 'homework-ends')) {
     const ends = body.stop === true ? now : until(body.ends, now); if (!ends) return fail('Мерзімін дұрыс таңдаңыз: қазірден кейін, 60 күннен аспайтын уақыт.');

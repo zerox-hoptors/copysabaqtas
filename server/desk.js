@@ -2,6 +2,7 @@
 import { cut, fail, ok } from './live.js';
 import { GRADES, PERIODS, PRICES, ROWS, tariffOf } from '../shared/price.js';
 import { keysOf } from './ai.js';
+import { ratings } from './rate.js';
 import { known } from '../shared/seen.js';
 import { tellAdmins } from './telegram.js';
 
@@ -60,6 +61,7 @@ export async function desk({ env, db, method, path, body, q, user, root }) {
     ]);
     return ok({ root, ...a, ...b, ...c, ...w, counts: Object.fromEntries(sums.map(x => [x.what, x.n])), counted: start.day, ai_keys: Object.fromEntries(Object.entries(keysOf(env)).map(([k, v]) => [k, Boolean(v)])) });
   }
+  if (at('GET', 'ratings')) return ratings(db, q('show'));
   if (at('GET', 'settings')) return ok(await settings(db));
   if (at('POST', 'prices')) {
     const list = {}, whole = v => v === '' || v == null ? 0 : Number(v);

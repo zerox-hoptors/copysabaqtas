@@ -74,6 +74,8 @@ export async function lessonsTeacher({ env, db, method, path, body, q, user, all
       const a = await writeCore(env, l);
       // Two teachers may ask at the same moment; the first answer stays.
       await db.run(`INSERT INTO lessons(id,grade,topic,content,model,created) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET topic=excluded.topic,content=excluded.content,model=excluded.model,created=excluded.created${admin && body.again ? '' : ' WHERE lessons.topic<>excluded.topic'}`, l.id, l.grade, l.topic, JSON.stringify(a.data), a.model || '', Date.now());
+      // The stars were given to the old text.
+      if (admin && body.again) await db.run("DELETE FROM ratings WHERE kind='ailesson' AND ref=?", l.id);
       return ok(view(l, await db.first('SELECT content FROM lessons WHERE id=?', l.id), { fresh: true, film }));
     } catch (e) { await ai.back(); if (e instanceof AIError) return fail(e.message, e.status); throw e }
   }

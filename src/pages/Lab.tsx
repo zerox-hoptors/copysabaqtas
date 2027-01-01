@@ -1,3 +1,4 @@
+import { Rate } from './Rate';
 import { settled } from '../motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Download, FileText, LockKeyhole, Maximize, Plus, RotateCcw, Trash2, X } from 'lucide-react';
@@ -40,7 +41,7 @@ export function LabPage({ id }: { id: string }) {
   const raw = useMemo(() => data?.full ? labText(data.full) : null, [data]), { d, r } = useWhole('lab', id, raw), full = useMemo(() => data?.full && d ? labBack(data.full, d) : null, [data, d]);
   if (error) return <Note bad>{error}</Note>; if (!data) return <Spin />; const l = data.lab;
   return <><a className="back" href="#/labs">Барлық тәжірибе</a><h1>{l.name}</h1><p className="sub">{l.ask}</p>
-    {data.full ? full ? <><Turned r={r} /><Work key={l.id} lab={l} f={full} /></> : <Turned r={r} /> : <div className="locked"><img className="labpic" src={PICS[`../assets/lab/${l.id}.webp`]} alt="" /><h2>Бұл тәжірибе {l.grade}-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={l.grade} />, жылына <Cost p="year" g={l.grade} />. «Ом заңы» мен «Күн мен түн» тәжірибесі тегін.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href="#/lab/ohm">Тегін тәжірибені көру</a></div></div>}</>;
+    {data.full ? full ? <><Turned r={r} /><Work key={l.id} lab={l} f={full} /><Rate kind="lab" id={l.id} title="Осы тәжірибені бағалаңыз" /></> : <Turned r={r} /> : <div className="locked"><img className="labpic" src={PICS[`../assets/lab/${l.id}.webp`]} alt="" /><h2>Бұл тәжірибе {l.grade}-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={l.grade} />, жылына <Cost p="year" g={l.grade} />. «Ом заңы» мен «Күн мен түн» тәжірибесі тегін.</p><div className="row"><a className="btn gold" href={user ? '#/price/' + l.grade : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a><a className="btn plain" href="#/lab/ohm">Тегін тәжірибені көру</a></div></div>}</>;
 }
 const TABS = [['goals', 'Тапсырма'], ['table', 'Өлшеу кестесі'], ['quiz', 'Тест'], ['film', 'Бейнетүсіндірме']] as const;
 function Work({ lab, f }: { lab: Lab; f: Full }) {

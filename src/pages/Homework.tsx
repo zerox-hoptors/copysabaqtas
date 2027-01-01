@@ -1,3 +1,4 @@
+import { Rate } from './Rate';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { ArrowLeft, ArrowRight, Check, Copy, Download, Loader2, NotebookPen, QrCode, Send, Sparkles, Trash2, X } from 'lucide-react';
@@ -120,7 +121,7 @@ function Practice({ id, more, reload }: { id: string; more: Full['more']; reload
   useEffect(() => { if (fresh === id) { fresh = ''; if (!more) void make() } }, []);
   if (!more && !status.ai && !error) return null;
   return <section className="hwmore"><h2>Қателескенге жаттығу</h2>{wait ? <Spin text="Сұрақтар жазылуда. Сілтемені қазір-ақ жібере беріңіз." /> : !Array.isArray(more) ? <><p>ЖИ осы жұмыстың әр тақырыпшасына жаңа сұрақ жазады. Оқушы тапсырып болған соң, қателескен тақырыбынан 5 сұрақ алады. Балға қосылмайды.</p>{error && <Note bad>{error}</Note>}<div className="row"><button className="btn" onClick={() => void make()}><Sparkles size={18} />Жаттығу қосу</button></div></>
-    : <><p>Оқушы тапсырып болған соң, қателескен тақырыбынан 5 сұрақ алады. Балға қосылмайды.</p>{error && <Note bad>{error}</Note>}{more.map(g => <details key={g.name}><summary>{g.name}<small>{`${g.questions.length} сұрақ`}</small></summary><ol>{g.questions.map(q => <li key={q.q}><b>{q.q}</b><small>{`Дұрысы: ${q.options[q.answer]}`}{q.why && <>. {q.why}</>}</small></li>)}</ol></details>)}{status.ai && <div className="row"><button className="btn plain" onClick={() => { if (confirm('Жаттығу сұрақтары жаңадан жазылсын ба? ЖИ тағы бір рет қолданылады. Бастап қойған оқушыда ескі сұрақтары қалады.')) void make(true) }}><Sparkles size={18} />Басқа сұрақтар жазу</button></div>}</>}</section>;
+    : <><p>Оқушы тапсырып болған соң, қателескен тақырыбынан 5 сұрақ алады. Балға қосылмайды.</p>{error && <Note bad>{error}</Note>}{more.map(g => <details key={g.name}><summary>{g.name}<small>{`${g.questions.length} сұрақ`}</small></summary><ol>{g.questions.map(q => <li key={q.q}><b>{q.q}</b><small>{`Дұрысы: ${q.options[q.answer]}`}{q.why && <>. {q.why}</>}</small></li>)}</ol></details>)}<Rate kind="practice" id={id} title="ЖИ жазған сұрақтарды бағалаңыз" />{status.ai && <div className="row"><button className="btn plain" onClick={() => { if (confirm('Жаттығу сұрақтары жаңадан жазылсын ба? ЖИ тағы бір рет қолданылады. Бастап қойған оқушыда ескі сұрақтары қалады.')) void make(true) }}><Sparkles size={18} />Басқа сұрақтар жазу</button></div>}</>}</section>;
 }
 /** Compares the results with a class of the register. */
 function Missing({ done }: { done: Done[] }) {

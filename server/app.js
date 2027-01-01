@@ -10,6 +10,7 @@ import { cleanTable } from '../shared/table.js';
 import { joinSubjects } from '../shared/subjects.js';
 import { decide, openGrades, payAdmin, payTeacher } from './pay.js';
 import { counted, desk, letters, settings, visited } from './desk.js';
+import { rate } from './rate.js';
 import { journal } from './journal.js';
 import { cameFrom, invites } from './invite.js';
 import { backup } from './backup.js';
@@ -167,7 +168,7 @@ export async function api(req, env, db) {
   if (extra) return json(extra.body, extra.status);
   const lesson = await lessonsTeacher({ env, db, method, path, body, q, user, allow, ai });
   if (lesson) return json(lesson.body, lesson.status);
-  const paid = await payTeacher({ env, db, method, path, body, q, user, allow, site: siteOf(env, url) }) || await journal({ db, method, path, body, q, user }) || await invites({ db, method, path, body, user }) || await letters({ env, db, method, path, body, user, allow });
+  const paid = await payTeacher({ env, db, method, path, body, q, user, allow, site: siteOf(env, url) }) || await journal({ db, method, path, body, q, user }) || await invites({ db, method, path, body, user }) || await letters({ env, db, method, path, body, user, allow }) || await rate({ db, method, path, body, q, user, allow });
   if (paid) return json(paid.body, paid.status);
 
   // ---- account ----
@@ -230,7 +231,7 @@ export async function api(req, env, db) {
     if (at('DELETE', 'users')) {
       const id = cut(body.id, 60);
       if (id === user.id) return err('Өз аккаунтыңызды өшіруге болмайды.');
-      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ['DELETE FROM homework_done WHERE work IN (SELECT id FROM homework WHERE owner=?)', id], ...[['homework', 'owner'], ['boards', 'owner'], ['lesson_notes', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['logins', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
+      await db.batch([['DELETE FROM marks WHERE class IN (SELECT id FROM classes WHERE owner=?)', id], ['DELETE FROM invites WHERE by_user=?', id], ...['live_answers', 'live_players'].map(t => [`DELETE FROM ${t} WHERE game IN (SELECT id FROM live WHERE owner=?)`, id]), ['DELETE FROM homework_done WHERE work IN (SELECT id FROM homework WHERE owner=?)', id], ...[['homework', 'owner'], ['boards', 'owner'], ['lesson_notes', 'user_id'], ['ratings', 'user_id'], ['ubt_results', 'user_id'], ['classes', 'owner'], ['visits', 'user_id'], ['letters', 'user_id'], ['blocks', 'user_id'], ['invites', 'user_id'], ['invite_codes', 'user_id'], ['telegram', 'user_id'], ['logins', 'user_id'], ['orders', 'user_id'], ['resets', 'user_id'], ['access', 'user_id'], ['live', 'owner'], ['sessions', 'user_id'], ['timetables', 'user_id'], ['profiles', 'user_id'], ['users', 'id']].map(([t, c]) => [`DELETE FROM ${t} WHERE ${c}=?`, id])]);
       return json({ ok: true });
     }
     if (at('POST', 'users') || at('PATCH', 'users')) {
