@@ -72,7 +72,7 @@ select{appearance:none;padding-right:38px;background-image:url("data:image/svg+x
 
 .quarter>h3{border:0}.qhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-bottom:5px solid var(--saffron);padding-bottom:10px}.qhead h3{font:700 22px var(--show);color:var(--ink);margin:0}
 .qmjhead{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}.qmjhead p{margin:6px 0 0}
-.paper.ready.qmj{max-width:860px}.paper.ready.qmj h2.h1{text-align:left;font:400 30px Georgia,serif}.paper.ready.qmj h3{font:400 22px Georgia,serif;margin-top:26px}.paper.ready.qmj th{font-weight:500;background:#f2f2f2}
+.paper.ready.plans{overflow-wrap:break-word;max-width:860px;min-width:680px;padding:clamp(16px,3vw,36px);white-space:normal}
 @media(max-width:640px){.qhead .btn,.qmjhead .row,.qmjhead .btn{width:100%}}
 
 /* Discounts */

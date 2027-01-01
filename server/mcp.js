@@ -4,7 +4,9 @@ import { TOOLS } from '../shared/agent.js';
 import { ABOUT } from '../shared/about.js';
 import { find, lessonsOf, SUBJECTS, testsOf } from '../shared/plan.js';
 import { BOOK } from '../shared/plan/index.js';
+import { written } from '../shared/deck/index.js';
 import { handOf, qmj } from '../shared/qmj/index.js';
+import { planText } from '../shared/qmj/plan.js';
 import { wordsOf } from './ru.js';
 
 const low = s => s.toLowerCase().replace(/ё/g, 'е'), MOST = 20;
@@ -39,7 +41,7 @@ const RUN = {
   },
   async get_lesson_plan({ id, language: lang = 'kk' }, site) {
     const l = find(BOOK, id); if (!l || l.kind) throw Error('There is no such lesson. Take the id from find_lessons.');
-    return `${qmj(l, {}, await handOf(id))}\n\n---\nWord, презентация, жұмыс парағы: ${link(site, lang, 'lesson/' + id)}`;
+    return `${planText(qmj(l, await written(id), await handOf(id)))}\n\n---\nWord, презентация, жұмыс парағы: ${link(site, lang, 'lesson/' + id)}`;
   },
 };
 const handler = createMcpHandler(({ requestInfo }) => {

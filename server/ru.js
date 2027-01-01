@@ -77,9 +77,9 @@ export async function russian({ env, db, method, path, body, user, allow, ip }) 
   const id = String(body.id || '').slice(0, 60), kind = body.kind;
   if (WHOLE.includes(kind)) { const w = await wholeOf(db, user, kind, id); return w ? turn({ env, db, user, allow, ip }, w.l, w.need) : fail('Мұндай сабақ жоқ.', 404) }
   const l = find(BOOK, id); if (!l || !KINDS.includes(kind)) return fail('Мұндай сабақ жоқ.', 404);
-  const sample = SAMPLES[l.id] || null; let core = sample;
+  let core = SAMPLES[l.id] || null;
   if (!core && user && !l.kind) { const r = await db.first('SELECT content,topic FROM lessons WHERE id=?', l.id); if (r?.topic === l.topic) core = JSON.parse(r.content) }
-  return turn({ env, db, user, allow, ip }, l, await leftIn(l, kind, { core, sample, points: Number(body.points) || undefined }));
+  return turn({ env, db, user, allow, ip }, l, await leftIn(l, kind, { core, points: Number(body.points) || undefined }));
 }
 /** Known translations first, then the AI for the rest. */
 async function turn({ env, db, user, allow, ip }, l, need) {

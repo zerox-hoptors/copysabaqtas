@@ -39,12 +39,10 @@ export function parseBlocks(md: string): Block[] {
   return out;
 }
 export const runs = (s: string) => s.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(x => x.startsWith('**') && x.endsWith('**') && x.length > 4 ? { b: true, s: x.slice(2, -2) } : { b: false, s: x });
-/** ҚМЖ keeps the look of the teacher's own model: upright page, its fonts and column widths. */
-export const isPlan = (b: Block[]) => b[0]?.t === 'h' && b[0].text === 'Қысқа мерзімді сабақ жоспары';
 /** A test has room for answers; it is printed upright, the way it is handed out. */
 export const isExam = (b: Block[]) => b.some(x => x.t === 'lines' || x.t === 'box');
-export const isWide = (b: Block[]) => !isPlan(b) && !isExam(b) && b.some(x => x.t === 'table' && x.rows[0].length >= 5);
-export const widths = (n: number, plan = false, last = '', exam = false) => exam && n === 6 ? [15, 20, 21, 20, 15, 9] : exam && n === 5 ? [14, 35, 20, 20, 11] : exam && n === 4 ? [28, 14, 47, 11] : plan ? n === 5 ? [16, 27, 24, 19, 14] : n === 2 ? /^(Балл|Иә)/.test(last) ? [80, 20] : [45, 55] : n === 3 ? /балым/.test(last) ? [40, 30, 30] : [24, 40, 36] : Array(n).fill(100 / n) : n === 2 ? [30, 70] : n === 5 ? [14, 30, 24, 18, 14] : n === 7 ? [5, 17, 22, 23, 9, 12, 12] : Array(n).fill(100 / n);
+export const isWide = (b: Block[]) => !isExam(b) && b.some(x => x.t === 'table' && x.rows[0].length >= 5);
+export const widths = (n: number, exam = false) => exam && n === 6 ? [15, 20, 21, 20, 15, 9] : exam && n === 5 ? [14, 35, 20, 20, 11] : exam && n === 4 ? [28, 14, 47, 11] : n === 2 ? [30, 70] : n === 5 ? [14, 30, 24, 18, 14] : n === 7 ? [5, 17, 22, 23, 9, 12, 12] : Array(n).fill(100 / n);
 export const fileName = (s: string) => s.replace(/[\\/:*?"<>|\n]+/g, ' ').trim().slice(0, 90) || 'Sabaq-time';
 
 export function save(blob: Blob, name: string) {
@@ -57,35 +55,34 @@ export function save(blob: Blob, name: string) {
 export async function saveDocx(md: string, title: string, own = false) { const say = own ? same : turn; save(await docxBlob(md, say(title), own), fileName(say(title)) + '.docx') }
 export async function docxBlob(md: string, title: string, own = false) {
   const say = own ? same : turn;
-  const d = await import('docx'), blocks = parseBlocks(md), wide = isWide(blocks), plan = isPlan(blocks), font = plan ? 'Calibri' : 'Times New Roman', headFont = plan ? 'Georgia' : font;
-  const text = (s: string, o: { size?: number; bold?: boolean } = {}) => runs(say(s)).flatMap(r => r.s.split('\n').map((x, i) => new d.TextRun({ text: x, break: i ? 1 : undefined, bold: o.bold || r.b, font, size: o.size || (plan ? 22 : 24) })));
-  const line = { style: d.BorderStyle.SINGLE, size: 4, color: plan ? 'BFBFBF' : '000000' }, borders = { top: line, bottom: line, left: line, right: line }, total = wide ? 14570 : plan ? 9360 : 9638;
+  const d = await import('docx'), blocks = parseBlocks(md), wide = isWide(blocks), font = 'Times New Roman';
+  const text = (s: string, o: { size?: number; bold?: boolean } = {}) => runs(say(s)).flatMap(r => r.s.split('\n').map((x, i) => new d.TextRun({ text: x, break: i ? 1 : undefined, bold: o.bold || r.b, font, size: o.size || 24 })));
+  const line = { style: d.BorderStyle.SINGLE, size: 4, color: '000000' }, borders = { top: line, bottom: line, left: line, right: line }, total = wide ? 14570 : 9638;
   const children: (InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>)[] = [];
   for (const [at, b] of blocks.entries()) {
-    if (b.t === 'h' && plan) children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2, pageBreakBefore: b.level === 1 && at > 0, keepNext: true, spacing: { before: 360, after: 120 }, children: [new d.TextRun({ text: say(b.text), font: headFont, color: '000000', bold: false, size: b.level === 1 ? 44 : 32 })] }));
-    else if (b.t === 'h') children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : b.level === 2 ? d.HeadingLevel.HEADING_2 : d.HeadingLevel.HEADING_3, alignment: b.level === 1 ? d.AlignmentType.CENTER : undefined, keepNext: true, spacing: { before: 200, after: 100 }, children: [new d.TextRun({ text: say(b.text), bold: true, font, color: '000000', size: b.level === 1 ? 28 : b.level === 2 ? 26 : 24 })] }));
+    if (b.t === 'h') children.push(new d.Paragraph({ heading: b.level === 1 ? d.HeadingLevel.HEADING_1 : b.level === 2 ? d.HeadingLevel.HEADING_2 : d.HeadingLevel.HEADING_3, alignment: b.level === 1 ? d.AlignmentType.CENTER : undefined, keepNext: true, spacing: { before: 200, after: 100 }, children: [new d.TextRun({ text: say(b.text), bold: true, font, color: '000000', size: b.level === 1 ? 28 : b.level === 2 ? 26 : 24 })] }));
     else if (b.t === 'p') children.push(new d.Paragraph({ keepNext: ['box', 'lines'].includes(blocks[at + 1]?.t), spacing: { after: 100 }, children: text(b.text) }));
     else if (b.t === 'page') children.push(new d.Paragraph({ children: [new d.PageBreak()] }));
     // One narrow table row for every ruled line keeps the lines at one distance in Word and in LibreOffice.
     else if (b.t === 'lines') children.push(new d.Table({ width: { size: total, type: d.WidthType.DXA }, columnWidths: [total], layout: d.TableLayoutType.FIXED, rows: Array.from({ length: b.n }, () => new d.TableRow({ height: { value: 480, rule: d.HeightRule.EXACT }, children: [new d.TableCell({ borders: { top: { style: d.BorderStyle.NONE, size: 0, color: 'auto' }, left: { style: d.BorderStyle.NONE, size: 0, color: 'auto' }, right: { style: d.BorderStyle.NONE, size: 0, color: 'auto' }, bottom: { style: d.BorderStyle.SINGLE, size: 4, color: '808080' } }, width: { size: total, type: d.WidthType.DXA }, children: [new d.Paragraph({ children: [] })] })] })) }), new d.Paragraph({ children: [] }));
     else if (b.t === 'box') children.push(new d.Table({ width: { size: total, type: d.WidthType.DXA }, columnWidths: [total], layout: d.TableLayoutType.FIXED, rows: [new d.TableRow({ cantSplit: true, height: { value: b.n * 480, rule: d.HeightRule.ATLEAST }, children: [new d.TableCell({ borders, width: { size: total, type: d.WidthType.DXA }, children: [new d.Paragraph({ children: [] })] })] })] }), new d.Paragraph({ children: [] }));
     else {
-      const w = widths(b.rows[0].length, plan, b.rows[0].at(-1), isExam(blocks)).map(x => Math.round(x * total / 100));
+      const w = widths(b.rows[0].length, isExam(blocks)).map(x => Math.round(x * total / 100));
       children.push(new d.Table({
         width: { size: total, type: d.WidthType.DXA }, columnWidths: w, layout: d.TableLayoutType.FIXED,
         rows: b.rows.map((r, i) => new d.TableRow({
-          tableHeader: b.head && i === 0, cantSplit: plan ? b.rows[0].length < 5 : isExam(blocks),
+          tableHeader: b.head && i === 0, cantSplit: isExam(blocks),
           children: r.map((c, j) => new d.TableCell({
             borders, width: { size: w[j], type: d.WidthType.DXA }, margins: { top: 60, bottom: 60, left: 90, right: 90 },
-            shading: b.head && i === 0 ? { fill: plan ? 'F2F2F2' : 'EFEFEF', type: d.ShadingType.CLEAR, color: 'auto' } : undefined,
-            children: [new d.Paragraph({ keepNext: r.length === 3 && isExam(blocks) && i < b.rows.length - 1, children: text(c, { size: wide || plan ? 20 : 22, bold: b.head ? i === 0 && !plan : j === 0 }) })],
+            shading: b.head && i === 0 ? { fill: 'EFEFEF', type: d.ShadingType.CLEAR, color: 'auto' } : undefined,
+            children: [new d.Paragraph({ keepNext: r.length === 3 && isExam(blocks) && i < b.rows.length - 1, children: text(c, { size: wide ? 20 : 22, bold: b.head ? i === 0 : j === 0 }) })],
           })),
         })),
       // A full-height line after the last table could open an empty page.
       }), new d.Paragraph({ children: [], ...(at === blocks.length - 1 ? { spacing: { before: 0, after: 0, line: 20, lineRule: d.LineRuleType.EXACT } } : {}) }));
     }
   }
-  const doc = new d.Document({ creator: 'Sabaq-time', title, sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: wide ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: plan ? { top: 1440, bottom: 1440, left: 1273, right: 1273 } : isExam(blocks) ? { top: 880, bottom: 680, left: 1134, right: 1134 } : { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, ...(plan ? { footers: { default: new d.Footer({ children: [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [new d.TextRun({ font, size: 16, color: '808080', children: [d.PageNumber.CURRENT, ' / ', d.PageNumber.TOTAL_PAGES] })] })] }) } } : {}), children }] });
+  const doc = new d.Document({ creator: 'Sabaq-time', title, sections: [{ properties: { page: { size: { width: 11906, height: 16838, orientation: wide ? d.PageOrientation.LANDSCAPE : d.PageOrientation.PORTRAIT }, margin: isExam(blocks) ? { top: 880, bottom: 680, left: 1134, right: 1134 } : { top: 1134, bottom: 1134, left: 1134, right: 1134 } } }, children }] });
   return d.Packer.toBlob(doc);
 }
 
@@ -107,7 +104,7 @@ export function printDoc(md: string, title: string, own = false) {
     else if (b.t === 'lines') { const x = el('div'); x.className = 'lines'; for (let i = 0; i < b.n; i++) x.append(el('i')); doc.body.append(x) }
     else {
       const table = doc.createElement('table'), cols = doc.createElement('colgroup');
-      widths(b.rows[0].length, isPlan(blocks), b.rows[0].at(-1), isExam(blocks)).forEach(w => { const c = doc.createElement('col'); c.style.width = w + '%'; cols.append(c) });
+      widths(b.rows[0].length, isExam(blocks)).forEach(w => { const c = doc.createElement('col'); c.style.width = w + '%'; cols.append(c) });
       table.append(cols);
       b.rows.forEach((r, i) => { const tr = doc.createElement('tr'); r.forEach((c, j) => tr.append(el((b.head ? i === 0 : j === 0) ? 'th' : 'td', c))); table.append(tr) });
       doc.body.append(table);

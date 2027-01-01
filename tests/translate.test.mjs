@@ -5,6 +5,8 @@ import { translator } from '../shared/translate.js';
 import { find, lessonsOf, SUBJECTS } from '../shared/plan.js';
 import { BOOK } from '../shared/plan/index.js';
 import { qmj } from '../shared/qmj/index.js';
+import { textsOfPlan } from '../shared/qmj/plan.js';
+import { written } from '../shared/deck/index.js';
 import { LABS } from '../shared/lab/list.js';
 
 const file = f => JSON.parse(fs.readFileSync(new URL('../src/' + f, import.meta.url), 'utf8')), dict = file('ru.json'), papers = file('ru/doc.json'), t = translator(dict);
@@ -32,7 +34,14 @@ test('every subject and laboratory has a Russian name', () => {
 test('every section, topic and goal of the programme has a Russian name', () => {
   for (const g in BOOK) { const known = file(`ru/g${g}.json`); for (const c of BOOK[g]) if (c.s !== 2) for (const x of c.sections) for (const s of [x[1], ...x[2].flatMap(l => [l[0], ...l[1].split('\n')])]) if (KAZAKH.test(s) && s.length > 3) assert.ok(s in known, `${g} ${SUBJECTS[c.s]}: ${s}`) }
 });
-test('a whole lesson plan of the rules comes out in Russian, and minutes take their form', () => {
-  const d = docOf(8), text = d.rich(qmj(find(BOOK, '8-13-31')).split('\n').map(l => l.startsWith('|') ? l.slice(1, -1).split('|').join('\n').replace(/<br>/g, '\n') : l.replace(/^[#\s]+/, '')).join('\n'));
-  assert.deepEqual(text.split('\n').map(l => l.trim()).filter(l => KAZAKH.test(l)), ['Электр кедергісі']); assert.match(text, /9 минут/); assert.match(text, /3 минуты/); assert.doesNotMatch(text, /\{|undefined/);
+test('every set phrase of a lesson plan has a Russian translation, for all subjects and grades', async () => {
+  const seen = new Set();
+  for (const g in BOOK) { const d = docOf(g); for (const c of BOOK[g]) for (const n of [0, 1, 2, 3, 4, 5, 7, 11]) {
+    const id = `${g}-${c.s}-${n}`, l = find(BOOK, id), core = l && await written(id); if (!core) continue; seen.add(c.s);
+    // The texts of the lesson itself become «x»: what is left in Kazakh is a phrase of the form.
+    const bare = JSON.parse(JSON.stringify(core), (k, v) => typeof v === 'string' && !['level'].includes(k) ? '5' : v), left = textsOfPlan(qmj({ ...l, topic: '5', section: '5', course: '5', objective: '1.1.1.1 5' }, bare)).flatMap(s => d.rich(s).split('\n')).filter(s => KAZAKH.test(s));
+    assert.deepEqual(left, [], id);
+  } }
+  assert.ok(seen.size > 24);
+  const d = docOf(8); assert.equal(d.rich('Сынып 4 «сарапшылар» тобына бөлінеді: '), 'Класс делится на группы «экспертов» (4): '); assert.equal(d.rich('Слайд 4–10'), 'Слайд 4–10');
 });

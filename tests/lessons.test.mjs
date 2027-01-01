@@ -11,7 +11,9 @@ import { BOOK } from '../shared/plan/index.js';
 import { find, lessonsOf, SPAN, SUBJECTS } from '../shared/plan.js';
 import { sheet } from '../shared/sheet.js';
 import { normalizeCore, slidesOf } from '../shared/lesson.js';
-import { fromSample, handOf, qmj } from '../shared/qmj/index.js';
+import { handOf, MARKS, qmj } from '../shared/qmj/index.js';
+import { planHtml, planText, runsOf } from '../shared/qmj/plan.js';
+import { written } from '../shared/deck/index.js';
 import { SAMPLES } from '../shared/samples/index.js';
 
 const env = { ADMIN_EMAIL: 'boss@school.test', ADMIN_PASSWORD: 'test-pw', GEMINI_API_KEY: 'test' }, CORE = JSON.stringify(SAMPLES['8-13-30']);
@@ -68,7 +70,7 @@ test('every subject and grade has a free lesson from which the plan, slides and 
     if (core.md) { assert.match(core.md, /Дескриптор/); assert.match(core.md, /Жауап кілті/); continue }
     const l = find(BOOK, id); assert.ok(l, id); assert.ok(normalizeCore(core)); assert.equal(core.questions.length, 8);
     assert.ok(new Set(core.questions.map(q => q.answer)).size === 4, id + ': answers stand in different places');
-    const md = qmj(l, {}, fromSample(core)); assert.ok(md.includes(l.topic) && md.includes(core.hook.q.split('\n')[0].replace(/\|/g, '∣')) && !/undefined|\[object/.test(md), id); assert.equal((await sheet(id, core)).test.length, 4); assert.ok(slidesOf(core, l).length >= 14);
+    const md = planText(qmj(l, core)); assert.ok(md.includes(l.topic) && !/undefined|\[object/.test(md), id); assert.equal((await sheet(id, core)).test.length, 4); assert.ok(slidesOf(core, l).length >= 14);
   }
 });
 test('lessons are free for every signed-in teacher, written once and then shared; only the video is paid', async t => {
@@ -117,19 +119,24 @@ test('the phone turns the slides of the board, and mistakes reach the administra
 });
 
 test('every lesson has a filled-in ҚМЖ in the form of the model, made without any AI', async () => {
-  const { lessonsOf } = await import('../shared/plan.js'); let n = 0, hand = 0;
+  const { lessonsOf } = await import('../shared/plan.js'); let n = 0, hand = 0; const text = b => { let t = ''; runsOf([b].flat(), r => { t += r.t }); return t };
+  assert.equal(Object.values(MARKS).reduce((a, b) => a + b), 10);
   for (let g = 1; g <= 11; g++) for (const c of (await import(`../shared/plan/g${g}.js`)).default) for (const s of lessonsOf(g, c)) for (const l of s.lessons) {
-    const m = await handOf(l.id), md = qmj({ id: l.id, grade: g, course: 'Пән', topic: l.topic, section: s.name, objective: l.goals }, {}, m); n++; if (m) hand++;
-    for (const part of ['Сабақ туралы мәлімет', '## Сабақтың барысы', '## Саралау', '## Үй тапсырмасы', '1-қосымша', 'Өзін-өзі бағалау парағы']) assert.ok(md.includes(part), l.id + ' ' + part);
-    assert.ok(!/undefined|null|NaN(?!O)|\[object/.test(md), l.id);
-    const course = md.split('## Сабақтың барысы')[1].split('## Саралау')[0], sum = (re, x = course) => [...x.matchAll(re)].reduce((a, q) => a + Number(q[1]), 0);
-    assert.equal(sum(/(\d+) минут \|/g), 45, l.id + ' minutes'); assert.equal(sum(/Дескриптор \((\d+) балл\)/g), 10, l.id + ' marks'); assert.equal(course.trim().split('\n').length, 9, l.id);
-    const papers = [...md.matchAll(/^## (\d+)-қосымша/gm)].map(q => +q[1]); assert.deepEqual(papers, papers.map((_, i) => i + 1)); for (const q of md.matchAll(/(\d+)-қосымша/g)) assert.ok(+q[1] <= papers.length, l.id);
+    const core = await written(l.id), m = await handOf(l.id); n++; if (m) hand++; assert.ok(core, l.id);
+    const plan = qmj({ id: l.id, grade: g, course: 'Пән', topic: l.topic, section: s.name, objective: l.goals }, core, m), of = k => plan.filter(b => b.kind === k), [info] = of('info'), [course] = of('course'), [marks] = of('marks'), [sheet] = of('sheet'), all = text(plan);
+    assert.ok(!/undefined|\bnull\b|NaN(?!O)|\[object/.test(all), l.id); assert.ok(info && marks && sheet, l.id); assert.ok(text([...info.rows[5][1].blocks]).includes(l.topic), l.id);
+    for (const i of [0, 1, 5, 6, 7, 8]) assert.ok(text(info.rows[i][1].blocks).trim(), `${l.id} ${i}`);
+    assert.deepEqual(course.rows.slice(1).map(r => /(\d+)–(\d+) мин/.exec(text(r[0])).slice(1).map(Number)), [[0, 5], [5, 14], [14, 32], [32, 45]]); assert.ok(course.rows.every(r => r.length === 5 && r.every(c => text(c).trim())), l.id);
+    const spans = course.rows.slice(1).map(r => /Слайд (\d+)–(\d+)/.exec(text(r[0])).slice(1).map(Number)); assert.equal(spans[0][0], 1); for (let i = 1; i < 4; i++) assert.equal(spans[i][0], spans[i - 1][1] + 1, l.id);
+    assert.equal(marks.rows.slice(1, 8).reduce((a, r) => a + Number(text(r[2])), 0), 10, l.id); assert.equal(text(marks.rows[8][2]), '+1');
+    // The teacher's answers stay out of the pupil's sheet.
+    const own = text(plan.slice(plan.findIndex(b => b.k === 'page'))); for (const t of core.tasks) assert.ok(own.includes(t.text.trim()), l.id); assert.ok(!own.includes('Күтілетін нәтиже'), l.id); runsOf(plan.slice(plan.findIndex(b => b.k === 'page')), r => assert.notEqual(r.c, 'green', l.id));
   }
   assert.ok(n > 6000, String(n)); assert.equal(hand, 616 + 40 + 24 + 23 + 16 + 23 + 29 + 30 + 77 + 55 + 58 + 691 + 218 + 732 + 728 + 486 + 486 + 368 + 481 + 557 + 557 + 1);
 });
-test('a work of literature gets the literature form, not the grammar one', () => {
-  for (const id of ['6-2-50', '6-2-36', '5-2-36', '9-2-19']) { const l = find(BOOK, id), md = qmj({ ...l }, {}); assert.ok(!md.includes('жаңа ереже') && md.includes('Мәтінге'), id) }
+test('a plan as a page carries no code from its texts and holds the QR of the lesson', async () => {
+  const l = find(BOOK, '7-13-29'), plan = qmj(l, await written(l.id), await handOf(l.id), { teacher: '<img src=x>' }), page = planHtml(plan, s => s, 'data:image/png;base64,AA');
+  assert.ok(!page.includes('<img src=x>') && page.includes('&lt;img src=x&gt;') && page.includes('class="qr"') && page.includes('class="inner"'));
 });
 test('hand-written texts stand at their own lessons', async () => {
   const at = async id => [find(BOOK, id).topic, await handOf(id)];

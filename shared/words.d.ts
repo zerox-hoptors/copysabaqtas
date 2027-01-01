@@ -10,6 +10,6 @@ export function labBack<T extends LabFull>(f: T, t: LabText): T;
 export function stringsOf(x: unknown): string[];
 export function walk<T>(x: T, f: (s: string) => string): T;
 export function turned<T>(x: T, say: (s: string) => string): T;
-export function textsOf(id: string, kind: Kind, o?: { core?: Core | null; sample?: Core | null; points?: number }): Promise<string[]>;
+export function textsOf(id: string, kind: Kind, o?: { core?: Core | null; points?: number }): Promise<string[]>;
 import type { Core } from './lesson.js';
 export function filmText(c: Core): Pick<Core, 'hook' | 'points' | 'terms' | 'questions' | 'exit'>;

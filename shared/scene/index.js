@@ -29,6 +29,9 @@ const asking = c => plain('#' + c.main) + circ(280, 280, 210, '#ffffff22') + cir
 const team = c => plain('#' + c.pale) + [[130, 330, '#' + c.main], [280, 290, '#' + c.spark], [430, 330, '#' + c.deep]].map(([x, y, f]) => circ(x, y - 96, 44, '#F2C39B') + path(`M${x - 44} ${y - 100}a44 44 0 0 1 88 0q-44-22-88 0z`, K) + path(`M${x - 66} ${y + 70}v-60q0-54 66-54t66 54v60z`, f)).join('') + rect(40, 396, 480, 34, '#B98A5B', 10) + rect(80, 430, 26, 90, '#8F6844') + rect(454, 430, 26, 90, '#8F6844') + path('M60 60h170q18 0 18 18v44q0 18-18 18H130l-30 28v-28H60q-18 0-18-18V78q0-18 18-18z', W) + [86, 144, 202].map(x => circ(x, 100, 9, '#' + c.main)).join('') + path('M330 40h170q18 0 18 18v44q0 18-18 18H470v28l-30-28H330q-18 0-18-18V58q0-18 18-18z', '#' + c.main) + path('M380 82l18 18 36-40', 'none', Y, 10);
 const flag = c => plain('#' + c.pale) + path('M20 480L200 200L300 340L370 240L540 480z', '#' + c.main) + path('M200 200L300 340L250 330L200 270L160 300L140 294z', W) + seg(200, 204, 200, 80, K, 8) + path('M204 80h110l-26 32 26 32H204z', '#' + c.spark) + path('M60 480Q130 400 150 380T196 220', 'none', '#' + c.spark, 7, '14 14') + rect(0, 476, 560, 84, '#' + c.deep);
 
+/** The drawing called by the topic of a lesson or by one of its ideas, or an empty string. */
+export function drawing(subject, texts, say = null) { const own = words.say; if (say) words.say = say; try { const x = find(subject, texts); return x ? x[2]() : '' } finally { words.say = own } }
+
 /** Adds `art` (the inside of an SVG, 560 × 560) and `pill` (a formula) to the slides. `c` holds the four colours of the subject. The drawing is chosen by the Kazakh words; `say` puts its own words into another language. */
 export function dress(slides, subject, c, say = null) {
   if (say) { const own = words.say; words.say = say; try { return dress(slides, subject, c) } finally { words.say = own } }

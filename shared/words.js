@@ -2,7 +2,7 @@
 import { find, SUBJECTS } from './plan.js';
 import { bookOf } from './plan/one.js';
 import { slidesOf } from './lesson.js';
-import { dress } from './scene/index.js';
+import { drawing, dress } from './scene/index.js';
 
 const LEAVE = new Set(['art', 'pill', 'kind', 'id', 'source', 'space', 'lang', 'w', 'subject', 'room', 'stage']);
 /** The same object with every text changed by `f`. Names of kinds, drawings and formulas stay. */
@@ -27,7 +27,7 @@ export const KINDS = ['deck', 'film', 'plan', 'sheet', 'sheets', 'exam'], WHOLE 
 export const study = e => e?.l && SUBJECTS.indexOf(e.l.subject) === 0 ? { ...e, tasks: e.tasks.map(t => t.typeNo === 4 ? { ...t, text: t.text.split('\n')[0], answer: '', descriptors: [] } : t) } : e;
 
 /** `core` is a lesson written earlier by the AI or a sample. */
-export async function textsOf(id, kind, { core = null, sample = null, points } = {}) {
+export async function textsOf(id, kind, { core = null, points } = {}) {
   const l = find(await bookOf(id), id), out = new Set(), take = s => { out.add(s); return s }; if (!l || Boolean(l.kind) !== (kind === 'exam')) return [];
   if (kind === 'deck') {
     const d = await (await import('./deck/index.js')).lessonDeck(id, core); if (!d) return [];
@@ -35,8 +35,8 @@ export async function textsOf(id, kind, { core = null, sample = null, points } =
   } else if (kind === 'film') {
     const d = await (await import('./deck/index.js')).lessonDeck(id, core); if (d) walk(filmText(d.core), take);
   } else if (kind === 'plan') {
-    const { fromSample, handOf, qmj } = await import('./qmj/index.js');
-    for (const line of qmj(l, {}, await handOf(id) || (sample && fromSample(sample))).split('\n')) if (line.startsWith('|')) { if (!/^\|[-|]+$/.test(line)) line.slice(1, -1).split('|').forEach(c => take(c.trim().replace(/<br>/g, '\n'))) } else take(line.replace(/^(#+|[*-]) /, ''));
+    const { handOf, qmj } = await import('./qmj/index.js'), { textsOfPlan } = await import('./qmj/plan.js'), c = await (await import('./deck/index.js')).written(id);
+    if (c) { const plan = qmj(l, c, await handOf(id)); textsOfPlan(plan).forEach(take); drawing(SUBJECTS.indexOf(l.subject), [l.topic, ...c.points.map(p => p.h)], take) }
   } else if (kind !== 'exam') walk(await (await import('./sheet.js')).sheet(id, kind === 'sheet' ? await (await import('./deck/index.js')).written(id) || core : null), take);
   else { const { examOf } = await import('./exam.js'); for (const variant of [1, 2]) walk(study(await examOf(id, { points, variant })), take) }
   return [...out].filter(Boolean);
