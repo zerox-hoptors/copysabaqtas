@@ -1,3 +1,4 @@
+import type { Choice } from '../shared/season.js';
 import { SUBJECTS } from '../shared/plan.js';
 import { lang, loadFor } from './lang';
 import { watchRoute } from './motion';
@@ -7,7 +8,7 @@ import { createContext, useContext, useEffect, useState, useSyncExternalStore } 
 
 export type User = { id: string; email: string; name: string; role: 'admin' | 'teacher' | 'student'; school: string; subject: string; photo: string };
 export type Notice = { id: string; title: string; text: string; until: number };
-export type Status = { db: boolean; ai: boolean; admin: boolean; mail?: boolean; google?: boolean; telegram?: boolean; tariff?: Tariff; free?: number; notice?: Notice | null };
+export type Status = { db: boolean; ai: boolean; admin: boolean; mail?: boolean; google?: boolean; telegram?: boolean; tariff?: Tariff; free?: number; notice?: Notice | null; season?: Choice };
 
 /** What the AI has written so far, shown while the teacher waits. */
 let words = ''; const readers = new Set<() => void>();

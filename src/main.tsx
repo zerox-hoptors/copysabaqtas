@@ -24,6 +24,7 @@ import { CodePage, Pass, Signed, ToApp } from './pages/Social';
 import { startMotion } from './motion';
 import { startAgents } from './webmcp';
 import { setTariff } from './pages/Price';
+import { keepSeason, keptSeason, Season } from './Season';
 import { NoticeBar } from './ui';
 
 // Every page is a file of its own: a visitor reads only the one that is open.
@@ -70,11 +71,11 @@ class Net extends Component<{ children: ReactNode }, { bad: boolean }> {
 }
 
 function Root() {
-  const [page, id, sub, more] = useRoute(), [user, setUser] = useState<User | null | undefined>(undefined), [status, setStatus] = useState<Status>({ db: true, ai: false, admin: true }), [msg, setMsg] = useState<{ s: string; bad?: boolean; n: number } | null>(null), [open, setOpen] = useState(false);
+  const [page, id, sub, more] = useRoute(), [user, setUser] = useState<User | null | undefined>(undefined), [status, setStatus] = useState<Status>(() => ({ db: true, ai: false, admin: true, season: keptSeason() })), [msg, setMsg] = useState<{ s: string; bad?: boolean; n: number } | null>(null), [open, setOpen] = useState(false);
   const reload = useCallback(async () => {
     const [m, s] = await Promise.allSettled([call<{ user: User | null }>('GET', 'me'), call<Status>('GET', 'status')]);
     setUser(m.status === 'fulfilled' ? m.value.user : null);
-    if (s.status === 'fulfilled') { setTariff(s.value.tariff); setStatus(s.value) }
+    if (s.status === 'fulfilled') { setTariff(s.value.tariff); setStatus(s.value); keepSeason(s.value) }
   }, []);
   const toast = useCallback((s: string, bad?: boolean) => setMsg({ s, bad, n: Date.now() }), []);
   useEffect(() => { reload() }, [reload]);
@@ -133,7 +134,7 @@ function Root() {
       <main className="work">{status.notice && <NoticeBar n={status.notice} />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
-  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{user !== undefined && <ToApp />}{user && !pupil && page !== 'board' && <NewApp />}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}</App.Provider>;
+  return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{user !== undefined && <ToApp />}{user && !pupil && page !== 'board' && <NewApp />}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}<Season page={page} /></App.Provider>;
 }
 /** Older Android WebViews report no status-bar inset even when the app draws under it; reserve a usual bar's height there. */
 function clearStatusBar() {

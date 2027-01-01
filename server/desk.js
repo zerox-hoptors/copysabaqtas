@@ -1,6 +1,7 @@
 // The administrator's desk: the report, prices, a free period, a notice for everybody, letters and blocked accounts.
 import { cut, fail, ok } from './live.js';
 import { GRADES, PERIODS, PRICES, ROWS, tariffOf } from '../shared/price.js';
+import { USUAL, choiceOf } from '../shared/season.js';
 import { keysOf } from './ai.js';
 import { ratings } from './rate.js';
 import { known } from '../shared/seen.js';
@@ -12,7 +13,7 @@ export const dayOf = t => new Date(t + 5 * 3_600_000).toISOString().slice(0, 10)
 const endOf = d => /^\d{4}-\d\d-\d\d$/.test(d) ? Date.parse(d + 'T23:59:59+05:00') : NaN;
 export async function settings(db) {
   const all = Object.fromEntries((await db.all('SELECT key,value FROM settings')).map(r => [r.key, JSON.parse(r.value)])), now = Date.now();
-  return { tariff: tariffOf(all.tariff, { ...PRICES, ...all.prices }), free: all.free?.until > now ? all.free.until : 0, notice: all.notice?.until > now ? all.notice : null };
+  return { tariff: tariffOf(all.tariff, { ...PRICES, ...all.prices }), free: all.free?.until > now ? all.free.until : 0, notice: all.notice?.until > now ? all.notice : null, season: choiceOf(all.season) || USUAL };
 }
 export const pricesOf = async db => (await settings(db)).tariff;
 /** One row for a teacher and a day; the report is counted from these. */
@@ -80,6 +81,10 @@ export async function desk({ env, db, method, path, body, q, user, root }) {
     const until = body.until ? endOf(cut(body.until, 10)) : 0;
     if (Number.isNaN(until) || (until && (until < Date.now() || until > Date.now() + 366 * DAY))) return fail('Күнін дұрыс таңдаңыз: бүгіннен бастап бір жылға дейін.');
     await save(db, 'free', { until }); return ok(await settings(db));
+  }
+  if (at('POST', 'season')) {
+    const one = choiceOf(body); if (!one) return fail('Маусымды тізімнен таңдаңыз.');
+    await save(db, 'season', one); return ok(await settings(db));
   }
   if (at('POST', 'notice')) {
     const title = cut(body.title, 80), text = cut(body.text, 500), until = title ? endOf(cut(body.until, 10)) : 0;

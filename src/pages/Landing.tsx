@@ -1,3 +1,4 @@
+import { SeasonHero } from '../Season';
 import { GetApp } from './GetApp';
 import { Social } from './Social';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -36,7 +37,7 @@ function Try() {
 export function Landing() {
   const { user } = useApp(), today = isoOf(new Date());
   return <div className="landing"><TopBar />
-    <section className="hero"><div className="band"><div className="lead"><Clock /><h1>Сабағыңыз уақытында дайын</h1><p>1–11-сынып, {SUBJECTS.length} пән. ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация мен ойын ресми оқу бағдарламасының тақырыбымен шығады.</p><div className="row"><a className="btn gold big" href="#/lessons">Тегін сабақты ашу</a><a className="btn dark big" href="#price" onClick={jump}>Бағасын көру</a></div></div>
+    <section className="hero"><SeasonHero /><div className="band"><div className="lead"><Clock /><h1>Сабағыңыз уақытында дайын</h1><p>1–11-сынып, {SUBJECTS.length} пән. ҚМЖ, ҚТЖ, БЖБ, ТЖБ, презентация мен ойын ресми оқу бағдарламасының тақырыбымен шығады.</p><div className="row"><a className="btn gold big" href="#/lessons">Тегін сабақты ашу</a><a className="btn dark big" href="#price" onClick={jump}>Бағасын көру</a></div></div>
       <div className="now"><p><b>{DAYS[weekday(today)]}, {dayName(today)}</b>{termLine(today)}</p><WeekBoard /></div></div></section>
     <TermStrip /><Papers /><Peek /><Pro /><Steps />
     <section id="play" className="play"><div className="band"><h2>{MODES.length} ойын, {COUNT3D}-і 3D</h2><p>Әр дайын сабақтың сұрақтары бірден ойынға айналады. Әр пәннің жалпы сұрақтарымен аккаунтсыз да ойнайсыз, ойынды интернетсіз ашылатын HTML файл қылып жүктейсіз.</p>
