@@ -33,9 +33,9 @@ export async function planDocx(list: { id: string; plan: Block[] }[], title: str
   const d = await import('docx'), font = 'Times New Roman', line = { style: d.BorderStyle.SINGLE, size: 4, color: '000000' }, borders = { top: line, bottom: line, left: line, right: line }, A = d.AlignmentType;
   type Child = InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>;
   const run = (r: Run, size: number) => say(r.t).split('\n').map((text, i) => new d.TextRun({ text, break: i ? 1 : undefined, font, bold: Boolean(r.b), italics: Boolean(r.i), color: r.c ? COLOR[r.c] : undefined, size: r.big ? Math.max(size, 24) + (size < 24 ? 0 : 3) : size }));
-  const turn = (blocks: Block[], size: number, pic: ArrayBuffer, art: ArrayBuffer | null, inside = false): Child[] => blocks.flatMap((b, at): Child[] => {
+  const turn = (blocks: Block[], size: number, pic: ArrayBuffer, art: ArrayBuffer | null, inside = false, keep = false): Child[] => blocks.flatMap((b, at): Child[] => {
     if (b.k === 'page') return [];
-    if (b.k === 'p') return [new d.Paragraph({ heading: b.h === 1 ? d.HeadingLevel.HEADING_1 : b.h ? d.HeadingLevel.HEADING_2 : undefined, pageBreakBefore: blocks[at - 1]?.k === 'page', keepNext: Boolean(b.h), alignment: b.center ? A.CENTER : b.right ? A.RIGHT : undefined, indent: b.key ? { left: 100 } : undefined, spacing: { before: b.h ? 140 : !inside && blocks[at - 1]?.k === 'table' ? 120 : 0, after: b.h ? 100 : inside ? 50 : 60 }, children: b.runs.flatMap(r => run(r, size)) })];
+    if (b.k === 'p') return [new d.Paragraph({ heading: b.h === 1 ? d.HeadingLevel.HEADING_1 : b.h ? d.HeadingLevel.HEADING_2 : undefined, pageBreakBefore: blocks[at - 1]?.k === 'page', keepNext: Boolean(b.h) || keep, alignment: b.center ? A.CENTER : b.right ? A.RIGHT : undefined, indent: b.key ? { left: 100 } : undefined, spacing: { before: b.h ? 140 : !inside && blocks[at - 1]?.k === 'table' ? 120 : 0, after: b.h ? 100 : inside ? 50 : 60 }, children: b.runs.flatMap(r => run(r, size)) })];
     if (b.k === 'qr') return [new d.Paragraph({ alignment: A.CENTER, spacing: { before: 60, after: 20 }, children: [new d.ImageRun({ type: 'png', data: pic, transformation: { width: 68, height: 68 } })] })];
     if (b.k === 'art') return art ? [new d.Paragraph({ alignment: A.CENTER, spacing: { before: 60, after: 80 }, children: [new d.ImageRun({ type: 'jpg', data: art, transformation: { width: 130, height: 130 } })] })] : [];
     if (b.k === 'rule') return Array.from({ length: b.n }, () => new d.Paragraph({ border: { bottom: { style: d.BorderStyle.SINGLE, size: 4, color: '555555', space: 1 }, between: { style: d.BorderStyle.SINGLE, size: 4, color: '555555', space: 1 } }, spacing: { before: 0, after: 0, line: 440, lineRule: d.LineRuleType.EXACT }, children: [new d.TextRun({ text: ' ', font, size: 20 })] }));
@@ -46,7 +46,8 @@ export async function planDocx(list: { id: string; plan: Block[] }[], title: str
         return new d.TableRow({
           tableHeader: b.kind === 'course' && !y, cantSplit: b.kind !== 'course' || !y, height: b.kind === 'sheet' && y ? { value: 560, rule: d.HeightRule.ATLEAST } : undefined, children: row.map((c, i) => {
             const span = 'span' in c ? c.span : 1, w = b.widths.slice(x, x + span).reduce((a, q) => a + q); x += span;
-            const inner = turn('blocks' in c ? c.blocks : c, b.kind === 'inner' ? 20 : b.kind === 'course' ? i === 1 && y ? 24 : 21 : 24, pic, art, true);
+            const inner = turn('blocks' in c ? c.blocks : c, b.kind === 'inner' ? 20 : b.kind === 'course' ? i === 1 && y ? 24 : 21 : 24, pic, art, true, b.kind === 'marks' && y < b.rows.length - 1);
+            // The marks stay on one page, together with their heading.
             // Word wants a paragraph at the end of every cell.
             if (!inner.length || inner.at(-1) instanceof d.Table) inner.push(new d.Paragraph({ children: [] }));
             return new d.TableCell({ borders, columnSpan: span > 1 ? span : undefined, width: { size: w, type: d.WidthType.DXA }, margins: { top: 50, bottom: 50, left: b.kind === 'inner' ? 70 : 90, right: b.kind === 'inner' ? 70 : 90 }, children: inner });

@@ -9,3 +9,4 @@
 .plan .t-course .t-inner{margin:4pt 0 8pt}.plan .t-course .t-inner td{font-size:10pt;padding:2pt 4pt}
 .plan .t-marks tr,.plan .t-info tr,.plan .t-sheet tr,.plan .t-inner tr{break-inside:avoid}.plan .t-sheet td{height:30pt}.plan .t-sheet tr:first-child td{height:auto}
 .plan .t-qr{display:block;width:62px;height:62px;margin:4pt auto}.plan .t-art{display:block;width:150px;height:150px;margin:5pt auto;border-radius:8px}.plan .t-rule{height:22pt;border-bottom:1px solid #444}.plan hr{border:0;border-top:1px dashed #999;margin:24px 0}
+.plan .t-marks{break-inside:avoid}.plan h1,.plan h2,.plan h3{break-after:avoid}

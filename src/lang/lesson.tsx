@@ -13,11 +13,13 @@ export async function learn(id: string, kind: Kind, points?: number, step?: () =
   await loadGrade(id.split('-')[0]); return ask(id, kind, points, learnWords, step);
 }
 async function ask(id: string, kind: Kind | Whole, points: number | undefined, take: (w: Got['words']) => void, step?: () => void): Promise<Got> {
-  const key = `${id}/${kind}/${points ?? ''}`, got = kept[key] ?? { words: {}, left: 1, why: '' };
+  const key = `${id}/${kind}/${points ?? ''}`, got = kept[key] ?? { words: {}, left: 1, why: '' }; got.why = '';
   if (kept[key]) take(got.words);
   // One answer of the server covers about ten thousand letters; the longest test needs three.
   for (let i = 0; i < 6 && got.left; i++) {
-    const before = Object.keys(got.words).length, a = await call<Got>('POST', 'ru', { id, kind, points }, 58_000).catch(() => null);
+    const before = Object.keys(got.words).length, post = () => call<Got>('POST', 'ru', { id, kind, points }, 58_000).catch(() => null);
+    // A lost connection is often over in a few seconds.
+    const a = await post() ?? await new Promise(r => setTimeout(r, 4000)).then(post);
     if (!a) { got.why ||= 'net'; break }
     Object.assign(got.words, a.words); got.left = a.left; got.why = a.why; take(got.words); if (got.left) step?.();
     if (a.why === 'limit' || Object.keys(got.words).length === before) break;
