@@ -42,7 +42,7 @@ ground('winter', hill(44, 11, 2, sq ? '#d3e8f7' : '#cfe9f0', 1) + hill(26, 9, 2,
 put('winter-prop', 300, 190, sq ? g(190, 164, 1, fir()) + g(262, 176, .75, fir()) + g(80, 178, .95, snowman) : g(262, 156, .9, fir()) + g(112, 150, .85, smoke + yurt(true)));
 put('winter-1', 24, 24, `<g transform="translate(12 12)"><g stroke="#7fb3d6" stroke-width="3.6" stroke-linecap="round" opacity=".55">${[0, 60, 120].map(a => `<path d="M0-10V10" transform="rotate(${a})"/>`).join('')}</g>${flake}</g>`);
 put('winter-2', 12, 12, '<circle cx="6" cy="6" r="5" fill="#fff" stroke="#9cc6e2"/>'); put('winter-3', 12, 12, '<circle cx="6" cy="6" r="3.4" fill="#fff" stroke="#9cc6e2" stroke-width=".8"/>');
-put('winter-cap', 120, 14, '<path d="M0 0H120V7C112 7 110 12 101 12S91 6 83 6 74 10 66 10 55 5 47 5 38 13 28 13 17 7 0 7z" fill="#fff"/><path d="M0 7C17 7 18 13 28 13S38 5 47 5 58 10 66 10 74 6 83 6 92 12 101 12 112 7 120 7" stroke="#a9cfe6" fill="none"/>');
+put('winter-cap', 120, 14, '<path d="M-2-2H122V7H120C112 7 110 12 101 12S91 6 83 6 74 10 66 10 55 5 47 5 38 13 28 13 17 7 0 7H-2z" fill="#fff"/><path d="M0 7C17 7 18 13 28 13S38 5 47 5 58 10 66 10 74 6 83 6 92 12 101 12 112 7 120 7" stroke="#a9cfe6" fill="none"/>', '0 0 120 14" preserveAspectRatio="none');
 // Spring
 ground('spring', hill(9, 4, 2, '#a9d68a', 1) + grass(['#6fb85c', '#8cc873', '#5da65a'], 20) + row(26, (x, i) => i % 3 === 2 ? g(x, B + 4, .9, daisy(R(28, 42))) : g(x, B + 4, R(.75, 1), sq ? pick([tulip('#e5352b', '#ff6a50', R(46, 66)), tulip('#ffc61a', '#ffe06a', R(46, 66)), tulip('#f26ca7', '#ff9cc6', R(44, 62))]) : pick([tulip('#d13f28', '#ef6a4c', R(46, 66)), tulip('#d13f28', '#ef6a4c', R(44, 60)), tulip('#ffd23e', '#ffe68c', R(46, 62))]), R(-7, 7))));
 put('spring-top', 260, 110, g(252, 14, 1, branch));
