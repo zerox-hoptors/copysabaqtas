@@ -33,7 +33,9 @@ async function join(db, provider, uid, user) {
 }
 
 /** Answers with a Response or null. */
-export async function social({ env, db, req, url, method, path, body, user, ip, site, ru, allow, enter, json, err, adminEmail }) {
+/** The language of the person who asked for a code, kept as a number in the column `ru`. */
+const TONGUE = { ru: 1, en: 2 };
+export async function social({ env, db, req, url, method, path, body, user, ip, site, lang, allow, enter, json, err, adminEmail }) {
   if (path === '/api/logins' && user) {
     const has = async () => { const [mine, u] = [await db.all('SELECT provider FROM logins WHERE user_id=?', user.id), await db.first('SELECT password FROM users WHERE id=?', user.id)]; return { list: mine.map(x => x.provider), password: !u.password.endsWith(':-') } };
     if (method === 'GET') return json(await has());
@@ -61,7 +63,7 @@ export async function social({ env, db, req, url, method, path, body, user, ip, 
     if (user?.role === 'admin') return err(ADMIN, 403); if (body.link && !user) return err('Алдымен аккаунтқа кіріңіз.', 401);
     if (!await allow('google:' + ip, 200, HOUR)) return err(BUSY, 429);
     const id = word(), state = 'app_' + word(), verifier = word() + word(), nonce = word(), now = Date.now(), invite = /^[\w-]{1,40}$/.test(body.invite || '') ? body.invite : '';
-    await db.batch([['DELETE FROM tg_codes WHERE until<?', now], ["INSERT INTO tg_codes(id,start,uid,name,code,tries,ru,until) VALUES(?,?,'',?,'',0,?,?)", sha(id).toString('hex'), state, [verifier, nonce, body.link ? 1 : '', invite].join('.'), ru ? 1 : 0, now + LIFE]]);
+    await db.batch([['DELETE FROM tg_codes WHERE until<?', now], ["INSERT INTO tg_codes(id,start,uid,name,code,tries,ru,until) VALUES(?,?,'',?,'',0,?,?)", sha(id).toString('hex'), state, [verifier, nonce, body.link ? 1 : '', invite].join('.'), TONGUE[lang] || 0, now + LIFE]]);
     return json({ id, link: ask(env, site || url.origin, state, verifier, nonce) });
   }
   if (path.startsWith('/api/google/') && method === 'GET') return google({ env, db, req, url, path, user, ip, site, allow, enter, adminEmail });
@@ -72,7 +74,7 @@ export async function social({ env, db, req, url, method, path, body, user, ip, 
     const [me, hook] = await Promise.all([bot(env, 'getMe'), listen(env, site)]); if (!me.result || !hook.result) return json(telegramBad(me.result ? hook : me).body, 502);
     // The browser keeps one word and the link carries another: whoever sees the link cannot finish the sign-in.
     const id = word(), start = randomBytes(16).toString('hex'), now = Date.now();
-    await db.batch([['DELETE FROM tg_codes WHERE until<?', now], ["INSERT INTO tg_codes(id,start,uid,name,code,tries,ru,until) VALUES(?,?,'','','',0,?,?)", sha(id).toString('hex'), start, ru ? 1 : 0, now + LIFE]]);
+    await db.batch([['DELETE FROM tg_codes WHERE until<?', now], ["INSERT INTO tg_codes(id,start,uid,name,code,tries,ru,until) VALUES(?,?,'','','',0,?,?)", sha(id).toString('hex'), start, TONGUE[lang] || 0, now + LIFE]]);
     return json({ id, link: `https://t.me/${me.result.username}?start=in_${start}` });
   }
   if (method === 'POST' && path === '/api/telegram/code') {
@@ -109,6 +111,7 @@ export async function telegramCode({ env, db, m, start }) {
   const row = await db.first('SELECT id,ru FROM tg_codes WHERE start=? AND until>?', start, Date.now());
   const r = row && await db.run("UPDATE tg_codes SET uid=?,name=?,code=? WHERE id=? AND (uid='' OR uid=?)", String(from.id), cut([from.first_name, from.last_name].filter(Boolean).join(' '), 100), sha(row.id + code).toString('hex'), row.id, String(from.id));
   const text = !r?.rowsAffected ? 'Сілтеме ескірген. Сайтта «Telegram арқылы кіру» батырмасын қайта басыңыз.\n\nСсылка устарела. Нажмите на сайте «Войти через Telegram» ещё раз.'
+    : row.ru === 2 ? `Your Sabaq-time sign-in code: <code>${code}</code>\n\nType it on the site. The code works for 15 minutes.\n⚠️ Do not tell the code to anyone. If someone else sent you the link, ignore this message.`
     : row.ru ? `Код для входа на Sabaq-time: <code>${code}</code>\n\nВведите его на сайте. Код действует 15 минут.\n⚠️ Никому не сообщайте код. Если ссылку вам прислал другой человек, не обращайте внимания на это сообщение.`
     : `Sabaq-time сайтына кіру коды: <code>${code}</code>\n\nОны сайтқа теріңіз. Код 15 минут жарамды.\n⚠️ Кодты ешкімге айтпаңыз. Сілтемені сізге басқа адам жіберсе, бұл хабарды елемеңіз.`;
   await bot(env, 'sendMessage', { chat_id: m.chat.id, text, parse_mode: 'HTML' });
@@ -165,7 +168,7 @@ async function account({ db, who, invite, ip, allow, adminEmail, now }) {
 /** The way back of a trip that began in the app: the browser is not signed in, it only shows the digits to type there. */
 async function fromApp({ env, db, url, q, ip, allow, adminEmail }) {
   const now = Date.now(), row = googleReady(env) && await db.first("UPDATE tg_codes SET uid='-' WHERE start=? AND until>? AND uid='' RETURNING id,name,ru", q('state'), now);
-  const end = x => to(`/index.html${row?.ru ? '?lang=ru' : ''}#/code/${x}`); if (!row) return end('google-old');
+  const end = x => to(`/index.html${row?.ru ? '?lang=' + (row.ru === 2 ? 'en' : 'ru') : ''}#/code/${x}`); if (!row) return end('google-old');
   if (q('error') || !q('code')) return end('google-no');
   const [verifier, nonce, linking, invite] = row.name.split('.'), who = await person({ env, code: q('code'), verifier, nonce, back: url.origin + '/api/google/back' }); if (!who) return end('google-fail');
   const code = sixDigits(), show = uid => ['UPDATE tg_codes SET uid=?,code=? WHERE id=?', uid, sha(row.id + code).toString('hex'), row.id];

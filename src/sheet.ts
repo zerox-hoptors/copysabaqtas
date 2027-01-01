@@ -10,7 +10,7 @@ import css from './sheet.css?raw';
 const SITE = 'Sabaq-time', esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const FACES = [['#1f9d57', 'M7 14q5 5 10 0'], ['#f0a300', 'M7 15.5h10'], ['#d8412f', 'M7 17q5-5 10 0']].map(([c, d]) => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="${c}"/><g fill="#fff"><circle cx="8.5" cy="9.5" r="1.5"/><circle cx="15.5" cy="9.5" r="1.5"/></g><path d="${d}" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`);
 /** The sheet in the language of the site. Sheets of Russian and English keep their own language, the teacher's part is translated. */
-export const sheetIn = (d: Sheet): Sheet => lang === 'ru' ? { ...turned(d, say), lang: d.lang === 'kk' ? 'ru' : d.lang, w: { ...d.lang === 'kk' ? T.ru : d.w, key: say(d.w.key) } } : d;
+export const sheetIn = (d: Sheet): Sheet => lang !== 'kk' ? { ...turned(d, say), lang: d.lang === 'kk' ? lang : d.lang, w: { ...d.lang === 'kk' ? T[lang] : d.w, key: say(d.w.key) } } : d;
 const headOf = (d: Sheet, p: Sheet['parts'][number]) => p.level ? d.w.level(p.level) : d.w.more, skillOf = (d: Sheet, i: number) => d.w.skill[Math.min(i, 2)];
 export const nameOf = (d: Sheet) => `${d.w.sheet}. ${d.topic}`;
 

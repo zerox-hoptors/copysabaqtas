@@ -19,7 +19,7 @@ export function size(text: string, w: number, h: number, max: number, min = 1.35
   return Math.max(min, Math.round(f * 10) / 10);
 }
 /** The slides of a lesson with a drawing on each that has a place for one. */
-export const deckOf = (c: Core, o: About) => { const s = slidesOf(c, o), n = SUBJECTS.indexOf(o.subject), t = themeOf(o.subject); return lang === 'ru' ? turned(dress(s, n, t, say), say) : dress(s, n, t) };
+export const deckOf = (c: Core, o: About) => { const s = slidesOf(c, o), n = SUBJECTS.indexOf(o.subject), t = themeOf(o.subject); return lang !== 'kk' ? turned(dress(s, n, t, say), say) : dress(s, n, t) };
 /** The lesson itself for games and tests, in the language of the site. */
-export const gameIn = (c: Core, o: About) => { const g = gameOf(c, o); return lang === 'ru' ? { ...g, title: say(g.title), questions: turned(g.questions, say), pairs: turned({ terms: g.pairs }, say).terms } : g };
+export const gameIn = (c: Core, o: About) => { const g = gameOf(c, o); return lang !== 'kk' ? { ...g, title: say(g.title), questions: turned(g.questions, say), pairs: turned({ terms: g.pairs }, say).terms } : g };
 export const FACES = ['Түсіндім', 'Сұрағым бар', 'Көмек керек'];

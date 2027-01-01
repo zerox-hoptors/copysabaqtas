@@ -26,6 +26,9 @@ export const KINDS = ['deck', 'film', 'plan', 'sheet', 'sheets', 'exam'], WHOLE 
 /** Texts for reading in the tests of Kazakh stay Kazakh. */
 export const study = e => e?.l && SUBJECTS.indexOf(e.l.subject) === 0 ? { ...e, tasks: e.tasks.map(t => t.typeNo === 4 ? { ...t, text: t.text.split('\n')[0], answer: '', descriptors: [] } : t) } : e;
 
+/** Texts of Russian and English lessons are left as they are, only what is Kazakh in them is translated. */
+export const leftOf = (id, list) => { const s = Number(id.split('-')[1]); return s === 2 || s === 3 ? list.filter(x => /[әғқңөұүһі]/i.test(x) || (s === 3 && /[а-яё]{3}/i.test(x))) : list };
+
 /** `core` is a lesson written earlier by the AI or a sample. */
 export async function textsOf(id, kind, { core = null, points } = {}) {
   const l = find(await bookOf(id), id), out = new Set(), take = s => { out.add(s); return s }; if (!l || Boolean(l.kind) !== (kind === 'exam')) return [];

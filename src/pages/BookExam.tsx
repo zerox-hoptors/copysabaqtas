@@ -16,7 +16,7 @@ type Step = { text: string; points: number };
 type Task = { topic: string; basis?: string; text: string; type: string; objective: string; criterion: string; level: string; answer: string; points: number; descriptors: Step[] };
 type Form = { kind: string; subject: string; grade: number; quarter: number; points: number; section: string; topics: string; goals: string; lang: string; hard?: string };
 type Made = { f: Form; section: string; topics: string[]; tasks: Task[]; photos?: boolean; rid?: string };
-const limits = LIMITS as Record<string, { min: number; max: number; def: number }>, OWN: Record<string, string> = { 'Орыс тілі': 'ru', 'Ағылшын тілі': 'en', 'Қазақ тілі': 'kk', 'Қазақ әдебиеті': 'kk' }, langOf = (s: string) => OWN[s] || (lang === 'ru' ? 'ru' : 'kk');
+const limits = LIMITS as Record<string, { min: number; max: number; def: number }>, OWN: Record<string, string> = { 'Орыс тілі': 'ru', 'Ағылшын тілі': 'en', 'Қазақ тілі': 'kk', 'Қазақ әдебиеті': 'kk' }, langOf = (s: string) => OWN[s] || lang;
 const kindsOf = (g: number) => g < 5 ? ['Аралық бағалау'] : ['БЖБ', 'ТЖБ'], sum = (l: Step[]) => l.reduce((a, d) => a + (Number(d.points) || 0), 0);
 const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
 

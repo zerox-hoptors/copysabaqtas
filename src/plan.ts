@@ -10,9 +10,9 @@ import css from './plan.css?raw';
 import './plan.css';
 
 /** The lesson on the board of the class. */
-const link = (id: string) => `https://sabaq-time.vercel.app/${lang === 'ru' ? '?lang=ru' : ''}#/board/${id}`;
+const link = (id: string) => `https://sabaq-time.vercel.app/${lang === 'kk' ? '' : '?lang=' + lang}#/board/${id}`;
 type Art = Extract<Block, { k: 'art' }>;
-const draw = (b: Art) => drawing(b.subject, b.texts, lang === 'ru' ? say : null);
+const draw = (b: Art) => drawing(b.subject, b.texts, lang === 'kk' ? null : say);
 /** A drawing as a picture for Word. */
 async function photo(svg: string) { const i = new Image(), c = document.createElement('canvas'), x = c.getContext('2d')!; c.width = c.height = 560; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="560" height="560" viewBox="0 0 560 560" font-family="Arial, sans-serif">${svg}</svg>`); await i.decode(); x.fillStyle = '#fff'; x.fillRect(0, 0, 560, 560); x.drawImage(i, 0, 0); return await (await new Promise<Blob>((y, n) => c.toBlob(b => b ? y(b) : n(Error()), 'image/jpeg', .88))).arrayBuffer() }
 const qrOf = (id: string) => QRCode.toDataURL(link(id), { margin: 1, width: 240, errorCorrectionLevel: 'M' });

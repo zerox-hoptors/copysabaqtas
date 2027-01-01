@@ -1,12 +1,13 @@
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Loader2, X } from 'lucide-react';
+import { ChevronDown, Loader2, X } from 'lucide-react';
 import { MAX_SUBJECTS, splitSubjects } from '../shared/subjects.js';
-import { lang, setLang } from './lang';
+import { lang, setLang, type Lang } from './lang';
 import { ownSubjects, SUBJECTS, useApp, useRoute, useWords } from './api';
 
 export const Logo = () => <span className="logo"><img src="/icon.svg?v=3" alt="" width="34" height="34" />Sabaq-time</span>;
-/** Shows the language that a tap turns on. */
-export const LangSwitch = () => <button type="button" className="langs" lang={lang === 'ru' ? 'kk' : 'ru'} title={lang === 'ru' ? 'Қазақша көрсету' : 'Показать на русском'} onClick={() => setLang(lang === 'ru' ? 'kk' : 'ru')}>{lang === 'ru' ? 'ҚАЗ' : 'РУС'}</button>;
+/** The language of the site. The names stand in their own languages, so they never go through the dictionary. */
+const TONGUES: [Lang, string, string][] = [['kk', 'ҚАЗ', 'Қазақша'], ['ru', 'РУС', 'Русский'], ['en', 'ENG', 'English']];
+export const LangSwitch = () => <label className="langs"><span data-own>{TONGUES.find(x => x[0] === lang)![1]}</span><ChevronDown size={16} aria-hidden="true" /><select aria-label="Сайт тілі" value={lang} onChange={e => setLang(e.target.value as Lang)}>{TONGUES.map(([v, , name]) => <option key={v} value={v} lang={v} data-own>{name}</option>)}</select></label>;
 export const Spin = ({ text = 'Жүктелуде…' }) => <p className="spin" role="status"><Loader2 className="turn" size={20} />{text}</p>;
 export const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => <p className={'note' + (bad ? ' bad' : '')} role={bad ? 'alert' : undefined}>{children}</p>;
 /** Search text without the letters that a Russian keyboard lacks: «кмж» finds «ҚМЖ». */

@@ -59,7 +59,7 @@ const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export async function api(req, env, db) {
   const url = new URL(req.url), path = url.pathname, method = req.method, q = k => url.searchParams.get(k) || '';
-  const inRu = req.headers.get('x-lang') === 'ru', at = (m, p) => method === m && path === '/api/' + p;
+  const tongue = { ru: 'ru', en: 'en' }[req.headers.get('x-lang')] || 'kk', at = (m, p) => method === m && path === '/api/' + p;
   // Agents read the ready lessons without an account or the database.
   if (path === '/api/mcp') return (await import('./mcp.js')).mcp(req);
   const origin = req.headers.get('origin');
@@ -108,7 +108,7 @@ export async function api(req, env, db) {
     // The administrator's address is never given away, even before their first login.
     const taken = () => err('Бұл email тіркелген. «Кіру» бетінен кіріңіз.', 409);
     if (email === adminEmail || await db.first('SELECT id FROM users WHERE email=?', email)) return taken();
-    const mail = await checkMail({ ru: inRu, env, db, name, email, given: body.code, ip, allow, hash: hashPassword, digest });
+    const mail = await checkMail({ lang: tongue, env, db, name, email, given: body.code, ip, allow, hash: hashPassword, digest });
     if (mail) return mail.wait ? json({ wait: true }) : err(mail.error, mail.status);
     // A whole school may sit behind one address.
     if (!await allow('register:' + ip, 40, 3_600_000)) return err('Бұл желіден тым көп аккаунт ашылды. Бір сағаттан кейін қайталаңыз.', 429);
@@ -133,9 +133,9 @@ export async function api(req, env, db) {
     if (block) return err(`Аккаунтыңыз бұғатталған.${block.why ? ` Себебі: ${block.why}` : ''} Сұрақ болса, әкімшіге хабарласыңыз.`, 403);
     return enter(found.id, now, ['DELETE FROM attempts WHERE key=? OR until<?', await digest(key), now]);
   }
-  const other = await social({ env, db, req, url, method, path, body, user, ip, site: siteOf(env, url), ru: inRu, allow, enter, json, err, adminEmail });
+  const other = await social({ env, db, req, url, method, path, body, user, ip, site: siteOf(env, url), lang: tongue, allow, enter, json, err, adminEmail });
   if (other) return other;
-  const again = await forgot({ ru: inRu, env, db, method, path, body, ip, allow, adminEmail, hash: hashPassword, digest });
+  const again = await forgot({ lang: tongue, env, db, method, path, body, ip, allow, adminEmail, hash: hashPassword, digest });
   if (again) return json(again.body, again.status);
   if (at('POST', 'requests')) {
     const name = cut(body.name, 100), email = cut(body.email, 150).toLowerCase(), phone = cut(body.phone, 30);
@@ -151,7 +151,7 @@ export async function api(req, env, db) {
   const visit = { db, method, path, body, q, token: cut(req.headers.get('x-player'), 60), ip, allow }, pupil = await livePupil(visit) || await questPupil(visit) || await homeworkPupil(visit);
   if (pupil) return json(pupil.body, pupil.status);
 
-  const ru = await russian({ env, db, method, path, body, user, allow, ip }); if (ru) return json(ru.body, ru.status);
+  const ru = await russian({ env, db, method, path, body, user, allow, ip, lang: tongue === 'en' ? 'en' : 'ru' }); if (ru) return json(ru.body, ru.status);
   const free = await remote({ db, method, path, body, q }) || await lessonsOpen({ db, method, path, q, user }) || await extraOpen({ db, method, path, q, user });
   if (free) return json(free.body, free.status);
 
@@ -257,7 +257,7 @@ export async function api(req, env, db) {
   }
 
   // ---- AI ----
-  const job = at('POST', 'homework-more') ? await moreJob({ env, db, body, user }) : method === 'POST' ? aiJob({ env, path, body, user, ru: inRu }) : null;
+  const job = at('POST', 'homework-more') ? await moreJob({ env, db, body, user }) : method === 'POST' ? aiJob({ env, path, body, user, lang: tongue }) : null;
   if (job) {
     if (job.error) return err(job.error, job.status);
     if (job.done) return json(job.done);
@@ -272,7 +272,7 @@ export async function api(req, env, db) {
 }
 
 /** The request is looked through before it counts as a use of the AI. */
-function aiJob({ env, path, body, user, ru }) {
+function aiJob({ env, path, body, user, lang }) {
   if (path === '/api/chat') {
     const messages = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map(m => ({ role: m?.role === 'assistant' ? 'assistant' : 'user', text: cut(m?.text, 4000) })).filter(m => m.text);
     return messages.at(-1)?.role === 'user' ? { run: () => chat(env, messages, user.subject) } : { error: 'Сұрағыңызды жазыңыз.' };
@@ -280,11 +280,11 @@ function aiJob({ env, path, body, user, ru }) {
   if (path === '/api/speech') { const text = cut(body.text, 900); return text ? { run: () => speech(env, { text, voice: body.voice }) } : { error: 'Мәтін бос.' } }
   if (path === '/api/quest-story') {
     const topic = cut(body.topic, 500);
-    return topic ? { run: () => writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: ru ? 'ru' : 'kk' }) } : { error: 'Тақырыпты жазыңыз.' };
+    return topic ? { run: () => writeQuest(env, { topic, subject: cut(body.subject, 100), grade: 5, count: body.count, source: cut(body.source, 8000), language: lang }) } : { error: 'Тақырыпты жазыңыз.' };
   }
-  if (path === '/api/check') { const x = readCheck(body); return x.error ? x : { run: () => checkWork(env, { ...x, ru }) } }
+  if (path === '/api/check') { const x = readCheck(body); return x.error ? x : { run: () => checkWork(env, { ...x, lang }) } }
   if (path === '/api/book-exam') { const x = readBookExam(body); return x.error ? x : { run: () => writeBookExam(env, x) } }
-  if (path === '/api/book-quiz') { const x = readBook(body); return x.error ? x : { run: () => writeBook(env, { ...x, ru }) } }
-  if (path === '/api/analysis') { const x = readAnalysis(body); return x.error ? x : { run: () => analyse(env, { ...x, ru }) } }
+  if (path === '/api/book-quiz') { const x = readBook(body); return x.error ? x : { run: () => writeBook(env, { ...x, lang }) } }
+  if (path === '/api/analysis') { const x = readAnalysis(body); return x.error ? x : { run: () => analyse(env, { ...x, lang }) } }
   return null;
 }

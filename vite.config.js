@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 import { llms, opening, pages, russianHome } from './scripts/pages.mjs';
 
 const host = process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || '', site = host && new URL(/^https?:/.test(host) ? host : 'https://' + host).origin;
-const PAGES = ['', 'privacy.html', 'terms.html', 'refund.html', 'ru/privacy.html', 'ru/terms.html', 'ru/refund.html'];
+const PAGES = ['', 'privacy.html', 'terms.html', 'refund.html', 'ru/privacy.html', 'ru/terms.html', 'ru/refund.html', 'en/privacy.html', 'en/terms.html', 'en/refund.html'];
 const runtime = fileURLToPath(new URL('./src/lang/jsx-runtime.ts', import.meta.url));
 export default defineConfig({
   // Elements are created through src/lang, which shows the interface in the chosen language.

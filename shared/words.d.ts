@@ -10,6 +10,8 @@ export function labBack<T extends LabFull>(f: T, t: LabText): T;
 export function stringsOf(x: unknown): string[];
 export function walk<T>(x: T, f: (s: string) => string): T;
 export function turned<T>(x: T, say: (s: string) => string): T;
-export function textsOf(id: string, kind: Kind, o?: { core?: Core | null; points?: number }): Promise<string[]>;
+/** What of these untranslated texts of the lesson must be translated. */
+export function leftOf(id: string, list: string[]): string[];
+export function textsOf(id: string, kind: Kind, o?: { core?: object | null; points?: number }): Promise<string[]>;
 import type { Core } from './lesson.js';
 export function filmText(c: Core): Pick<Core, 'hook' | 'points' | 'terms' | 'questions' | 'exit'>;

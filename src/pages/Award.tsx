@@ -9,9 +9,15 @@ import type { Handed, Kind } from '../handed';
 import { lang } from '../lang';
 import { Field } from '../ui';
 
-const ru = lang === 'ru';
+
 /** The words of the sheet itself, whole phrases in each language: they are printed and must not come from the dictionary piece by piece. */
-const W = ru ? {
+const W = lang === 'en' ? {
+  title: { gramota: 'Certificate of Merit', diplom: 'Diploma', sert: 'Certificate' }, degree: (n: string) => `${n} degree`, cls: (n: string) => /grade/i.test(n) ? n : 'Grade ' + n, name: 'Aigerim Serikkyzy', cls1: 'Grade 8A',
+  texts: {
+    gramota: ['for solving the problem correctly', 'for careful homework', 'for excellent study', 'for active work in class', 'for diligence and effort', 'for beautiful handwriting', 'for love of reading', 'for helping classmates'],
+    diplom: ['for {p} place in the competition', 'for {p} place in the olympiad', 'for {p} place in the contest'], sert: ['for active participation in the competition', 'for taking part in the olympiad', 'for taking part in the contest', 'for completing the course'],
+  }, won: (e: string) => `for {p} place in the competition “${e}”`, part: (e: string) => e ? `for active participation in the competition “${e}”` : 'for active participation',
+} : lang === 'ru' ? {
   title: { gramota: 'Грамота', diplom: 'Диплом', sert: 'Сертификат' }, degree: (n: string) => `${n} степени`, cls: (n: string) => /класс/i.test(n) ? n : n + ' класс', name: 'Иванова Айгерим', cls1: '8 «А» класс',
   texts: {
     gramota: ['за правильное решение задачи', 'за аккуратное выполнение домашней работы', 'за отличную учёбу', 'за активную работу на уроке', 'за прилежание и старание', 'за красивый почерк', 'за любовь к чтению', 'за помощь одноклассникам'],
@@ -27,7 +33,7 @@ const W = ru ? {
 const KINDS: [Kind, string][] = [['gramota', 'Грамота'], ['diplom', 'Диплом'], ['sert', 'Сертификат']];
 const LOOK: [Look, string][] = [['simple', 'Қарапайым'], ['gold', 'Алтын'], ['sky', 'Көк толқын'], ['kids', 'Балаларға']];
 const PLACES = ['I', 'II', 'III'], MOST = 60;
-const MONTHS = ru ? ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] : ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
+const MONTHS = lang === 'en' ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : lang === 'ru' ? ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'] : ['қаңтар', 'ақпан', 'наурыз', 'сәуір', 'мамыр', 'маусым', 'шілде', 'тамыз', 'қыркүйек', 'қазан', 'қараша', 'желтоқсан'];
 const today = () => { const d = new Date(); return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` };
 const read = <T,>(s: () => Storage, or: T): T => { try { return JSON.parse(s().getItem('award') || 'null') || or } catch { return or } };
 

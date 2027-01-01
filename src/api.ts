@@ -27,7 +27,7 @@ async function follow(r: Response) {
   }
 }
 /** Letters and answers of the AI come in the language of the site. */
-const TONGUE: Record<string, string> = lang === 'ru' ? { 'X-Lang': 'ru' } : {};
+const TONGUE: Record<string, string> = lang === 'kk' ? {} : { 'X-Lang': lang };
 export async function call<T = { ok: true }>(method: string, path: string, body?: unknown, limit = 0): Promise<T> {
   if (method === 'POST' && LIVE.includes(path)) {
     write('');

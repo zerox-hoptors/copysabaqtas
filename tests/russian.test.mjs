@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { openDb } from '../server/db.js';
-import { leftIn, russian, sound, wordsOf } from '../server/ru.js';
+import { leftIn, readyWords, russian, sound, wordsOf } from '../server/ru.js';
 import { find } from '../shared/plan.js';
 import { BOOK } from '../shared/plan/index.js';
 import { textsOf, turned } from '../shared/words.js';
 
-const env = { GEMINI_API_KEY: 'k' }, KAZ = /[әғқңөұүһі]/i;
+const env = { GEMINI_API_KEY: 'k', WORDS: 'off' }, KAZ = /[әғқңөұүһі]/i;
 /** Plays the translator: Kazakh letters become Russian ones. `spoil` may break an answer. */
 function fake(t, spoil = x => x) {
   const real = globalThis.fetch, seen = []; t.after(() => { globalThis.fetch = real });
@@ -51,6 +51,20 @@ test('a wrong answer is asked for again, and what stays wrong is not kept', asyn
 });
 test('without a key or over the limit the lesson still opens; strangers cannot send their own text', async () => {
   const db = await openDb('file::memory:');
-  assert.equal((await post(db, { id: '8-13-31', kind: 'deck' }, { env: {} })).body.why, 'ai'); assert.equal((await post(db, { id: '8-13-31', kind: 'deck' }, { allow: async () => false })).body.why, 'limit');
+  assert.equal((await post(db, { id: '8-13-31', kind: 'deck' }, { env: { WORDS: 'off' } })).body.why, 'ai'); assert.equal((await post(db, { id: '8-13-31', kind: 'deck' }, { allow: async () => false })).body.why, 'limit');
   assert.equal((await post(db, { id: '8-13-31', kind: 'x' })).status, 404); assert.equal((await post(db, { id: 'x', kind: 'deck', text: 'сәлем' })).status, 404); assert.equal(await russian({ method: 'GET', path: '/api/ru' }), null); db.close();
+});
+test('English is kept apart from Russian, and a lesson that is ready in the files never goes to the AI', async t => {
+  const db = await openDb('file::memory:'), seen = fake(t), CYR = /[а-яёәғқңөұүһі]/i;
+  assert.ok(sound('Күш 5 Н', 'Force 5 N', false, true, 'en')); assert.ok(!sound('Дене неге тоқтайды?', 'Почему тело останавливается?', false, true, 'en'));
+  const real = globalThis.fetch; globalThis.fetch = async (u, o) => { const text = JSON.parse(o.body).contents[0].parts[0].text; assert.match(text, /into English/); const ask = JSON.parse(text.slice(text.indexOf('\n{"1":') + 1).split('\n\nАЛДЫҢҒЫ')[0]); return new Response('data: ' + JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(Object.fromEntries(Object.entries(ask).map(([k, v]) => [k, 'word ' + v.replace(/[а-яёәғқңөұүһі]/gi, 'a')]))) }] }, finishReason: 'STOP' }] }) + '\n\n', { headers: { 'content-type': 'text/event-stream' } }) };
+  let r, n = 0; do r = (await post(db, { id: '8-13-31', kind: 'plan' }, { lang: 'en' })).body; while (r.left && ++n < 6); assert.equal(r.left, 0); assert.ok(Object.values(r.words).every(s => !CYR.test(s)));
+  globalThis.fetch = real; const ru = (await post(db, { id: '8-13-31', kind: 'plan' })).body; assert.ok(Object.values(ru.words).some(s => s.startsWith('щ'))); assert.ok(seen.length);
+  const before = seen.length, whole = Object.keys(readyWords('11-5-9')).length; assert.ok(whole > 500); const ready = (await post(db, { id: '11-5-9', kind: 'plan' }, { env: { GEMINI_API_KEY: 'k' } })).body; assert.equal(ready.left, 0); assert.equal(seen.length, before); db.close();
+});
+test('ready translations: almost every text of every course, with its numbers, in the right letters', async () => {
+  const fs = await import('node:fs'), dir = new URL('../public/words/', import.meta.url), files = fs.readdirSync(dir); assert.ok(files.length > 150 && files.length <= 164); let n = 0;
+  for (const f of files) for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(new URL(f, dir), 'utf8')))) { n++; if (v.length !== 2 || !v[0].trim() || !v[1].trim()) assert.fail(f + ' ' + k); if (/<script|javascript:/i.test(v.join())) assert.fail(f + ' ' + k) }
+  assert.ok(n > 170_000, String(n));
+  for (const id of ['11-1-5', '11-5-9', '5-3-4', '9-2-20', '11-26-14']) for (const lang of ['ru', 'en']) { const own = readyWords(id); assert.ok((await leftIn(find(BOOK, id), 'plan', {}, lang)).filter(s => !Object.hasOwn(own, s)).length < 3, id + lang) }
 });
