@@ -136,7 +136,7 @@ test('every lesson has a filled-in ҚМЖ in the form of the model, made without
 });
 test('a plan as a page carries no code from its texts and holds the QR of the lesson', async () => {
   const l = find(BOOK, '7-13-29'), plan = qmj(l, await written(l.id), await handOf(l.id), { teacher: '<img src=x>' }), page = planHtml(plan, s => s, 'data:image/png;base64,AA');
-  assert.ok(!page.includes('<img src=x>') && page.includes('&lt;img src=x&gt;') && page.includes('class="qr"') && page.includes('class="inner"'));
+  assert.ok(!page.includes('<img src=x>') && page.includes('&lt;img src=x&gt;') && page.includes('class="t-qr"') && page.includes('class="t-inner"'));
 });
 test('hand-written texts stand at their own lessons', async () => {
   const at = async id => [find(BOOK, id).topic, await handOf(id)];
