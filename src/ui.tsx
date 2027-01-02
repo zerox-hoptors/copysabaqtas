@@ -6,7 +6,7 @@ import { ownSubjects, SUBJECTS, useApp, useRoute, useWords } from './api';
 
 export const Logo = () => <span className="logo"><img src="/icon.svg?v=3" alt="" width="34" height="34" />Sabaq-time</span>;
 /** The language of the site. The names stand in their own languages, so they never go through the dictionary. */
-const TONGUES: [Lang, string, string][] = [['kk', 'ҚАЗ', 'Қазақша'], ['ru', 'РУС', 'Русский'], ['en', 'ENG', 'English']];
+const TONGUES: [Lang, string, string][] = [['kk', 'ҚАЗ', 'Қазақша'], ['ru', 'РУС', 'Русский']];
 export const LangSwitch = () => <label className="langs"><span data-own>{TONGUES.find(x => x[0] === lang)![1]}</span><ChevronDown size={16} aria-hidden="true" /><select aria-label="Сайт тілі" value={lang} onChange={e => setLang(e.target.value as Lang)}>{TONGUES.map(([v, , name]) => <option key={v} value={v} lang={v} data-own>{name}</option>)}</select></label>;
 export const Spin = ({ text = 'Жүктелуде…' }) => <p className="spin" role="status"><Loader2 className="turn" size={20} />{text}</p>;
 export const Note = ({ children, bad }: { children: ReactNode; bad?: boolean }) => <p className={'note' + (bad ? ' bad' : '')} role={bad ? 'alert' : undefined}>{children}</p>;

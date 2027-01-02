@@ -25,8 +25,8 @@ test('the PDF has one page a pupil and a correct table of objects', async () => 
   const start = +/startxref\n(\d+)/.exec(raw)[1], rows = raw.slice(start).match(/\d{10} 00000 n/g); assert.equal(raw.slice(start, start + 4), 'xref'); assert.equal(rows.length, 14);
   rows.forEach((r, i) => assert.ok(raw.startsWith(`${i + 1} 0 obj`, +r.slice(0, 10)), 'object ' + (i + 1)));
 });
-test('every word of the page has a Russian and an English translation', () => {
-  const own = JSON.parse(readFileSync(new URL('../src/en.json', import.meta.url), 'utf8')), dict = JSON.parse(readFileSync(new URL('../src/ru.json', import.meta.url), 'utf8')), src = readFileSync(new URL('../src/pages/Award.tsx', import.meta.url), 'utf8').replace(/const W = lang[\s\S]*?\n};/, '').replace(/^const MONTHS.*$/m, '');
+test('every word of the page has a Russian translation', () => {
+  const dict = JSON.parse(readFileSync(new URL('../src/ru.json', import.meta.url), 'utf8')), src = readFileSync(new URL('../src/pages/Award.tsx', import.meta.url), 'utf8').replace(/const W = lang[\s\S]*?\n};/, '').replace(/^const MONTHS.*$/m, '');
   const words = [...src.matchAll(/'([^'\n]*[әғқңөұүһіӘҒҚҢӨҰҮҺІ][^'\n]*)'|"([^"\n]*[әғқңөұүһіӘҒҚҢӨҰҮҺІ][^"\n]*)"|>([^<>{}\n]*[әғқңөұүһіӘҒҚҢӨҰҮҺІ][^<>{}\n]*)</g)].map(m => m[1] || m[2] || m[3]);
-  assert.ok(words.length > 20); for (const w of words) assert.ok(w in dict && w in own || w === ' орын', w);
+  assert.ok(words.length > 20); for (const w of words) assert.ok(w in dict || w === ' орын', w);
 });

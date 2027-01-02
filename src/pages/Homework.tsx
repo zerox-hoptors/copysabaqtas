@@ -89,7 +89,7 @@ function Draft({ set, keep }: { set: GameSet; keep: (s: GameSet | null) => void 
 }
 function Share({ work }: { work: Work }) {
   const { toast } = useApp(), url = linkOf(work.code), [qr, setQr] = useState(''), d = `${dayName(isoOf(new Date(work.ends)))}, ${hour(work.ends)}`;
-  const text = lang === 'en' ? `Homework: ${work.title}\nDue: ${t ? t(dayName(isoOf(new Date(work.ends)))) : ''}, ${hour(work.ends)}\n${url}` : lang === 'ru' ? `Домашнее задание: ${work.title}\nСдать до: ${t ? t(dayName(isoOf(new Date(work.ends)))) : ''}, ${hour(work.ends)}\n${url}` : `Үй жұмысы: ${work.title}\nМерзімі: ${d}\n${url}`;
+  const text = lang === 'ru' ? `Домашнее задание: ${work.title}\nСдать до: ${t ? t(dayName(isoOf(new Date(work.ends)))) : ''}, ${hour(work.ends)}\n${url}` : `Үй жұмысы: ${work.title}\nМерзімі: ${d}\n${url}`;
   return <section className="hwshare"><h2>Оқушыларға жіберіңіз</h2><div className="refcopy"><input readOnly value={url} aria-label="Үй жұмысының сілтемесі" onFocus={e => e.target.select()} /><button className="btn" onClick={() => navigator.clipboard.writeText(url).then(() => toast('Сілтеме көшірілді'), () => toast('Қолмен белгілеп көшіріңіз.', true))}><Copy size={18} />Көшіру</button></div>
     <div className="row"><a className="btn wa" target="_blank" rel="noreferrer" href={'https://wa.me/?text=' + encodeURIComponent(text)}><Send size={18} />WhatsApp-қа жіберу</a><button className="btn glass" onClick={() => QRCode.toDataURL(url, { width: 640, margin: 1 }).then(setQr)}><QrCode size={18} />QR көрсету</button></div>
     {qr && <Modal title="Телефон камерасымен ашыңыз" close={() => setQr('')}><img className="hwqr" src={qr} alt="Үй жұмысының QR коды" width="640" height="640" /></Modal>}</section>;

@@ -1,10 +1,8 @@
 // Turns the Kazakh text of the interface into another language with a dictionary.
-// «{0}» in a key stands for a value; «{урок|урока|уроков}» in a translation takes its form from the nearest number, in English «{lesson|lessons}».
+// «{0}» in a key stands for a value; «{урок|урока|уроков}» in a translation takes its form from the nearest number.
 import { does, low } from './qmj/does.js';
 const CYR = /[Ѐ-ӿ]/, LETTERS = /[Ѐ-ӿ]/g;
-const form = (n, [one, few, many]) => { if (n === undefined) return one; if (many === undefined) return Math.abs(n) === 1 ? one : few; const a = Math.abs(n), d = a % 10, h = a % 100; return !Number.isInteger(a) ? few : d === 1 && h !== 11 ? one : d > 1 && d < 5 && (h < 12 || h > 14) ? few : many };
-/** «{th}» after a number in English: 1st, 2nd, 3rd, 4th. */
-const nth = n => n === undefined ? '' : n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
+const form = (n, [one, few, many]) => { if (n === undefined) return one; const a = Math.abs(n), d = a % 10, h = a % 100; return !Number.isInteger(a) ? few : d === 1 && h !== 11 ? one : d > 1 && d < 5 && (h < 12 || h > 14) ? few : many };
 const num = s => /^\d+([.,]\d+)?$/.test(String(s).trim()) ? Number(String(s).trim().replace(',', '.')) : undefined;
 
 /** `loose` tells which patterns may hold a value the dictionary does not know; by default all of them. */
@@ -18,7 +16,7 @@ export function translator(dict, loose = () => true) {
       strict: sure || !loose(key) || weight < 10 && k.startsWith('{') };
   }).sort((a, b) => b.weight - a.weight || b.order.length - a.order.length);
   const rules = ruled([...words]);
-  const fill = (v, caps, n) => { let last = n ?? caps.map(c => num(c)).find(x => x !== undefined); return v.replace(/\{([^{}]*)\}/g, (_, x) => { if (x === 'th') return nth(last); if (x.includes('|')) return form(last, x.split('|')); const c = caps[x] ?? '', k = num(c); if (k !== undefined) last = k; const out = core(c); if (lost && out === c && CYR.test(c) && find(c.trim()) === undefined) lost.add(c.trim()); return out }) };
+  const fill = (v, caps, n) => { let last = n ?? caps.map(c => num(c)).find(x => x !== undefined); return v.replace(/\{([^{}]*)\}/g, (_, x) => { if (x.includes('|')) return form(last, x.split('|')); const c = caps[x] ?? '', k = num(c); if (k !== undefined) last = k; const out = core(c); if (lost && out === c && CYR.test(c) && find(c.trim()) === undefined) lost.add(c.trim()); return out }) };
   function core(s, n) {
     const lead = /^\s*/.exec(s)[0], text = s.trim(), tail = s.slice(lead.length + text.length);
     if (!text || !CYR.test(text)) return s;

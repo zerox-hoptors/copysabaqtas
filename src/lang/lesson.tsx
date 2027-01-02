@@ -1,4 +1,4 @@
-// Gets the Russian or English words of one file of a lesson and keeps asking while something is still being translated.
+// Gets the Russian words of one file of a lesson and keeps asking while something is still being translated.
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { leftOf, textsOf, turned, type Kind, type Whole } from '../../shared/words.js';
@@ -9,8 +9,8 @@ import { lang, learnWords, loadGrade, openDoc, t, unknown } from './index';
 type Got = { words: Record<string, string>; left: number; why: string };
 const kept: Record<string, Got> = {};
 const books: Record<string, Promise<void>> = {};
-/** The ready translations of a whole course: public/words/<grade>-<subject>.json, Kazakh → [Russian, English]. */
-const openBook = (id: string) => { const c = id.split('-').slice(0, 2).join('-'); return books[c] ??= fetch(`/words/${c}.json`).then(async r => { if (!r.ok) throw Error(); const i = lang === 'en' ? 1 : 0, w: Got['words'] = {}; for (const [k, v] of Object.entries(await r.json() as Record<string, [string, string]>)) w[k] = v[i]; learnWords(w) }).catch(() => { delete books[c] }) };
+/** The ready translations of a whole course: public/words/<grade>-<subject>.json, Kazakh → [Russian]. */
+const openBook = (id: string) => { const c = id.split('-').slice(0, 2).join('-'); return books[c] ??= fetch(`/words/${c}.json`).then(async r => { if (!r.ok) throw Error(); const w: Got['words'] = {}; for (const [k, v] of Object.entries(await r.json() as Record<string, [string]>)) w[k] = v[0]; learnWords(w) }).catch(() => { delete books[c] }) };
 /** Afterwards `say` knows the file. Answers how many texts stayed Kazakh. `core` is a lesson written earlier by the AI or a sample. */
 export async function learn(id: string, kind: Kind, points?: number, step?: () => void, core?: object | null): Promise<Got> {
   await Promise.all([loadGrade(id.split('-')[0]), openBook(id)]);

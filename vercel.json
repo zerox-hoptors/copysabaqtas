@@ -6,7 +6,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "{src/{ru,en}.json,src/{ru,en}/*.json,public/words/*.json,server/words.json}"
+      "includeFiles": "{src/ru.json,src/ru/*.json,public/words/*.json,server/words.json}"
     }
   },
   "rewrites": [

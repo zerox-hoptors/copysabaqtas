@@ -59,7 +59,7 @@ const PHOTO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export async function api(req, env, db) {
   const url = new URL(req.url), path = url.pathname, method = req.method, q = k => url.searchParams.get(k) || '';
-  const tongue = { ru: 'ru', en: 'en' }[req.headers.get('x-lang')] || 'kk', at = (m, p) => method === m && path === '/api/' + p;
+  const tongue = req.headers.get('x-lang') === 'ru' ? 'ru' : 'kk', at = (m, p) => method === m && path === '/api/' + p;
   // Agents read the ready lessons without an account or the database.
   if (path === '/api/mcp') return (await import('./mcp.js')).mcp(req);
   const origin = req.headers.get('origin');
@@ -151,7 +151,7 @@ export async function api(req, env, db) {
   const visit = { db, method, path, body, q, token: cut(req.headers.get('x-player'), 60), ip, allow }, pupil = await livePupil(visit) || await questPupil(visit) || await homeworkPupil(visit);
   if (pupil) return json(pupil.body, pupil.status);
 
-  const ru = await russian({ env, db, method, path, body, user, allow, ip, lang: tongue === 'en' ? 'en' : 'ru' }); if (ru) return json(ru.body, ru.status);
+  const ru = await russian({ env, db, method, path, body, user, allow, ip }); if (ru) return json(ru.body, ru.status);
   const free = await remote({ db, method, path, body, q }) || await lessonsOpen({ db, method, path, q, user }) || await extraOpen({ db, method, path, q, user });
   if (free) return json(free.body, free.status);
 
