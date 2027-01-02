@@ -1,4 +1,5 @@
 import { Rate } from './Rate';
+import { Share } from './Share';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, Download, FileText, Flag, Loader2, LockKeyhole, Maximize2, Minimize2, Play, Printer, RefreshCw, Sparkles } from 'lucide-react';
 import { deckOf, gameIn } from '../slides';
@@ -91,9 +92,11 @@ export function LessonPage({ id }: { id: string }) {
   const act = async (what: string, f: () => Promise<unknown>) => { setSaving(what); try { await f() } catch (e) { toast((e as Error).message, true) } setSaving('') };
   const flagbox = flag !== null && <Modal title="Қай жері қате?" close={() => setFlag(null)}><form className="form one" onSubmit={async e => { e.preventDefault(); try { await call('POST', 'lesson-note', { id, text: flag }); setFlag(null); toast('Рахмет, әкімші көріп, түзетеді') } catch (x) { toast((x as Error).message, true) } }}><Field label="Қатені қысқаша жазыңыз"><textarea required minLength={3} maxLength={500} rows={3} value={flag} onChange={e => setFlag(e.target.value)} /></Field><button className="btn">Жіберу</button></form></Modal>, report = user && <button className="btn plain" onClick={() => setFlag('')}><Flag size={17} />Қате таптым</button>;
   const pptx = <div className="row tools"><button className="btn" disabled={Boolean(saving)} onClick={() => act('pptx', async () => (await import('../deck')).saveDeck(slides, l.topic, l.subject))}>{saving === 'pptx' ? <Loader2 className="turn" size={18} /> : <Download size={18} />}PowerPoint жүктеу</button></div>;
+  const head = l.kind ? `${say(l.exam || '')}${l.no ? ' №' + l.no : ''}. ${say(l.kind === 't' ? l.term + '-тоқсан' : l.section)}` : '';
   if (play && core) return <Player set={gameIn(core, o)} mode={play} exit={() => setPlay('')} />;
   return <><a className="back" href={`#/lessons/${l.grade}/${SUBJECTS.indexOf(l.subject)}`}>{l.course}, {l.grade}-сынып</a>
-    <div className="lessonhead"><div><h1>{l.kind ? `${say(l.exam || '')}${l.no ? ' №' + l.no : ''}. ${say(l.kind === 't' ? l.term + '-тоқсан' : l.section)}` : l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{deck && !l.kind && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
+    <div className="lessonhead"><div><h1>{head || l.topic}</h1><p className="sub">{l.kind ? l.topic : <>{l.term}-тоқсан. {l.section}</>}</p></div>{deck && !l.kind && <a className="btn gold big" href={'#/board/' + l.id}><Play size={21} />Сабақты бастау</a>}</div>
+    {user && <Share id={l.id} topic={l.kind ? `${head}. ${say(l.course)}, ${say(l.grade + '-сынып')}` : l.topic} test={Boolean(l.kind)} />}
     {data.free && <p className="openline">Бұл — үлгі сабақ. Бейнесабағы да тегін.</p>}
     {l.objective && <details className="goals" open={!c && !l.kind}><summary>Оқу мақсаты</summary>{l.objective.split('\n').map(x => <p key={x}>{x}</p>)}</details>}
     {l.kind ? <>{user && <p className="sub">Сіздің кітабыңызда тақырыптар басқаша ма? <a href="#/chat/exam">Кітап бойынша құрастырыңыз</a></p>}<ExamView id={l.id} /><Rate kind="test" id={l.id} title="Осы жұмысты бағалаңыз" /><div className="row foot">{report}<p>Тақырып пен оқу мақсаты ресми бағдарламадан алынған. Сыныпқа берер алдында бір қарап шығыңыз.</p></div></> : <>

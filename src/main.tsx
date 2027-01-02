@@ -26,6 +26,7 @@ import { startAgents } from './webmcp';
 import { setTariff } from './pages/Price';
 import { keepSeason, keptSeason, Season } from './Season';
 import { NoticeBar } from './ui';
+import { AskSource } from './pages/Share';
 
 // Every page is a file of its own: a visitor reads only the one that is open.
 const FILES = {
@@ -88,6 +89,8 @@ function Root() {
     if (user === null && !open2) { sessionStorage.setItem('want', at); location.replace('#/login') }
     if (user && !open2) sessionStorage.removeItem('want');
   }, [user, page, id, open2]);
+  // A lesson sent by a colleague carries the colleague's code after its number.
+  useEffect(() => { if (user === null && page === 'lesson' && sub) sessionStorage.setItem('invite', sub) }, [user, page, sub]);
   useEffect(() => { if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page]);
 
   // The site and the app share one account, so each looks again when it comes back to the screen.
@@ -131,7 +134,7 @@ function Root() {
       <nav className={open ? 'rail open' : 'rail'} aria-label="Негізгі мәзір"><a href="#/" className="home" aria-label="Sabaq-time"><img src="/icon.svg?v=3" alt="" width="44" height="44" /></a>
         <ul>{NAV.map(([p, name, I]) => item(p, name, I))}{user.role === 'admin' && item('admin', 'Әкімші', ShieldCheck)}</ul>
         <div className="me"><LangSwitch /><a href="#/profile" aria-current={here === 'profile' ? 'page' : undefined}><Avatar name={user.name} photo={user.photo} size={38} /><span>Профиль</span></a><button aria-label="Шығу" onClick={async () => { await call('POST', 'logout', {}).catch(() => {}); setUser(null); go('') }}><LogOut size={20} /><span>Шығу</span></button></div></nav>
-      <main className="work">{status.notice && <NoticeBar n={status.notice} />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
+      <main className="work">{status.notice && <NoticeBar n={status.notice} />}{user.ask && <AskSource />}<Suspense fallback={<Spin />}>{body}</Suspense></main>
       <nav className="dock" aria-label="Жылдам мәзір">{DOCK.map(([p, name, I]) => <a key={p} href={'#/' + p} aria-current={!open && here === p ? 'page' : undefined}><I size={22} />{name}</a>)}<button aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={22} /> : <Menu size={22} />}Мәзір</button></nav></div>;
   }
   return <App.Provider value={{ user: user ?? null, status, reload, toast }}>{!status.db && <Note bad>Дерекқор қосылмаған. Серверге TURSO_DATABASE_URL мен TURSO_AUTH_TOKEN енгізу керек; оған дейін аккаунтқа кіру мен тіркелу жұмыс істемейді.</Note>}<Net key={page}><Suspense fallback={<Spin />}>{view}</Suspense></Net>{user !== undefined && <ToApp />}{user && !pupil && page !== 'board' && <NewApp />}{msg && <div key={msg.n} className={'toast' + (msg.bad ? ' bad' : '')} role={msg.bad ? 'alert' : 'status'}>{msg.s}</div>}<Season page={page} /></App.Provider>;
