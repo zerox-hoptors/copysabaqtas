@@ -28,7 +28,7 @@ export function UbtPage() {
   if (exam) return <Run exam={exam} put={put} />;
   const begin = async () => { setBusy(true); const parts = await free(); setBusy(false); put({ title: word('Тегін сынақ'), pair: word('Тегін сынақ'), variant: 0, name: user?.name || '', parts, answers: {}, until: Date.now() + 40 * 60_000 }); scrollTo(0, 0) };
   return <><h1>ҰБТ-ға дайындық</h1><p className="sub">Нағыз сынақтың үлгісі: 120 тапсырма, {MINUTES} минут, 140 балл. Соңында әр пәннің балы мен әр қатенің түсіндірмесі шығады.</p>
-    <div className="ufree"><div><h2>Тегін сынақ</h2><p>Тарих, математикалық және оқу сауаттылығы: 25 тапсырма, 40 минут. Аккаунтсыз да болады.</p></div><button className="btn gold" disabled={busy} onClick={begin}>{busy && <Loader2 className="turn" size={18} />}Бастау</button></div>{busy && <Turned r={{ v: 0, wait: true, busy: true, left: 0, why: '' }} />}
+    <div className="ufree"><div><h2>Тегін сынақ</h2><p>Тарих, математикалық және оқу сауаттылығы: 25 тапсырма, 40 минут.</p></div><button className="btn gold" disabled={busy} onClick={begin}>{busy && <Loader2 className="turn" size={18} />}Бастау</button></div>{busy && <Turned r={{ v: 0, wait: true, busy: true, left: 0, why: '' }} />}
     {user ? <Paid put={put} /> : <Shut />}<Shape /></>;
 }
 const Shut = () => { const { user } = useApp(); return <div className="locked"><LockKeyhole size={30} /><h2>Толық сынақ 10 не 11-сынып жазылымымен ашылады</h2><p>Айына <Cost p="month" g={11} />, жылына <Cost p="year" g={11} />: {PAIRS.length} бейін, әрқайсысында {VARIANTS} нұсқа, пән бойынша жаттығу және нәтижелер тарихы.</p><a className="btn gold" href={user ? '#/price/11' : '#/login'}>{user ? 'Жазылу' : 'Аккаунтқа кіру'}</a></div> };

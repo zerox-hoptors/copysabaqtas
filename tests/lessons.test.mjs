@@ -75,13 +75,14 @@ test('every subject and grade has a free lesson from which the plan, slides and 
 });
 test('lessons are free for every signed-in teacher, written once and then shared; only the video is paid', async t => {
   const { db, call, admin, id, a } = await setup(), seen = fakeAI(t), free = '8-13-30', left = async () => (await call('GET', 'ai-left', null, a)).left;
-  assert.equal((await call('GET', 'lesson?id=' + free)).free, true); assert.equal((await call('GET', 'lesson?id=' + free)).film, true);
-  for (const who of [undefined, a]) { const r = await call('GET', 'lesson?id=8-13-0', null, who); assert.equal(r.film, false); assert.equal(r.content, null) }
+  assert.equal((await call('GET', 'lesson?id=' + free, null, a)).free, true); assert.equal((await call('GET', 'lesson?id=' + free, null, a)).film, true);
+  for (const at of ['lesson?id=' + free, 'lesson?id=8-13-0', 'lessons?grade=8']) { const r = await call('GET', at); assert.equal(r.status, 401); assert.equal(r.content, undefined) }
+  { const r = await call('GET', 'lesson?id=8-13-0', null, a); assert.equal(r.film, false); assert.equal(r.content, null) }
   assert.equal((await call('POST', 'lesson', { id: '8-13-0' })).status, 401); assert.equal(seen.length, 0);
   const made = await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(made.status, 200); assert.ok(made.content.points.length >= 3); assert.equal(made.film, false); assert.equal(await left(), 9);
   await call('POST', 'lesson', { id: '8-13-0' }, a); assert.equal(seen.length, 2, 'two halves at once'); assert.equal(await left(), 9, 'a ready lesson costs nothing');
   assert.ok((await call('GET', 'lesson?id=8-13-0', null, a)).content, 'a signed-in teacher sees it too');
-  assert.equal((await call('GET', 'lesson?id=8-13-0')).content, null, 'a stranger without an account does not');
+  assert.equal((await call('GET', 'lesson?id=8-13-0')).content, undefined, 'a stranger without an account does not');
   await call('POST', 'access', { user: id, grades: [8], period: 'month' }, admin); assert.equal((await call('GET', 'lesson?id=8-13-0', null, a)).film, true);
   assert.deepEqual((await call('GET', 'lessons?grade=8', null, a)).ready, ['8-13-0']);
   await call('POST', 'lesson', { id: '8-13-0', again: true }, a); assert.equal(seen.length, 2, 'only the administrator rewrites');

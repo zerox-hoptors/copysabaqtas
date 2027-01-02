@@ -34,8 +34,9 @@ export const ubtOpen = async (db, user) => user.role === 'admin' || (await Promi
 export async function extraOpen({ db, method, path, q, user }) {
   if (method !== 'GET') return null;
   if (path === '/api/lab') {
+    if (!user) return fail('Алдымен аккаунтқа кіріңіз.', 401);
     const lab = labOf(q('id')); if (!lab) return fail('Мұндай тәжірибе жоқ.', 404);
-    return ok(lab.free || user && await mayOpen(db, user, lab.grade) ? { lab, full: FULL[lab.id] } : { lab, locked: true });
+    return ok(lab.free || await mayOpen(db, user, lab.grade) ? { lab, full: FULL[lab.id] } : { lab, locked: true });
   }
   if (path === '/api/mine') return ok({ grades: user && (await settings(db)).free ? GRADES : user ? Object.keys(await openGrades(db, user.id)).map(Number) : [], admin: user?.role === 'admin' });
   return null;

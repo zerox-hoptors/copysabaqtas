@@ -34,8 +34,8 @@ test('marks follow the rule: one mistake costs one point', () => {
 });
 test('the laboratory opens by grade and the server keeps the rest', async () => {
   const { call, a, admin, id } = await setup();
-  assert.ok((await call('GET', 'lab?id=ohm')).full.slide.length); assert.equal((await call('GET', 'lab?id=lens')).full, undefined);
-  assert.equal((await call('GET', 'lab?id=lens', null, a)).locked, true); assert.equal((await call('GET', 'lab?id=toString')).status, 404);
+  assert.ok((await call('GET', 'lab?id=ohm', null, a)).full.slide.length); for (const id of ['ohm', 'lens']) { const r = await call('GET', 'lab?id=' + id); assert.equal(r.status, 401); assert.equal(r.full, undefined) }
+  assert.equal((await call('GET', 'lab?id=lens', null, a)).locked, true); assert.equal((await call('GET', 'lab?id=toString', null, a)).status, 404);
   await call('POST', 'access', { user: id, grades: [8], period: 'month' }, admin);
   assert.ok((await call('GET', 'lab?id=lens', null, a)).full); assert.equal((await call('GET', 'lab?id=gas', null, a)).locked, true);
   assert.deepEqual((await call('GET', 'mine', null, a)).grades, [8]); for (const l of LABS) assert.ok((await call('GET', 'lab?id=' + l.id, null, admin)).full);

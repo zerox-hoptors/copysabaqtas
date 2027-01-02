@@ -12,7 +12,7 @@ import { createRoot } from 'react-dom/client';
 import { Award, BookOpen, Bot, CalendarDays, ClipboardList, CreditCard, FlaskConical, Gamepad2, GraduationCap, Home, LibraryBig, LogOut, Menu, NotebookPen, ShieldCheck, Table2, Trophy, X } from 'lucide-react';
 import { App, call, go, next, useRoute, type Status, type User } from './api';
 import { loadLang } from './lang';
-import { Avatar, LangSwitch, Logo, Note, Spin, Open } from './ui';
+import { Avatar, LangSwitch, Logo, Note, Spin } from './ui';
 import { counting, saw } from './seen';
 import { Forgot, Landing, Login, Register } from './pages/Landing';
 import './media/media.css';
@@ -81,8 +81,14 @@ function Root() {
   useEffect(() => { reload() }, [reload]);
   useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(null), 4500); return () => clearTimeout(t) }, [msg]);
   useEffect(() => setOpen(false), [page, id, sub]);
-  const open2 = ['', 'login', 'register', 'forgot', 'arena', 'join', 'q', 'h', 'lessons', 'lesson', 'board', 'pult', 'labs', 'lab', 'ubt', 'olymp', 'year', 'books', 'awards', 'code', 'pass', 'signed'].includes(page);
-  useEffect(() => { if (user === null && !open2) go('login'); if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page, open2]);
+  // Without an account only the opening page, signing in and the pages of pupils are seen. Everything else asks to sign in and then opens what was asked for.
+  const open2 = ['', 'login', 'register', 'forgot', 'join', 'q', 'h', 'pult', 'code', 'pass', 'signed'].includes(page);
+  useEffect(() => {
+    const at = location.hash.replace(/^#\/?/, ''); if (at.split('/')[0] !== page) return; // already on the way to another page
+    if (user === null && !open2) { sessionStorage.setItem('want', at); location.replace('#/login') }
+    if (user && !open2) sessionStorage.removeItem('want');
+  }, [user, page, id, open2]);
+  useEffect(() => { if (user && (page === 'login' || page === 'register' || page === 'forgot')) go(next()) }, [user, page]);
 
   // The site and the app share one account, so each looks again when it comes back to the screen.
   const id0 = user?.id, known = user !== undefined;
@@ -100,26 +106,20 @@ function Root() {
 
   const pupil = ['join', 'q', 'h', 'pult'].includes(page);
   useEffect(() => { if (user !== undefined) counting(!pupil && user?.role !== 'admin') }, [user, pupil]);
-  useEffect(() => { if (page === 'lesson' || page === 'board') saw('lesson'); if (page === 'register') saw('form') }, [page]);
+  useEffect(() => { if (user && (page === 'lesson' || page === 'board')) saw('lesson'); if (page === 'register') saw('form') }, [user, page]);
 
   let view;
   if (page === 'join') view = <Join key={id} code={id || ''} />;
   else if (page === 'q') view = <QuestJoin key={id} code={id || ''} />;
   else if (page === 'h') view = <Solve key={id} code={id || ''} />;
-  else if (page === 'arena') view = <Arena open />;
   else if (page === 'code') view = <CodePage code={id} />;
   else if (page === 'pult') view = <Pult key={id} token={id || ''} />;
   else if (user === undefined) view = <Spin />;
   else if (page === 'signed') view = <Signed code={id || ''} />;
   else if (page === 'pass') view = <Pass word={id || ''} />;
   else if (!page) view = <Landing />;
-  else if (page === 'board') view = <Teach key={id} id={id || ''} />;
-  else if (!user && page === 'lessons') view = <Open><LessonsPage g={id} s={sub} t={more} /></Open>;
-  else if (!user && page === 'lesson') view = <Open><LessonPage key={id} id={id || ''} /></Open>;
-  else if (!user && ['labs', 'lab', 'ubt', 'olymp'].includes(page)) view = <Open>{page === 'labs' ? <LabsPage key={id} first={id} /> : page === 'lab' ? <LabPage key={id} id={id || ''} /> : page === 'ubt' ? <UbtPage /> : <OlympPage first={id} />}</Open>;
-  else if (!user && page === 'year') view = <Open><YearPage g={id} s={sub} /></Open>;
-  else if (!user && page === 'awards') view = <Open><Awards /></Open>;
-  else if (!user && page === 'books') view = <Open><BooksPage g={id} /></Open>;
+  else if (user && page === 'arena') view = <Arena open />;
+  else if (user && page === 'board') view = <Teach key={id} id={id || ''} />;
   else if (!user) view = page === 'register' ? <Register invite={id} /> : page === 'forgot' ? <Forgot /> : <Login note={id} />;
   else if (page === 'quest') view = <Quest key={id} id={id} />;
   else if (page === 'live') view = <Host key={id} id={id} />;

@@ -42,16 +42,16 @@ const kept = async (db, l) => { const r = await db.first('SELECT content,topic F
 /** Open to everyone: the lessons with all their files. Only the video belongs to the subscription. */
 export async function lessonsOpen({ db, method, path, q, user }) {
   const at = (m, p) => method === m && path === '/api/' + p;
+  if (!user && (at('GET', 'lessons') || at('GET', 'lesson'))) return fail('Алдымен аккаунтқа кіріңіз.', 401);
   if (at('GET', 'lessons')) {
     const grade = Number(q('grade'));
-    return ok({ ready: (await db.all('SELECT id,topic FROM lessons WHERE grade=?', grade)).filter(r => find(BOOK, r.id)?.topic === r.topic).map(r => r.id), until: user ? (await openGrades(db, user.id))[grade] || 0 : 0 });
+    return ok({ ready: (await db.all('SELECT id,topic FROM lessons WHERE grade=?', grade)).filter(r => find(BOOK, r.id)?.topic === r.topic).map(r => r.id), until: (await openGrades(db, user.id))[grade] || 0 });
   }
   if (at('GET', 'lesson')) {
     const l = find(BOOK, q('id'));
     if (!l) return fail('Мұндай сабақ жоқ.', 404);
     if (SAMPLES[l.id]) return ok({ ...view(l, null), content: SAMPLES[l.id], free: true, film: true });
-    // The full lesson is for signed-in teachers; a stranger sees only the title, not the text, tasks or test answers.
-    return ok(view(l, user ? await kept(db, l) : null, { film: Boolean(user && await mayOpen(db, user, l.grade)) }));
+    return ok(view(l, await kept(db, l), { film: Boolean(await mayOpen(db, user, l.grade)) }));
   }
   return null;
 }
